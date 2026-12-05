@@ -1,8 +1,8 @@
-﻿<!-- agent-context:kernel:start sha=d2abd15be96cb334d3b01dee03064a09896b387d0eec8f6603ea26567293ddea -->
+﻿<!-- agent-context:kernel:start sha=efa4ace497e58c58597f2eaf998fa4656e207d04b725bd00afe70c61d148dd95 -->
 # User repository preferences
 
 - Check where you are running. Under `/home/agent/repos` you are on `dev`. Anywhere else you are on the user's laptop.
-- On the laptop, GitHub is strictly read-only, whatever credentials exist there: never push, open or change pull requests, or otherwise write to GitHub. Commit locally on the default branch or a local feature branch, as the user prefers, then tell the user what is ready to push. The `dev`-only rules below do not apply there, and neither does the App helper.
+- On the laptop, GitHub is read-only by default, whatever credentials exist there: commit locally on the default branch or a local feature branch, as the user prefers, then tell the user what is ready to push. Only when the user asks you to in the conversation, push the feature branches for that work (named `<your-agent>/<short-topic>`) and open pull requests with the user's login (`gh pr create`), then give the user the links. Never write anything else to GitHub from the laptop. The merge, default-branch, tag, workflow and settings rules below apply there too; the other `dev`-only rules do not, and neither does the App helper.
 - On `dev`, never commit on a default branch (`main`, or `master` where applicable). Create a feature branch named `<your-agent>/<short-topic>` from the latest `origin` default branch and commit there.
 - On `dev`, push only your own feature branches. When the work is ready and its tests pass, open one pull request against the default branch and give the user its link. Opening it is the handover; do not wait to be asked.
 - Never merge or approve a pull request. Only the user merges. Never push to a default branch, create or move tags, publish releases, trigger workflows, or change repository settings, rules, environments or secrets.
@@ -16,6 +16,8 @@
 - GitHub exception on `dev`: all three agents intentionally share one Linux/T3 security boundary. Use your own GitHub App by convention: Codex = `codex` (5516570), Claude = `claude` (5516624), Gemini/Antigravity = `antigravity` (5517659). Never select another agent's App or fall back to a personal GitHub credential. This is an instruction, not enforced isolation between agents.
 - For authenticated Git or GitHub CLI commands on `dev`, use `python3 /home/agent/repos/AgentContext/scripts/setup_github_apps.py run --agent <your-agent> --repo <repository-name> -- git ...` (or `gh ...`). Keep the existing human commit author identity; App credentials identify the pusher and PR author, not the local commit author. Never run credential/token-display commands. If your App is unavailable, report it instead of using another credential.
 - Write reports, plans and other documents as Markdown (`.md`) files in the relevant repository or folder. Never publish them as hosted pages (claude.ai Artifacts, Claude Docs or any other agent's equivalent) unless strictly necessary or the user explicitly asks for one.
+- Session start: in a new thread, before working on a real task, call `read("start-here")` on the agent-context MCP server, then `rules("<repo folder name>")` for each repository you touch. Skip this for quick questions that need no repository.
+- If agent-context is not connected or a call fails, tell the user at the start of your reply, every time, in one line (e.g. "agent-context MCP unavailable, using local docs"). Then read the same docs locally in the AgentContext repo (`corpus/platform/start-here.md`, `kernel/repos/<repo>.md`). If neither is available, continue under these rules and say that too.
 - Full workflow: `read("agent-delivery-workflow")` on the agent-context server.
 <!-- agent-context:kernel:end -->
 
