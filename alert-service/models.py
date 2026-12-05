@@ -72,6 +72,14 @@ class PriceDrop(BaseModel):
     newPrice: float = Field(gt=0)
     oldPrice: Optional[float] = Field(default=None, gt=0)
     productName: Optional[str] = None
+    # Product photo shown in the email; only absolute http(s) URLs are kept.
+    imageUrl: Optional[str] = Field(default=None, max_length=1000)
+
+    @field_validator("imageUrl")
+    @classmethod
+    def _web_image_only(cls, v: Optional[str]) -> Optional[str]:
+        v = (v or "").strip()
+        return v if v.startswith(("https://", "http://")) else None
 
     @field_validator("productId")
     @classmethod

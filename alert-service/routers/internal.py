@@ -70,6 +70,7 @@ async def trigger(
             "newPrice": d.newPrice,
             "oldPrice": d.oldPrice,
             "productName": d.productName,
+            "imageUrl": d.imageUrl,
         })
 
     watched = [drop["ref"] for drop in drops] + [drop["groupId"] for drop in drops if drop["groupId"]]

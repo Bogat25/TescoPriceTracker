@@ -606,7 +606,7 @@ def _effective_price(entry: dict | None):
 def get_today_price_drops() -> list:
     """Return products whose effective price today is lower than the prior day.
 
-    Each item: {productId (offer reference), store, groupId, productName,
+    Each item: {productId (offer reference), store, groupId, productName, imageUrl,
     oldPrice, newPrice}. Used by the scraper
     to invoke the alert-service after a daily run completes.
     """
@@ -616,7 +616,7 @@ def get_today_price_drops() -> list:
 
     cursor = coll.find(
         {"price_history.date": today_str},
-        {"_id": 1, "name": 1, "price_history": 1, "gtin_norm": 1},
+        {"_id": 1, "name": 1, "price_history": 1, "gtin_norm": 1, "default_image_url": 1},
     )
 
     drops: list[dict] = []
@@ -644,6 +644,7 @@ def get_today_price_drops() -> list:
             "store": "tesco",
             "groupId": group_id_for(doc.get("gtin_norm")),
             "productName": doc.get("name"),
+            "imageUrl": doc.get("default_image_url"),
             "oldPrice": old_price,
             "newPrice": new_price,
         })

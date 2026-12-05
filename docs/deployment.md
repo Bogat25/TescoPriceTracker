@@ -155,6 +155,29 @@ The alert service refused the trigger or was down. The next pass resends it.
 Check `alert-service` health and its logs; if Keycloak was down, the user cache
 sync (`alert-keycloak-sync`) may also be stale.
 
+### Sending one demo alert email
+
+To see a real alert in an inbox without waiting for a price drop, send one demo
+digest from the alert-service container, where the Resend sender is configured.
+Sample whisky and grocery drops from Tesco and Auchan go through the trigger's
+evaluator, template and sender; no subscriber is looked up, so only the address
+you name receives it, and each run sends exactly one email.
+
+```sh
+docker exec -w /app/alert-service tesco-alert-service \
+  python demo_email.py --send --to you@example.com
+```
+
+Without `--send` it only prints the digest (`--out demo.html` writes the HTML).
+The same send runs as an opt-in test:
+`docker exec -e DEMO_EMAIL_TO=you@example.com -w /app tesco-alert-service python -m pytest -q -m live_email tests/test_alert_email.py`.
+
+Tesco's image CDN refuses webmail image proxies (Gmail gets a 403), so photos
+from the hosts in `EMAIL_INLINE_IMAGE_HOSTS` (default
+`digitalcontent.api.tesco.com`) are embedded in the email as inline parts;
+other photos are linked. Links in the email point at `PUBLIC_SITE_URL`
+(default `https://price-tracker.gavaller.com`). Both are optional settings.
+
 ### Search is degraded
 
 *Symptom:* responses come back with `"mode": "text"` although hybrid was asked

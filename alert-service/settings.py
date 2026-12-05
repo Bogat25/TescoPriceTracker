@@ -44,6 +44,18 @@ RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
 RESEND_FROM = os.environ.get("RESEND_FROM", "alerts@example.com")
 RESEND_REPLY_TO = os.environ.get("RESEND_REPLY_TO", "") or None
 
+# Where the links in alert emails point.
+PUBLIC_SITE_URL = os.environ.get(
+    "PUBLIC_SITE_URL", "https://price-tracker.gavaller.com"
+).rstrip("/")
+# Image hosts that refuse webmail image proxies; their product photos are
+# embedded in the email instead of linked.
+EMAIL_INLINE_IMAGE_HOSTS = {
+    host.strip().lower()
+    for host in os.environ.get("EMAIL_INLINE_IMAGE_HOSTS", "digitalcontent.api.tesco.com").split(",")
+    if host.strip()
+}
+
 JWKS_TTL_SECONDS = int(os.environ.get("JWKS_TTL_SECONDS", "3600"))
 RESEND_CONCURRENCY = int(os.environ.get("RESEND_CONCURRENCY", "5"))
 TRIGGER_CHUNK_SIZE = int(os.environ.get("TRIGGER_CHUNK_SIZE", "500"))

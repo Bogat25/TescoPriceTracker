@@ -65,6 +65,8 @@ def evaluate(
                     "target": target,
                     "store": drop["store"],
                     "productName": drop.get("productName"),
+                    "groupId": drop.get("groupId"),
+                    "imageUrl": drop.get("imageUrl"),
                     "newPrice": drop["newPrice"],
                     "oldPrice": old_price,
                     "alertType": alert["alertType"],

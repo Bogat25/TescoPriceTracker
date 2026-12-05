@@ -9,6 +9,7 @@ NOISY_LOGGERS = ("pymongo", "httpx", "httpcore", "urllib3", "asyncio", "faker")
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "integration: needs the live services CI starts")
+    config.addinivalue_line("markers", "live_email: sends one real demo email; skipped unless DEMO_EMAIL_TO is set")
     for name in NOISY_LOGGERS:
         logging.getLogger(name).setLevel(logging.WARNING)
     config.addinivalue_line("markers", "real_insight_rebuild: keep the real stores.insights.rebuild_store")
