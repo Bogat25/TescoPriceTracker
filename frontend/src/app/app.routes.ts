@@ -16,6 +16,7 @@ export const routes: Routes = [
     component: Home,
     title: 'Price Tracker: Hungarian grocery prices, price history and alerts',
     data: {
+      hu: { title: 'Price Tracker: élelmiszerárak, ártörténet és árfigyelés', description: 'Hasonlítsd össze a magyar áruházak élelmiszerárait, kövesd az ártörténetet és az akciókat, és állíts be ingyenes árcsökkenés-értesítőt.' },
       description: 'Compare grocery prices across Hungarian stores, follow price history and promotions, explore shopping analytics, and create free price-drop alerts.',
     },
   },
@@ -24,6 +25,7 @@ export const routes: Routes = [
     component: Search,
     title: 'Search Products | Price Tracker',
     data: {
+      hu: { title: 'Termékkeresés | Price Tracker', description: 'Keress több magyar áruház követett termékei között, és nyisd meg az ártörténetet, az akciókat és az árelemzést.' },
       description: 'Search tracked products from several Hungarian stores and open detailed price histories, promotions and price analytics.',
     },
   },
@@ -32,6 +34,7 @@ export const routes: Routes = [
     component: ProductsList,
     title: 'Product Prices and History | Price Tracker',
     data: {
+      hu: { title: 'Termékárak és ártörténet | Price Tracker', description: 'Böngészd a követett termékeket: aktuális ár áruházanként, kedvezmények, kategóriák és ártörténet.' },
       description: 'Browse tracked products with each store\u2019s current price, discounts, categories and historical price data.',
     },
   },
@@ -40,6 +43,7 @@ export const routes: Routes = [
     component: ProductDetail,
     title: 'Product Price History | Price Tracker',
     data: {
+      hu: { title: 'Termék ártörténete | Price Tracker', description: 'A termék ára minden áruházban, ártörténete, akciói, ártrendjei és vásárlási elemzése.' },
       description: 'View this product\u2019s price in every store, its price history, promotions, trends and shopping analytics.',
     },
   },
@@ -48,6 +52,7 @@ export const routes: Routes = [
     component: ComparePage,
     title: 'Price comparison',
     data: {
+      hu: { title: 'Árösszehasonlítás | Price Tracker', description: 'Hasonlítsd össze a termék aktuális árát, akcióit, hűségkártyás árát és ártörténetét az áruházak között.' },
       description: 'Compare the current price, promotions, card prices and price history of this product across stores.',
     },
   },
@@ -56,6 +61,7 @@ export const routes: Routes = [
     component: ComparePage,
     title: 'Product price history',
     data: {
+      hu: { title: 'Termék ártörténete | Price Tracker', description: 'A termék aktuális ára, akciói és ártörténete.' },
       description: 'Current price, promotions and price history of this product.',
     },
   },
@@ -64,13 +70,14 @@ export const routes: Routes = [
     component: Alerts,
     canActivate: [authGuard],
     title: 'My Price Alerts | Price Tracker',
-    data: { robots: 'noindex, nofollow' },
+    data: { hu: { title: 'Árfigyelőim | Price Tracker' }, robots: 'noindex, nofollow' },
   },
   {
     path: 'statistics',
     component: Statistics,
     title: 'Price Statistics and Trends | Price Tracker',
     data: {
+      hu: { title: 'Árstatisztikák és trendek | Price Tracker', description: 'Ártrendek, infláció, kedvezmények, árváltozékonyság és vásárlási statisztikák áruházanként.' },
       description: 'Explore price trends, inflation, discounts, volatility and historical shopping statistics across stores.',
     },
   },
@@ -79,13 +86,14 @@ export const routes: Routes = [
     component: UserSettings,
     canActivate: [authGuard],
     title: 'Account Settings | Price Tracker',
-    data: { robots: 'noindex, nofollow' },
+    data: { hu: { title: 'Fiókbeállítások | Price Tracker' }, robots: 'noindex, nofollow' },
   },
   {
     path: 'privacy',
     component: PrivacyPolicy,
     title: 'Privacy Policy | Price Tracker',
     data: {
+      hu: { title: 'Adatvédelmi tájékoztató | Price Tracker', description: 'Hogyan kezeli a Price Tracker a fiók-, használati, árfigyelő- és böngészőbővítmény-adatokat.' },
       description: 'Read how Price Tracker handles account, usage, price-alert and browser extension data.',
     },
   },

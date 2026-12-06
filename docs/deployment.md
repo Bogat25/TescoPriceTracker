@@ -136,7 +136,8 @@ smoke checks cannot see.
 MongoDB: the static pages (`frontend/public/sitemap-pages.xml`) plus
 `/sitemaps/<store>-<n>.xml`, 10,000 product pages per file for every enabled
 store. The frontend's nginx proxies both, because robots.txt keeps crawlers out
-of `/api/`. Check that the index lists a file per store and that one opens:
+of `/api/`. Every page is listed twice, in English and under `/hu` in Hungarian
+([ADR 10](adr/0010-language-in-the-url.md)). Check that the index lists a file per store and that one opens:
 
 ```bash
 curl -s https://price-tracker.gavaller.com/sitemap.xml

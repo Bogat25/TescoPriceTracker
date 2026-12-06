@@ -87,11 +87,19 @@ def test_index_lists_static_pages_and_every_product_file(stores):
 
 
 def test_product_pages_link_each_store_to_its_own_page_type(stores):
-    assert locations(sitemap.products_xml("tesco", 3)) == ["https://prices.example/products/000000005"]
+    assert locations(sitemap.products_xml("tesco", 3)) == [
+        "https://prices.example/products/000000005",
+        "https://prices.example/hu/products/000000005",
+    ]
     # Product ids are escaped for the URL and for XML.
     xml = sitemap.products_xml("auchan", 1)
     assert "b%262" in xml and "&2" not in xml
-    assert locations(xml) == ["https://prices.example/o/auchan:a%2F1", "https://prices.example/o/auchan:b%262"]
+    assert locations(xml) == [
+        "https://prices.example/o/auchan:a%2F1",
+        "https://prices.example/hu/o/auchan:a%2F1",
+        "https://prices.example/o/auchan:b%262",
+        "https://prices.example/hu/o/auchan:b%262",
+    ]
 
 
 def test_missing_pages_and_stores_have_no_sitemap(stores):

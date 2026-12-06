@@ -1,7 +1,7 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { SeoService, SITE_URL } from '../services/seo.service';
+import { SeoService } from '../services/seo.service';
 import { productStructuredData } from '../services/product-structured-data';
 import {
   CategoryScale, Chart, Legend, LineController, LineElement, LinearScale, PointElement, Tooltip,
@@ -104,8 +104,8 @@ export class ComparePage implements OnInit, OnDestroy {
           this.row.set(null);
           this.notFound.set(true);
           this.seo.update({
-            title: 'Product not found | Price Tracker',
-            description: 'The requested product could not be found.',
+            title: this.seo.lang === 'hu' ? 'A termék nem található | Price Tracker' : 'Product not found | Price Tracker',
+            description: this.seo.lang === 'hu' ? 'A keresett termék nem található.' : 'The requested product could not be found.',
             robots: 'noindex, nofollow',
           });
           return;
@@ -122,16 +122,22 @@ export class ComparePage implements OnInit, OnDestroy {
   /** Title, description and product data for search engines and link previews. */
   private describe(row: ProductRow): void {
     const storeName = (id: string) => this.stores.stores().find((store) => store.id === id)?.name ?? id;
-    const storeNames = [...new Set(row.offers.map((offer) => storeName(offer.store)))].join(' and ');
-    const name = row.name ?? 'Product';
-    const best = row.best_price ? ` From ${row.best_price.toLocaleString('hu-HU')} Ft.` : '';
-    this.seo.update({
-      title: `${name} - price at ${storeNames} | Price Tracker`,
-      description: `Compare the price of ${name} at ${storeNames}, with promotions, card prices and price history.${best}`,
-    });
+    const hu = this.seo.lang === 'hu';
+    const storeNames = [...new Set(row.offers.map((offer) => storeName(offer.store)))].join(hu ? ' és ' : ' and ');
+    const name = (row.name ?? (hu ? 'Termék' : 'Product')).trim();
+    const best = row.best_price?.toLocaleString('hu-HU');
+    this.seo.update(hu
+      ? {
+          title: `${name} ára: ${storeNames} | Price Tracker`,
+          description: `Hasonlítsd össze a(z) ${name} árát (${storeNames}) akciókkal, hűségkártyás árakkal és ártörténettel.${best ? ` Már ${best} Ft-tól.` : ''}`,
+        }
+      : {
+          title: `${name} - price at ${storeNames} | Price Tracker`,
+          description: `Compare the price of ${name} at ${storeNames}, with promotions, card prices and price history.${best ? ` From ${best} Ft.` : ''}`,
+        });
     const path = this.groupId ? `/p/${this.groupId}` : `/o/${this.ref}`;
     this.seo.setStructuredData(productStructuredData({
-      url: SITE_URL + path,
+      url: this.seo.url(path),
       name,
       image: row.image_url,
       brand: row.brand,

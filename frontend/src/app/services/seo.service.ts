@@ -3,10 +3,13 @@ import { Injectable, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
+import { HU_PREFIX, Lang, TranslationService } from './translation.service';
 
 const SITE_ORIGIN = 'https://price-tracker.gavaller.com';
-const DEFAULT_DESCRIPTION =
-  'Compare grocery prices across Hungarian stores, follow price history and promotions, explore shopping analytics, and create free price-drop alerts.';
+const DEFAULT_DESCRIPTION: Record<Lang, string> = {
+  en: 'Compare grocery prices across Hungarian stores, follow price history and promotions, explore shopping analytics, and create free price-drop alerts.',
+  hu: 'Hasonlítsd össze a magyar áruházak élelmiszerárait, kövesd az ártörténetet és az akciókat, és állíts be ingyenes árcsökkenés-értesítőt.',
+};
 
 export interface SeoPage {
   title: string;
@@ -16,8 +19,6 @@ export interface SeoPage {
   robots?: string;
 }
 
-export const SITE_URL = SITE_ORIGIN;
-
 @Injectable({ providedIn: 'root' })
 export class SeoService {
   private readonly document = inject(DOCUMENT);
@@ -25,6 +26,19 @@ export class SeoService {
   private readonly route = inject(ActivatedRoute);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
+  private readonly translation = inject(TranslationService);
+
+  /** The page language, which the address decides (see TranslationService). */
+  get lang(): Lang {
+    return this.translation.lang();
+  }
+
+  /** Absolute URL of a route path in the current language, e.g. /products/1 -> .../hu/products/1. */
+  url(path: string, lang: Lang = this.lang): string {
+    const clean = this.normalisePath(path);
+    const localized = lang === 'hu' ? HU_PREFIX + (clean === '/' ? '' : clean) : clean;
+    return SITE_ORIGIN + localized;
+  }
 
   start(): void {
     this.updateFromRoute();
@@ -35,7 +49,7 @@ export class SeoService {
 
   update(page: SeoPage): void {
     const path = page.path ?? this.router.url.split(/[?#]/, 1)[0];
-    const canonicalUrl = new URL(this.normalisePath(path), SITE_ORIGIN).toString();
+    const canonicalUrl = this.url(path);
     const robots = page.robots ?? 'index, follow, max-image-preview:large';
 
     this.title.setTitle(page.title);
@@ -48,7 +62,9 @@ export class SeoService {
     this.setMeta('twitter:card', 'summary');
     this.setMeta('twitter:title', page.title);
     this.setMeta('twitter:description', page.description);
+    this.setProperty('og:locale', this.lang === 'hu' ? 'hu_HU' : 'en_US');
     this.setCanonical(canonicalUrl);
+    this.setAlternates(path, robots.startsWith('noindex'));
   }
 
   /**
@@ -72,9 +88,10 @@ export class SeoService {
     let current = this.route.snapshot;
     while (current.firstChild) current = current.firstChild;
 
+    const hu = this.lang === 'hu' ? current.data['hu'] : undefined;
     this.update({
-      title: current.title ?? 'Price Tracker',
-      description: current.data['description'] ?? DEFAULT_DESCRIPTION,
+      title: hu?.title ?? current.title ?? 'Price Tracker',
+      description: hu?.description ?? current.data['description'] ?? DEFAULT_DESCRIPTION[this.lang],
       path: this.router.url.split(/[?#]/, 1)[0],
       robots: current.data['robots'],
     });
@@ -91,6 +108,28 @@ export class SeoService {
 
   private setProperty(property: string, content: string): void {
     this.meta.updateTag({ property, content });
+  }
+
+  /**
+   * hreflang links tell search engines that /x and /hu/x are the same page in
+   * English and Hungarian, so each language's results show its own version.
+   */
+  private setAlternates(path: string, hidden: boolean): void {
+    this.document.head.querySelectorAll('link[data-hreflang]').forEach((link) => link.remove());
+    if (hidden) return;
+    const alternates: [string, string][] = [
+      ['en', this.url(path, 'en')],
+      ['hu', this.url(path, 'hu')],
+      ['x-default', this.url(path, 'en')],
+    ];
+    for (const [hreflang, href] of alternates) {
+      const link = this.document.createElement('link');
+      link.rel = 'alternate';
+      link.hreflang = hreflang;
+      link.href = href;
+      link.setAttribute('data-hreflang', '');
+      this.document.head.appendChild(link);
+    }
   }
 
   private setCanonical(url: string): void {
