@@ -9,8 +9,10 @@ server {
     # Cloudflare and Gateway.API reach this server over plain http, so $scheme
     # is always http. CF-Visitor carries the visitor's real scheme: send
     # plain-http visitors to https so search engines see one copy of each page.
+    # The hostname is fixed: Gateway.API replaces Host with this container's
+    # name, so $host would send visitors to https://tesco-tracker-frontend/.
     if ($http_cf_visitor ~ '"scheme":"http"') {
-        return 301 https://$host$request_uri;
+        return 301 https://price-tracker.gavaller.com$request_uri;
     }
 
     gzip on;
