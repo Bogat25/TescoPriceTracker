@@ -132,6 +132,17 @@ the good outcome.
 [manual-test-plan.md](manual-test-plan.md) is the browser pass for anything the
 smoke checks cannot see.
 
+**Search engines.** `/sitemap.xml` is an index that backend-api builds from
+MongoDB: the static pages (`frontend/public/sitemap-pages.xml`) plus
+`/sitemaps/<store>-<n>.xml`, 10,000 product pages per file for every enabled
+store. The frontend's nginx proxies both, because robots.txt keeps crawlers out
+of `/api/`. Check that the index lists a file per store and that one opens:
+
+```bash
+curl -s https://price-tracker.gavaller.com/sitemap.xml
+curl -s https://price-tracker.gavaller.com/sitemaps/tesco-1.xml | head
+```
+
 ---
 
 ## 5. Runbooks

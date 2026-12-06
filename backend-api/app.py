@@ -13,6 +13,7 @@ import uvicorn
 
 from logging_setup import setup_logging, correlation_middleware
 from routers.internal_catalog import router as internal_catalog_router
+from routers.sitemap_api import router as sitemap_router
 from routers.stores_api import (report_results, resolve_category, resolve_stores, router as stores_router,
                                 tesco_switch_middleware)
 from auth import current_user, optional_current_user
@@ -27,6 +28,7 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title="Price Tracker API", version="2.0", default_response_class=JSONResponse)
 app.include_router(internal_catalog_router)
 app.include_router(stores_router)
+app.include_router(sitemap_router)
 
 app.middleware("http")(tesco_switch_middleware())
 # Registered last so it runs first: every later middleware/handler logs with the IDs.

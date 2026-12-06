@@ -149,6 +149,15 @@ body {
   margin-right: auto;
 }
 
+/* The routed page fills at least one screen, so the footer starts below the
+   fold. Otherwise it showed under the empty page and was pushed down as the
+   products loaded, which counted as a large layout shift. */
+.hex-scroll > router-outlet + * {
+  display: block;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
 /* Policy links under every page; on mobile they sit above the tab bar. */
 .hex-legal-footer {
   display: flex;
@@ -213,7 +222,8 @@ body {
     align-items: stretch;
   }
 
-  .hex-bottom-nav a {
+  .hex-bottom-nav a,
+  .hex-bottom-nav button {
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -231,5 +241,13 @@ body {
     svg { width: 20px; height: 20px; }
 
     &.active, &:hover { color: #00539F; }
+  }
+
+  /* The account tab acts rather than navigates, so it is a button. */
+  .hex-bottom-nav button {
+    border: 0;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
   }
 }

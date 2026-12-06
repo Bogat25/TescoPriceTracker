@@ -73,9 +73,14 @@ export class AuthService {
 
     this.loadingAuthState.set(true);
     this.sessionCache$ = this.http
-      .get<GatewayUser>(this.authUserinfoUrl, { withCredentials: true })
+      .get<GatewayUser | null>(this.authUserinfoUrl, { withCredentials: true })
       .pipe(
         tap((user) => {
+          // The gateway answers 204 with no body when nobody is signed in.
+          if (!user) {
+            this.signedOut();
+            return;
+          }
           this.authenticated.set(true);
           this.userName.set(user.name);
           // Try top-level sub first (gateway v2+), then fall back to claims array.
@@ -91,11 +96,7 @@ export class AuthService {
           this.loadingAuthState.set(false);
         }),
         catchError(() => {
-          this.authenticated.set(false);
-          this.userName.set(null);
-          this.userId.set(null);
-          this.userSubject.next(null);
-          this.loadingAuthState.set(false);
+          this.signedOut();
           // Negative results are also cached for the same TTL — otherwise an
           // anonymous page load would re-spam /userinfo on every component init.
           return of(null);
@@ -104,6 +105,14 @@ export class AuthService {
       );
     this.sessionCacheExpiresAt = now + AuthService.SESSION_TTL_MS;
     return this.sessionCache$;
+  }
+
+  private signedOut(): void {
+    this.authenticated.set(false);
+    this.userName.set(null);
+    this.userId.set(null);
+    this.userSubject.next(null);
+    this.loadingAuthState.set(false);
   }
 
   invalidateSession(): void {

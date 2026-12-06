@@ -1,7 +1,8 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Title } from '@angular/platform-browser';
+import { SeoService, SITE_URL } from '../services/seo.service';
+import { productStructuredData } from '../services/product-structured-data';
 import {
   CategoryScale, Chart, Legend, LineController, LineElement, LinearScale, PointElement, Tooltip,
 } from 'chart.js';
@@ -58,7 +59,7 @@ export class ComparePage implements OnInit, OnDestroy {
 
   private route = inject(ActivatedRoute);
   private catalog = inject(CatalogService);
-  private title = inject(Title);
+  private seo = inject(SeoService);
   readonly stores = inject(StoresService);
 
   readonly row = signal<ProductRow | null>(null);
@@ -102,15 +103,45 @@ export class ComparePage implements OnInit, OnDestroy {
         if (!result) {
           this.row.set(null);
           this.notFound.set(true);
+          this.seo.update({
+            title: 'Product not found | Price Tracker',
+            description: 'The requested product could not be found.',
+            robots: 'noindex, nofollow',
+          });
           return;
         }
         this.row.set(result.row);
         this.history = result.history;
-        this.title.setTitle(`${result.row.name ?? ''} — ${this.stores.stores().map((s) => s.name).join(', ')}`);
+        this.describe(result.row);
         setTimeout(() => this.renderChart(), 0);
         this.loadTexts(result.row);
         this.loadSimilar();
       });
+  }
+
+  /** Title, description and product data for search engines and link previews. */
+  private describe(row: ProductRow): void {
+    const storeName = (id: string) => this.stores.stores().find((store) => store.id === id)?.name ?? id;
+    const storeNames = [...new Set(row.offers.map((offer) => storeName(offer.store)))].join(' and ');
+    const name = row.name ?? 'Product';
+    const best = row.best_price ? ` From ${row.best_price.toLocaleString('hu-HU')} Ft.` : '';
+    this.seo.update({
+      title: `${name} - price at ${storeNames} | Price Tracker`,
+      description: `Compare the price of ${name} at ${storeNames}, with promotions, card prices and price history.${best}`,
+    });
+    const path = this.groupId ? `/p/${this.groupId}` : `/o/${this.ref}`;
+    this.seo.setStructuredData(productStructuredData({
+      url: SITE_URL + path,
+      name,
+      image: row.image_url,
+      brand: row.brand,
+      gtin: row.gtin,
+      offers: row.offers.map((offer) => ({
+        store: storeName(offer.store),
+        price: offer.effective_price,
+        url: offer.url,
+      })),
+    }));
   }
 
   private fetch(): Observable<{ row: ProductRow; history: GroupHistory } | null> {
