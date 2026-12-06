@@ -114,8 +114,8 @@ def test_email_shows_each_drop_with_its_store_photo_and_saving():
     assert html.count('class="card"') == 2  # one grid card per drop
 
 
-def test_demo_email_is_labelled():
-    assert "Demo email" in notifier._render([_item()], demo=True)
+def test_demo_email_is_labelled_in_the_subject_only():
+    assert notifier._subject([_item()]) == "Price drop: Gentleman Jack 0,7 l"
     assert notifier._subject([_item()], demo=True) == "[Demo] Price drop: Gentleman Jack 0,7 l"
 
 
@@ -168,6 +168,7 @@ def test_demo_digest_has_whisky_and_groceries_from_both_stores(monkeypatch):
     assert {item["store"] for item in items} == {"tesco", "auchan"}
     assert sum("whisk" in item["productName"].lower() for item in items) == 2
     assert any("Nutella" in item["productName"] for item in items)
+    assert len(items) == 6  # two full rows of the card grid
     assert all(item["imageUrl"] for item in items)
 
 
@@ -175,7 +176,7 @@ def test_demo_previews_without_sending(sender, photo_cdn, tmp_path):
     """The preview embeds the photos like the email but sends nothing."""
     out = tmp_path / "demo.html"
     assert demo_email.main(["--out", str(out)]) == 0
-    assert "Demo email" in out.read_text(encoding="utf-8")
+    assert "6 products you watch got cheaper" in out.read_text(encoding="utf-8")
     assert sender == []
     assert "data:image/jpeg;base64," in out.read_text(encoding="utf-8")
 
@@ -195,7 +196,7 @@ def test_demo_sends_exactly_one_email_to_one_address(sender, photo_cdn):
     [params] = sender
     assert params["to"] == ["contact@example.com"]
     assert params["subject"].startswith("[Demo] ")
-    assert len(params["attachments"]) == 1  # the one Tesco photo
+    assert len(params["attachments"]) == 3  # the three Tesco photos
 
 
 @pytest.mark.live_email

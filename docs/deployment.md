@@ -161,7 +161,8 @@ To see a real alert in an inbox without waiting for a price drop, send one demo
 digest from the alert-service container, where the Resend sender is configured.
 Sample whisky and grocery drops from Tesco and Auchan go through the trigger's
 evaluator, template and sender; no subscriber is looked up, so only the address
-you name receives it, and each run sends exactly one email.
+you name receives it, and each run sends exactly one email. The subject starts
+with `[Demo]`, and the body is exactly what a real alert looks like.
 
 ```sh
 docker exec -w /app/alert-service tesco-alert-service \

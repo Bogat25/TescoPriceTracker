@@ -32,8 +32,9 @@ from services import evaluator, notifier  # noqa: E402
 DEMO_USER = "demo-recipient"
 STORE_NAMES = {"tesco": "Tesco", "auchan": "Auchan"}
 
-# Real catalogue products, as listed on 2026-12-05. Where a store had a promotion
-# that day the prices are real (regular → promo); the others are sample drops.
+# Six real catalogue products, two rows of the email's grid, as listed on 2026-12-05
+# and 2026-12-06. Where a store had a promotion then the prices are real
+# (regular → promo or loyalty), the others are sample drops.
 _TESCO_IMG = "https://digitalcontent.api.tesco.com/v2/media/ghs/"
 _AUCHAN_IMG = "https://ahuazurewebblob0-d2geauehc9ekc7ey.z01.azurefd.net/auchan/cache/product_medium/product/"
 SAMPLE_DROPS = [
@@ -55,6 +56,26 @@ SAMPLE_DROPS = [
         "productName": "Nutella kenhető kakaós mogyorókrém 750 g",
         "oldPrice": 3299.0, "newPrice": 2799.0,
         "imageUrl": _AUCHAN_IMG + "33551130/01_275929_front_1596630880.png",
+    },
+    {
+        "ref": "tesco:202935214", "store": "tesco", "groupId": "g:7613036299497",
+        "productName": "Nescafé Gold azonnal oldódó kávé 100 g",
+        "oldPrice": 4069.0, "newPrice": 2199.0,
+        "imageUrl": _TESCO_IMG + "0eb7f69e-f118-4466-ab10-054f05b24605/"
+                    "cee1685f-4cff-4da5-bb80-8adf9cb130b1_833992187.jpeg?h=225&w=225",
+    },
+    {
+        "ref": "tesco:220339883", "store": "tesco", "groupId": "g:5999109583352",
+        "productName": "Finish Quantum mosogatógép-kapszula 120 db",
+        "oldPrice": 8490.0, "newPrice": 6499.0,
+        "imageUrl": _TESCO_IMG + "83b0aa77-d580-491f-ad90-7b39c03220f8/"
+                    "4c3839b7-d746-4464-8e6f-181b6752d4e8_682953094.jpeg?h=225&w=225",
+    },
+    {
+        "ref": "auchan:678590", "store": "auchan", "groupId": "g:5993330000039",
+        "productName": "Coca-Cola colaízű szénsavas üdítőital 1,75 l",
+        "oldPrice": 759.0, "newPrice": 679.0,
+        "imageUrl": _AUCHAN_IMG + "35328133/01_158145744_front_084142.png",
     },
 ]
 
@@ -119,7 +140,7 @@ def main(argv=None) -> int:
             url: f"data:{content_type};base64,{base64.b64encode(content).decode()}"
             for url, (content, content_type) in images.items()
         }
-        args.out.write_text(notifier._render(items, demo=True, sources=sources), encoding="utf-8")
+        args.out.write_text(notifier._render(items, sources=sources), encoding="utf-8")
         print(f"Preview written to {args.out}")
 
     if not args.send:
