@@ -140,7 +140,7 @@ def _view(item: dict, sources: Optional[dict] = None) -> dict:
     }
 
 
-def _render(items: list[dict], demo: bool = False, sources: Optional[dict] = None) -> str:
+def _render(items: list[dict], sources: Optional[dict] = None) -> str:
     views = [_view(item, sources) for item in items]
     biggest = max(views, key=lambda view: view.get("discountPct") or 0, default=None)
     if biggest is not None and not biggest.get("discountPct"):
@@ -152,7 +152,6 @@ def _render(items: list[dict], demo: bool = False, sources: Optional[dict] = Non
         count=len(views),
         biggest=biggest,
         stores=stores,
-        demo=demo,
         site_url=settings.PUBLIC_SITE_URL,
     )
 
@@ -182,7 +181,7 @@ async def _send_one(
         "from": settings.RESEND_FROM,
         "to": [email],
         "subject": _subject(items, demo),
-        "html": _render(items, demo, sources),
+        "html": _render(items, sources),
     }
     if attachments:
         params["attachments"] = attachments
