@@ -11,9 +11,12 @@ const DEFAULT_DESCRIPTION =
 export interface SeoPage {
   title: string;
   description: string;
-  path: string;
+  /** Defaults to the current route, as the router writes it. */
+  path?: string;
   robots?: string;
 }
+
+export const SITE_URL = SITE_ORIGIN;
 
 @Injectable({ providedIn: 'root' })
 export class SeoService {
@@ -31,7 +34,8 @@ export class SeoService {
   }
 
   update(page: SeoPage): void {
-    const canonicalUrl = new URL(this.normalisePath(page.path), SITE_ORIGIN).toString();
+    const path = page.path ?? this.router.url.split(/[?#]/, 1)[0];
+    const canonicalUrl = new URL(this.normalisePath(path), SITE_ORIGIN).toString();
     const robots = page.robots ?? 'index, follow, max-image-preview:large';
 
     this.title.setTitle(page.title);
@@ -47,7 +51,24 @@ export class SeoService {
     this.setCanonical(canonicalUrl);
   }
 
+  /**
+   * Page-specific JSON-LD, such as a product with its prices. The site-wide
+   * graph in index.html stays as it is. Every navigation clears this, so a
+   * product's data never lingers on the next page.
+   */
+  setStructuredData(data: Record<string, unknown> | null): void {
+    const id = 'page-structured-data';
+    this.document.getElementById(id)?.remove();
+    if (!data) return;
+    const script = this.document.createElement('script');
+    script.id = id;
+    script.type = 'application/ld+json';
+    script.textContent = JSON.stringify(data).replace(/</g, '\\u003c');
+    this.document.head.appendChild(script);
+  }
+
   private updateFromRoute(): void {
+    this.setStructuredData(null);
     let current = this.route.snapshot;
     while (current.firstChild) current = current.firstChild;
 

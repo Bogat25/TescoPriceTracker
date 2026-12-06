@@ -14,7 +14,7 @@ export const routes: Routes = [
   {
     path: '',
     component: Home,
-    title: 'Price Tracker — Prices, History and Alerts from Several Stores',
+    title: 'Price Tracker: Hungarian grocery prices, price history and alerts',
     data: {
       description: 'Compare grocery prices across Hungarian stores, follow price history and promotions, explore shopping analytics, and create free price-drop alerts.',
     },
@@ -22,7 +22,7 @@ export const routes: Routes = [
   {
     path: 'search',
     component: Search,
-    title: 'Search Products — Price Tracker',
+    title: 'Search Products | Price Tracker',
     data: {
       description: 'Search tracked products from several Hungarian stores and open detailed price histories, promotions and price analytics.',
     },
@@ -30,7 +30,7 @@ export const routes: Routes = [
   {
     path: 'products',
     component: ProductsList,
-    title: 'Product Prices and History — Price Tracker',
+    title: 'Product Prices and History | Price Tracker',
     data: {
       description: 'Browse tracked products with each store\u2019s current price, discounts, categories and historical price data.',
     },
@@ -38,7 +38,7 @@ export const routes: Routes = [
   {
     path: 'products/:tpnc',
     component: ProductDetail,
-    title: 'Product Price History — Price Tracker',
+    title: 'Product Price History | Price Tracker',
     data: {
       description: 'View this product\u2019s price in every store, its price history, promotions, trends and shopping analytics.',
     },
@@ -63,13 +63,13 @@ export const routes: Routes = [
     path: 'alerts',
     component: Alerts,
     canActivate: [authGuard],
-    title: 'My Price Alerts — Price Tracker',
+    title: 'My Price Alerts | Price Tracker',
     data: { robots: 'noindex, nofollow' },
   },
   {
     path: 'statistics',
     component: Statistics,
-    title: 'Price Statistics and Trends — Price Tracker',
+    title: 'Price Statistics and Trends | Price Tracker',
     data: {
       description: 'Explore price trends, inflation, discounts, volatility and historical shopping statistics across stores.',
     },
@@ -78,13 +78,13 @@ export const routes: Routes = [
     path: 'user-settings',
     component: UserSettings,
     canActivate: [authGuard],
-    title: 'Account Settings — Price Tracker',
+    title: 'Account Settings | Price Tracker',
     data: { robots: 'noindex, nofollow' },
   },
   {
     path: 'privacy',
     component: PrivacyPolicy,
-    title: 'Privacy Policy — Price Tracker',
+    title: 'Privacy Policy | Price Tracker',
     data: {
       description: 'Read how Price Tracker handles account, usage, price-alert and browser extension data.',
     },

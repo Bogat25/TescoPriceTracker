@@ -6,6 +6,13 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
+    # Cloudflare and Gateway.API reach this server over plain http, so $scheme
+    # is always http. CF-Visitor carries the visitor's real scheme: send
+    # plain-http visitors to https so search engines see one copy of each page.
+    if ($http_cf_visitor ~ '"scheme":"http"') {
+        return 301 https://$host$request_uri;
+    }
+
     gzip on;
     gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
 
@@ -92,6 +99,35 @@ server {
         proxy_read_timeout 30s;
     }
 
+    # ── Sitemaps ─────────────────────────────────────────────────────────────
+    # /sitemap.xml is an index built by backend-api: the static pages
+    # (/sitemap-pages.xml, a file in this image) plus one file per 10,000
+    # products of every enabled store. Served here rather than under /api/,
+    # because robots.txt keeps crawlers out of /api/.
+    location = /sitemap.xml {
+        resolver 127.0.0.11 valid=30s ipv6=off;
+        set $sitemap_upstream ${TESCO_API_UPSTREAM};
+        rewrite ^ /api/prices/sitemap.xml break;
+        proxy_pass $sitemap_upstream;
+        proxy_http_version 1.1;
+        proxy_ssl_server_name on;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 30s;
+    }
+
+    location ~ ^/sitemaps/[a-z0-9_]+-[0-9]+\.xml$ {
+        resolver 127.0.0.11 valid=30s ipv6=off;
+        set $sitemap_upstream ${TESCO_API_UPSTREAM};
+        rewrite ^/sitemaps/(.*)$ /api/prices/sitemap/$1 break;
+        proxy_pass $sitemap_upstream;
+        proxy_http_version 1.1;
+        proxy_ssl_server_name on;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 30s;
+    }
+
     # ── Runtime config — must NOT be cached so deploy-time env changes
     # propagate immediately to browsers on next page load.
     location = /runtime-config.js {
@@ -106,10 +142,23 @@ server {
         try_files $uri /index.html;
     }
 
-    # ── Angular SPA fallback ────────────────────────────────────────────────
-    location / {
-        try_files $uri $uri/ /index.html;
+    # ── Angular SPA routes ──────────────────────────────────────────────────
+    # Only the app's real routes get the app shell with 200. Anything else is
+    # a 404 that still shows the app (which sends the visitor home), instead
+    # of a 200 that makes every typo and stale link a copy of the home page.
+    location ~ ^/(?:search|products(?:/[^/]+)?|p/[^/]+|o/[^/]+|statistics|privacy)/?$ {
+        try_files $uri /index.html;
     }
+
+    location = / {
+        try_files /index.html =404;
+    }
+
+    location / {
+        try_files $uri =404;
+    }
+
+    error_page 404 =404 /index.html;
 
     # Long-lived cache for hashed static assets
     location ~* \.(?:css|js)$ {

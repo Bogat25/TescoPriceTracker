@@ -45,7 +45,8 @@ import {
 } from '../services/products.service';
 import { AuthService } from '../services/auth.service';
 import { AlertType, AlertsService, CreateAlertRequest } from '../services/alerts.service';
-import { SeoService } from '../services/seo.service';
+import { SeoService, SITE_URL } from '../services/seo.service';
+import { productStructuredData } from '../services/product-structured-data';
 import { CatalogService, ProductRow } from '../services/catalog.service';
 import { StoresService } from '../services/stores.service';
 import { storeAccent } from '../shared/store-accent';
@@ -269,11 +270,25 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
         const price = product.currentPrice
           ? ` The latest tracked price is ${product.currentPrice.toLocaleString('hu-HU')} Ft.`
           : '';
+        const path = `/products/${encodeURIComponent(tpnc)}`;
         this.seo.update({
-          title: `${productName} Price History — Price Tracker`,
+          title: `${productName} - price history and deals | Price Tracker`,
           description: `Track ${productName} and compare its price between stores, with price history, promotions and trends.${price}`,
-          path: `/products/${encodeURIComponent(tpnc)}`,
+          path,
         });
+        this.seo.setStructuredData(productStructuredData({
+          url: SITE_URL + path,
+          name: productName,
+          image: product.imageUrl,
+          brand: product.brand,
+          sku: product.tpnc,
+          category: product.category,
+          offers: [{
+            store: 'Tesco',
+            price: product.discountPrice ?? product.currentPrice,
+            url: `https://bevasarlas.tesco.hu/shop/hu-HU/products/${encodeURIComponent(product.tpnc)}`,
+          }],
+        }));
         this.loading.set(false);
         // detectChanges forces Angular to render @if(product()) block so the canvas is in the DOM
         this.cdr.detectChanges();
@@ -295,7 +310,7 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
       error: (err) => {
         this.error.set(err?.error?.error || 'Failed to load product.');
         this.seo.update({
-          title: 'Product Not Found — Price Tracker',
+          title: 'Product not found | Price Tracker',
           description: 'The requested product could not be found.',
           path: `/products/${encodeURIComponent(tpnc)}`,
           robots: 'noindex, nofollow',
