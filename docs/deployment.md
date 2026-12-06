@@ -144,6 +144,18 @@ curl -s https://price-tracker.gavaller.com/sitemap.xml
 curl -s https://price-tracker.gavaller.com/sitemaps/tesco-1.xml | head
 ```
 
+Product pages (`/products/<tpnc>`, `/o/<ref>`, `/p/<group>`, and the same under
+`/hu`) carry their own title, description, canonical link and Product data in
+the HTML itself, not only after the app runs. nginx serves them with SSI on, and
+index.html includes `/api/prices/page-meta?path=<address>`
+(`stores/page_meta.py`). When the API is down or slower than 2 seconds the page
+keeps the site's default tags, so the shop never waits on it for long. Check
+that a product's name is in the raw HTML:
+
+```bash
+curl -s https://price-tracker.gavaller.com/hu/products/100002595 | grep -m1 '<title>'
+```
+
 ---
 
 ## 5. Runbooks
