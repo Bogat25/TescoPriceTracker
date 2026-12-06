@@ -17,6 +17,7 @@ import { StoreAlertForm } from '../shared/store-alert-form/store-alert-form';
 import { ProductRowCard } from '../shared/product-row-card/product-row-card';
 import { TranslatePipe } from '../shared/translate.pipe';
 import { storeAccent } from '../shared/store-accent';
+import { StoreImage } from '../shared/store-image/store-image';
 
 Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Legend, Tooltip);
 
@@ -50,7 +51,7 @@ export function alignSeries(
 /** Product page for a barcode group (/p/:groupId) or a single store offer (/o/:ref). */
 @Component({
   selector: 'app-compare-page',
-  imports: [DecimalPipe, RouterLink, StoreSelector, StoreAlertForm, ProductRowCard, TranslatePipe],
+  imports: [DecimalPipe, RouterLink, StoreSelector, StoreAlertForm, ProductRowCard, TranslatePipe, StoreImage],
   templateUrl: './compare-page.html',
   styleUrl: './compare-page.scss',
 })

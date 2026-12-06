@@ -5,17 +5,18 @@ import { Offer, ProductRow, bestPriceKind, rowLink } from '../../services/catalo
 import { StoresService } from '../../services/stores.service';
 import { TranslatePipe } from '../translate.pipe';
 import { storeAccent } from '../store-accent';
+import { StoreImage } from '../store-image/store-image';
 
 /** A product card with one price line per store, cheapest first. */
 @Component({
   selector: 'app-product-row-card',
-  imports: [DecimalPipe, RouterLink, TranslatePipe],
+  imports: [DecimalPipe, RouterLink, TranslatePipe, StoreImage],
   template: `
     @let r = row();
     <a [routerLink]="link()" class="rc-card">
       <div class="rc-img">
         @if (r.image_url) {
-          <img [src]="r.image_url" [alt]="r.name || ''" loading="lazy" referrerpolicy="no-referrer"/>
+          <img [storeImage]="r.image_url" [alt]="r.name || ''" loading="lazy" referrerpolicy="no-referrer"/>
         } @else {
           <span class="rc-initial">{{ (r.name || '?').charAt(0).toUpperCase() }}</span>
         }

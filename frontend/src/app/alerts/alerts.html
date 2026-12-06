@@ -92,7 +92,7 @@
             <!-- Product image -->
             <div class="al-product-img">
               @if (productImage(a)) {
-                <img [src]="productImage(a)" [alt]="productName(a)" loading="lazy" referrerpolicy="no-referrer"/>
+                <img [storeImage]="productImage(a)" [alt]="productName(a)" loading="lazy" referrerpolicy="no-referrer"/>
               } @else {
                 <app-hex-icon
                   [letter]="productName(a).charAt(0).toUpperCase()"

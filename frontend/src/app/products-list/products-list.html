@@ -69,7 +69,7 @@
               <td class="pl-td pl-td-icon">
                 <a [routerLink]="link(row)">
                   @if (row.image_url) {
-                    <img [src]="row.image_url" [alt]="row.name || ''" class="pl-thumb" loading="lazy" referrerpolicy="no-referrer"/>
+                    <img [storeImage]="row.image_url" [alt]="row.name || ''" class="pl-thumb" loading="lazy" referrerpolicy="no-referrer"/>
                   }
                 </a>
               </td>

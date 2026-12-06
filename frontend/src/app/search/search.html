@@ -30,7 +30,7 @@
               <button type="button" class="sr-dropdown-item" (mousedown)="pickSuggestion(s)">
                 <div class="sr-dropdown-img">
                   @if (s.image_url) {
-                    <img [src]="s.image_url" [alt]="s.name || ''" loading="lazy" referrerpolicy="no-referrer"/>
+                    <img [storeImage]="s.image_url" [alt]="s.name || ''" loading="lazy" referrerpolicy="no-referrer"/>
                   }
                 </div>
                 <div class="sr-dropdown-info">

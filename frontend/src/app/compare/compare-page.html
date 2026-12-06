@@ -13,7 +13,7 @@
     <header class="cp-header">
       <div class="cp-image">
         @if (r.image_url) {
-          <img [src]="r.image_url" [alt]="r.name || ''" referrerpolicy="no-referrer"/>
+          <img [storeImage]="r.image_url" [alt]="r.name || ''" referrerpolicy="no-referrer"/>
         }
       </div>
       <div class="cp-head-text">
