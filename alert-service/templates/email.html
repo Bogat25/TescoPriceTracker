@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>Price drop alerts</title>
+  <style>
+    /* On a phone each card takes the full width, with no room kept for long names. */
+    @media only screen and (max-width: 520px) {
+      .card { max-width: 100% !important; }
+      .card-name { min-height: 0 !important; }
+    }
+  </style>
 </head>
 <body style="margin: 0; padding: 0; background: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #111827;">
   {# Preheader: the line most inboxes show next to the subject. #}
@@ -15,7 +22,7 @@
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background: #f3f4f6;">
     <tr>
       <td align="center" style="padding: 24px 12px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e5e7eb;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 680px; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e5e7eb;">
 
           {% if demo %}
           <tr>
@@ -52,42 +59,53 @@
             </td>
           </tr>
 
-          {% for item in items %}
+          {# Product cards sit side by side, three to a row, and wrap to one
+             column on a phone. Outlook ignores max-width, so it gets a table. #}
           <tr>
-            <td style="padding: 12px 24px;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border: 1px solid #e5e7eb; border-radius: 10px;">
-                <tr>
-                  <td width="96" style="padding: 12px; vertical-align: top; overflow: hidden;">
-                    <a href="{{ item.link }}" style="text-decoration: none;">
-                    {% if item.imageSrc %}
-                      <img src="{{ item.imageSrc }}" width="84" height="84" alt="" style="display: block; width: 84px; height: 84px; object-fit: contain; border: 0; border-radius: 6px; background: #ffffff;">
-                    {% else %}
-                      <div style="width: 84px; height: 84px; line-height: 84px; text-align: center; border-radius: 6px; background: #f3f4f6; color: #9ca3af; font-size: 28px; font-weight: 700;">{{ item.name[:1]|upper }}</div>
-                    {% endif %}
-                    </a>
-                  </td>
-                  <td style="padding: 12px 12px 12px 0; vertical-align: top;">
-                    <span style="display: inline-block; background: {{ item.storeColor }}; color: #ffffff; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 4px;">{{ item.storeLabel }}</span>
-                    <div style="font-size: 15px; font-weight: 600; line-height: 1.35; margin: 6px 0 8px;">
-                      <a href="{{ item.link }}" style="color: #111827; text-decoration: none;">{{ item.name }}</a>
-                    </div>
-                    <div style="font-size: 14px;">
-                      {% if item.oldPrice %}<span style="color: #9ca3af; text-decoration: line-through;">{{ item.oldPrice|huf }}</span>&nbsp;&nbsp;{% endif %}
-                      <span style="font-size: 18px; font-weight: 700; color: #111827;">{{ item.newPrice|huf }}</span>
-                      {% if item.discountPct %}&nbsp;<span style="display: inline-block; background: #dcfce7; color: #15803d; font-weight: 700; font-size: 12px; padding: 2px 6px; border-radius: 4px;">-{{ "%.0f"|format(item.discountPct) }}%</span>{% endif %}
-                    </div>
-                    {% if item.saving %}
-                    <div style="color: #15803d; font-size: 13px; margin-top: 4px;">You save {{ item.saving|huf }}</div>
-                    {% endif %}
-                  </td>
-                </tr>
-              </table>
+            <td align="center" style="padding: 12px 20px 4px; font-size: 0;">
+              <!--[if mso]><table role="presentation" width="624" cellpadding="0" cellspacing="0"><tr><![endif]-->
+              {% for item in items %}
+              {% if not loop.first and loop.index0 % 3 == 0 %}<!--[if mso]></tr><tr><![endif]-->{% endif %}
+              <!--[if mso]><td width="208" valign="top"><![endif]-->
+              <div class="card" style="display: inline-block; width: 100%; max-width: 208px; vertical-align: top; padding: 0 4px 12px; box-sizing: border-box; text-align: left;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border: 1px solid #e5e7eb; border-radius: 10px;">
+                  <tr>
+                    <td align="center" style="padding: 16px 12px 8px;">
+                      <a href="{{ item.link }}" style="text-decoration: none;">
+                      {% if item.imageSrc %}
+                        <img src="{{ item.imageSrc }}" width="112" height="112" alt="" style="display: block; width: 112px; height: 112px; object-fit: contain; border: 0; background: #ffffff;">
+                      {% else %}
+                        <div style="width: 112px; height: 112px; line-height: 112px; text-align: center; border-radius: 6px; background: #f3f4f6; color: #9ca3af; font-size: 36px; font-weight: 700;">{{ item.name[:1]|upper }}</div>
+                      {% endif %}
+                      </a>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 4px 14px 16px; font-size: 14px;">
+                      <span style="display: inline-block; background: {{ item.storeColor }}; color: #ffffff; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 4px;">{{ item.storeLabel }}</span>
+                      <div class="card-name" style="font-size: 14px; font-weight: 600; line-height: 1.35; min-height: 57px; margin: 8px 0 10px;">
+                        <a href="{{ item.link }}" style="color: #111827; text-decoration: none;">{{ item.name }}</a>
+                      </div>
+                      <div style="font-size: 20px; font-weight: 700; color: #111827; line-height: 1.2;">{{ item.newPrice|huf }}</div>
+                      <div style="font-size: 13px; margin-top: 4px;">
+                        {% if item.oldPrice %}<span style="color: #9ca3af; text-decoration: line-through;">{{ item.oldPrice|huf }}</span>&nbsp;&nbsp;{% endif %}
+                        {% if item.discountPct %}<span style="display: inline-block; background: #dcfce7; color: #15803d; font-weight: 700; font-size: 12px; padding: 1px 6px; border-radius: 4px;">-{{ "%.0f"|format(item.discountPct) }}%</span>{% endif %}
+                      </div>
+                      {% if item.saving %}
+                      <div style="color: #15803d; font-size: 13px; margin-top: 6px;">You save {{ item.saving|huf }}</div>
+                      {% endif %}
+                    </td>
+                  </tr>
+                </table>
+              </div>
+              <!--[if mso]></td><![endif]-->
+              {% endfor %}
+              <!--[if mso]></tr></table><![endif]-->
             </td>
           </tr>
-          {% endfor %}
 
           <tr>
-            <td align="center" style="padding: 20px 24px 28px;">
+            <td align="center" style="padding: 12px 24px 28px;">
               <a href="{{ site_url }}/alerts" style="display: inline-block; background: #15803d; color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none; padding: 12px 24px; border-radius: 8px;">See your alerts</a>
             </td>
           </tr>
