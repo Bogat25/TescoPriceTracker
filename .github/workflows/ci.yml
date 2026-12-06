@@ -191,6 +191,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # A re-run of an older master build must not move `latest` or `master`
+      # back to its images: on 2026-12-06 a re-run of an earlier merge finished
+      # after the next merge and rolled production back on the next redeploy.
+      # Older commits still publish their own `sha-` tag.
+      - name: Is this still the newest master commit?
+        id: head
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        shell: bash
+        run: |
+          newest="$(git ls-remote origin refs/heads/master | cut -f1)"
+          if [ "$newest" = "$GITHUB_SHA" ]; then
+            echo "newest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "newest=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::master has moved on to ${newest::7}, so this build publishes only sha-${GITHUB_SHA::7}"
+          fi
+
       - name: Normalize owner to lowercase
         id: vars
         shell: bash
@@ -218,12 +235,12 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ steps.vars.outputs.owner_lc }}/${{ matrix.image }}
           tags: |
-            type=ref,event=branch
+            type=ref,event=branch,enable=${{ steps.head.outputs.newest != 'false' }}
             type=ref,event=pr
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=sha
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' && steps.head.outputs.newest != 'false' }}
 
       - name: Build and optionally push
         uses: docker/build-push-action@v6
