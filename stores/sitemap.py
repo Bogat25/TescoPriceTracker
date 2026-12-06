@@ -18,7 +18,9 @@ from xml.sax.saxutils import escape
 from stores import tesco
 from stores.auchan import repository as auchan_repository
 
-PAGE_SIZE = 10_000  # well under the protocol's 50,000 URLs, keeps each file small
+PAGE_SIZE = 10_000  # products per file: with both languages 20,000 URLs, under the 50,000 limit
+# Every product page exists in English and, under /hu, in Hungarian.
+LANGUAGE_PREFIXES = ("", "/hu")
 STATIC_SITEMAP = "/sitemap-pages.xml"
 
 # Each store's product collection and the page its products open on. Tesco keeps
@@ -69,7 +71,11 @@ def products_xml(store_id: str, page: int) -> Optional[str]:
         .limit(PAGE_SIZE)
     )
     base, path = origin(), PATHS[store_id]
-    entries = "".join(f"  <url><loc>{escape(base + path(str(doc['_id'])))}</loc></url>\n" for doc in cursor)
+    entries = "".join(
+        f"  <url><loc>{escape(base + prefix + path(str(doc['_id'])))}</loc></url>\n"
+        for doc in cursor
+        for prefix in LANGUAGE_PREFIXES
+    )
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

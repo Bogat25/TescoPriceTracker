@@ -137,6 +137,24 @@ server {
         expires off;
     }
 
+    # ── Hungarian site (/hu/) ───────────────────────────────────────────────
+    # The same app, served from index.hu.html, whose <base href="/hu/"> keeps
+    # every router link under /hu/ and tells the app to speak Hungarian. Files
+    # the page loads relative to that base (/hu/main-*.js, /hu/icon-32.png,
+    # /hu/runtime-config.js) are the site's own files without the prefix.
+    location ~ ^/hu/(.+\.[A-Za-z0-9]+)$ {
+        rewrite ^/hu/(.*)$ /$1 last;
+    }
+
+    location ~ ^/hu/(?:alerts|user-settings)/?$ {
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        try_files /index.hu.html =404;
+    }
+
+    location ~ ^/hu(?:/|/(?:search|products(?:/[^/]+)?|p/[^/]+|o/[^/]+|statistics|privacy)/?)?$ {
+        try_files /index.hu.html =404;
+    }
+
     # Account-only pages may be crawled so bots can receive the noindex signal,
     # but must never be included in search results.
     location ~ ^/(?:alerts|user-settings)/?$ {

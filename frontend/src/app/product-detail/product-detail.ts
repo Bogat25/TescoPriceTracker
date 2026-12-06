@@ -45,7 +45,7 @@ import {
 } from '../services/products.service';
 import { AuthService } from '../services/auth.service';
 import { AlertType, AlertsService, CreateAlertRequest } from '../services/alerts.service';
-import { SeoService, SITE_URL } from '../services/seo.service';
+import { SeoService } from '../services/seo.service';
 import { productStructuredData } from '../services/product-structured-data';
 import { CatalogService, ProductRow } from '../services/catalog.service';
 import { StoresService } from '../services/stores.service';
@@ -266,18 +266,22 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
         this.product.set(product);
         this.stats.set(stats);
         this.history.set(history);
-        const productName = product.name || product.tpnc;
-        const price = product.currentPrice
-          ? ` The latest tracked price is ${product.currentPrice.toLocaleString('hu-HU')} Ft.`
-          : '';
+        const productName = (product.name || product.tpnc).trim();
+        const priceText = product.currentPrice?.toLocaleString('hu-HU');
         const path = `/products/${encodeURIComponent(tpnc)}`;
-        this.seo.update({
-          title: `${productName} - price history and deals | Price Tracker`,
-          description: `Track ${productName} and compare its price between stores, with price history, promotions and trends.${price}`,
-          path,
-        });
+        this.seo.update(this.seo.lang === 'hu'
+          ? {
+              title: `${productName} ára, akciói és ártörténete | Price Tracker`,
+              description: `Kövesd a(z) ${productName} árát, és hasonlítsd össze az áruházak között ártörténettel, akciókkal és trendekkel.${priceText ? ` A legutóbb rögzített ár: ${priceText} Ft.` : ''}`,
+              path,
+            }
+          : {
+              title: `${productName} - price history and deals | Price Tracker`,
+              description: `Track ${productName} and compare its price between stores, with price history, promotions and trends.${priceText ? ` The latest tracked price is ${priceText} Ft.` : ''}`,
+              path,
+            });
         this.seo.setStructuredData(productStructuredData({
-          url: SITE_URL + path,
+          url: this.seo.url(path),
           name: productName,
           image: product.imageUrl,
           brand: product.brand,
@@ -310,8 +314,8 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
       error: (err) => {
         this.error.set(err?.error?.error || 'Failed to load product.');
         this.seo.update({
-          title: 'Product not found | Price Tracker',
-          description: 'The requested product could not be found.',
+          title: this.seo.lang === 'hu' ? 'A termék nem található | Price Tracker' : 'Product not found | Price Tracker',
+          description: this.seo.lang === 'hu' ? 'A keresett termék nem található.' : 'The requested product could not be found.',
           path: `/products/${encodeURIComponent(tpnc)}`,
           robots: 'noindex, nofollow',
         });
