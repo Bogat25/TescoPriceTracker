@@ -10,6 +10,8 @@
     <div class="hex-scroll">
       <router-outlet></router-outlet>
       <footer class="hex-legal-footer">
+        <a routerLink="/categories">{{ 'footer.categories' | translate }}</a>
+        <span aria-hidden="true">·</span>
         <a routerLink="/privacy">{{ 'footer.privacy' | translate }}</a>
         <span aria-hidden="true">·</span>
         <a href="https://gavaller.com/privacy">{{ 'footer.platformPrivacy' | translate }}</a>

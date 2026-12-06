@@ -18,7 +18,13 @@
       </div>
       <div class="cp-head-text">
         @if (categoryPath().length) {
-          <div class="cp-crumbs">{{ categoryPath().join(' › ') }}</div>
+          <div class="cp-crumbs">
+            @if (categoryPage(); as link) {
+              <a class="cp-crumb-link" [routerLink]="link">{{ categoryPath().join(' › ') }}</a>
+            } @else {
+              {{ categoryPath().join(' › ') }}
+            }
+          </div>
         }
         <h1 class="cp-title">{{ r.name }}</h1>
         <div class="cp-meta">

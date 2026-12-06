@@ -1,4 +1,4 @@
-"""Head tags of a product page, written into the HTML before it is sent.
+"""Head tags of a product or category page, written into the HTML before it is sent.
 
 The website renders in the browser, so a crawler that does not run JavaScript
 (Bing at first, link previews, most AI crawlers) would see every product page
@@ -16,13 +16,15 @@ from html import escape
 from typing import Callable, Optional
 from urllib.parse import quote, unquote
 
-from stores import queries
+from stores import categories, queries
 from stores.ids import InvalidReference, parse_ref
 
 HU_PREFIX = "/hu"
 SITE_NAME = "Price Tracker"
 ROBOTS = "index, follow, max-image-preview:large"
 _GTIN = re.compile(r"^(?:\d{8}|\d{12,14})$")
+
+_CATEGORY = re.compile(r"^/categories/([a-z0-9-]+/[a-z0-9-]+)/?$")
 
 # Product pages and how each names its product: /products/<tpnc> for Tesco's
 # own pages, /o/<store:id> for one store's offer, /p/<group> for every store.
@@ -107,13 +109,15 @@ def structured_data(page_url: str, name: str, offers: list, image=None, brand=No
     return data
 
 
-def _not_found(path: str, lang: str) -> PageMeta:
+def _not_found(path: str, lang: str, category: bool = False) -> PageMeta:
     hu = lang == "hu"
-    return PageMeta(
-        title=f"A termék nem található | {SITE_NAME}" if hu else f"Product not found | {SITE_NAME}",
-        description="A keresett termék nem található." if hu else "The requested product could not be found.",
-        path=path, lang=lang, robots="noindex, nofollow",
-    )
+    if category:
+        title = f"A kategória nem található | {SITE_NAME}" if hu else f"Category not found | {SITE_NAME}"
+        description = "A keresett kategória nem található." if hu else "The requested category could not be found."
+    else:
+        title = f"A termék nem található | {SITE_NAME}" if hu else f"Product not found | {SITE_NAME}"
+        description = "A keresett termék nem található." if hu else "The requested product could not be found."
+    return PageMeta(title=title, description=description, path=path, lang=lang, robots="noindex, nofollow")
 
 
 def _tesco_page(path: str, lang: str, offer: dict) -> PageMeta:
@@ -131,7 +135,8 @@ def _tesco_page(path: str, lang: str, offer: dict) -> PageMeta:
                        f"trends.{f' The latest tracked price is {price_text} Ft.' if price_text else ''}")
     prices = offer.get("prices") or {}
     price = prices.get("promo") or regular
-    category = (offer.get("category_path") or [None])[-1]
+    # The app shows the two top levels, "Tejtermék > Tej".
+    category = " > ".join((offer.get("category_path") or [])[:2]) or None
     data = structured_data(url(path, lang), name, [("Tesco", price, offer.get("url"))], image=offer.get("image_url"),
                            brand=offer.get("brand"), sku=offer["store_product_id"], category=category)
     return PageMeta(title, description, path, lang, structured_data=data)
@@ -158,6 +163,23 @@ def _compare_page(path: str, lang: str, row: dict, store_name: Callable[[str], s
     return PageMeta(title, description, path, lang, structured_data=data)
 
 
+def _category_page(path: str, lang: str, category_id: str, enabled_stores: list) -> PageMeta:
+    """/categories/<group>/<department>, as the product list describes it."""
+    entry = next((row for row in categories.mapping().listing(enabled_stores) if row["id"] == category_id), None)
+    if entry is None:
+        return _not_found(path, lang, category=True)
+    name, count = entry["name"], entry["products"]
+    if lang == "hu":
+        title = f"{name}: árak, akciók és ártörténet | {SITE_NAME}"
+        description = (f"{count} termék a(z) {name} kategóriában ({entry['names'][0]}): hasonlítsd össze az "
+                       f"áruházak árait, akcióit és ártörténetét.")
+    else:
+        title = f"{name}: prices, deals and price history | {SITE_NAME}"
+        description = (f"Compare the prices, promotions and price history of {count} products in {name} "
+                       f"({entry['names'][0]}) across Hungarian stores.")
+    return PageMeta(title, description, path, lang)
+
+
 def _offer_row(offer: dict) -> dict:
     return {
         "name": offer.get("name"), "brand": offer.get("brand"), "gtin": offer.get("gtin"),
@@ -166,7 +188,7 @@ def _offer_row(offer: dict) -> dict:
 
 
 def page_meta(request_path: str, enabled_stores: list, store_name: Callable[[str], str]) -> Optional[PageMeta]:
-    """The head of the product page at ``request_path``, or None for any other page.
+    """The head of the product or category page at ``request_path``, or None for any other page.
 
     ``request_path`` is the address as the visitor requested it, with or
     without /hu and a query string.
@@ -175,6 +197,9 @@ def page_meta(request_path: str, enabled_stores: list, store_name: Callable[[str
     lang = "en"
     if path == HU_PREFIX or path.startswith(HU_PREFIX + "/"):
         lang, path = "hu", path[len(HU_PREFIX):] or "/"
+    category = _CATEGORY.match(path)
+    if category:
+        return _category_page(f"/categories/{category.group(1)}", lang, category.group(1), enabled_stores)
     for pattern, target in _PATHS:
         match = pattern.match(path)
         if not match:

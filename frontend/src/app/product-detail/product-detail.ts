@@ -34,7 +34,7 @@ import {
   Tooltip,
 } from 'chart.js';
 import { combineLatest, of, throwError } from 'rxjs';
-import { catchError, switchMap } from 'rxjs/operators';
+import { catchError, switchMap, tap } from 'rxjs/operators';
 import {
   PriceEntry,
   ProductDetail as ProductDetailModel,
@@ -49,6 +49,7 @@ import { SeoService } from '../services/seo.service';
 import { productStructuredData } from '../services/product-structured-data';
 import { CatalogService, ProductRow } from '../services/catalog.service';
 import { StoresService } from '../services/stores.service';
+import { categoryLink } from '../services/categories.service';
 import { storeAccent } from '../shared/store-accent';
 import { RouterLink } from '@angular/router';
 
@@ -222,6 +223,13 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
     return Math.round(((last - first) / first) * 1000) / 10;
   });
 
+  /** The shared category of the product, from its store-neutral offer. */
+  private readonly categoryId = signal<string | null>(null);
+  readonly categoryPage = computed(() => {
+    const category = this.categoryId();
+    return category ? categoryLink(category) : null;
+  });
+
   /** First letter of category for the hex icon. */
   readonly categoryLetter = computed(() => {
     const p = this.product();
@@ -326,8 +334,10 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
 
   private loadStoreComparison(tpnc: string): void {
     this.storeRow.set(null);
+    this.categoryId.set(null);
     this.stores.load().pipe(
       switchMap(() => this.catalog.offer(`tesco:${tpnc}`)),
+      tap((offer) => this.categoryId.set(offer.category ?? null)),
       switchMap((offer) => (offer.group_id ? this.catalog.group(offer.group_id, '') : of(null))),
       catchError(() => of(null)),
     ).subscribe((row) => {

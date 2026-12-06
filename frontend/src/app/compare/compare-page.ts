@@ -12,6 +12,7 @@ import {
   CatalogService, GroupHistory, HistoryRow, Offer, ProductRow, bestPriceKind,
 } from '../services/catalog.service';
 import { StoresService } from '../services/stores.service';
+import { categoryLink } from '../services/categories.service';
 import { StoreSelector } from '../shared/store-selector/store-selector';
 import { StoreAlertForm } from '../shared/store-alert-form/store-alert-form';
 import { ProductRowCard } from '../shared/product-row-card/product-row-card';
@@ -78,6 +79,11 @@ export class ComparePage implements OnInit, OnDestroy {
   readonly description = computed(() => this.texts().find((o) => o.description)?.description ?? null);
   readonly ingredients = computed(() => this.texts().find((o) => o.ingredients)?.ingredients ?? null);
   readonly categoryPath = computed(() => this.row()?.offers.find((o) => o.category_path.length)?.category_path ?? []);
+  /** The page of the product's shared category, when an offer has one. */
+  readonly categoryPage = computed(() => {
+    const category = this.row()?.offers.find((offer) => offer.category)?.category;
+    return category ? categoryLink(category) : null;
+  });
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {

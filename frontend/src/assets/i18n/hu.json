@@ -125,6 +125,12 @@
   "categories.label": "Kategória",
   "categories.all": "Minden kategória",
   "categories.clear": "Törlés",
+  "categories.title": "Termékkategóriák",
+  "categories.sub": "Minden követett termék, úgy csoportosítva, ahogy az áruházak árulják. Nyiss meg egy kategóriát az árak összehasonlításához.",
+  "categories.empty": "A kategóriák most nem érhetők el.",
+  "categories.browse": "Böngészés kategóriák szerint",
+  "categories.crumbs": "Navigációs útvonal",
+  "categories.notFound": "Ez a kategória nem létezik, vagy a kiválasztott áruházakban nincs benne termék.",
   "price.regular": "Normál ár",
   "price.promo": "Akció",
   "price.loyalty": "Kártyás ár",
@@ -191,6 +197,7 @@
   "compare.similar.title": "Hasonló termékek",
   "compare.similar.sub": "Leírásuk alapján legközelebbi termékek a kiválasztott áruházakban (jelentés, nem név szerint).",
   "footer.privacy": "Price Tracker adatkezelés",
+  "footer.categories": "Kategóriák",
   "footer.platformPrivacy": "Gavaller adatkezelési tájékoztató",
   "footer.terms": "Felhasználási feltételek"
 }

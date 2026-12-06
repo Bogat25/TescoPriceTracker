@@ -14,17 +14,24 @@
     </div>
   } @else if (product(); as p) {
 
-    <!-- â”€â”€ Back + Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+    <!-- Back + Header -->
     <div class="pd-header">
       <app-hex-icon [letter]="categoryLetter()" accent="#00539F" [size]="36"/>
       <div>
         <h1 class="pd-title">{{ p.name || p.tpnc }}</h1>
         <div class="pd-meta">
-          @if (p.brand) { <span>{{ p.brand }}</span><span class="pd-sep">Â·</span> }
-          @if (p.category) { <span>{{ p.category }}</span><span class="pd-sep">Â·</span> }
+          @if (p.brand) { <span>{{ p.brand }}</span><span class="pd-sep">·</span> }
+          @if (p.category) {
+            @if (categoryPage(); as link) {
+              <a class="pd-category-link" [routerLink]="link">{{ p.category }}</a>
+            } @else {
+              <span>{{ p.category }}</span>
+            }
+            <span class="pd-sep">·</span>
+          }
           @if (p.unit) { <span>{{ p.unit }}</span> }
           @if (p.tpnc) {
-            <span class="pd-sep">Â·</span>
+            <span class="pd-sep">·</span>
             <span class="font-mono-prices" style="font-size:11px;opacity:.6">{{ p.tpnc }}</span>
           }
         </div>
@@ -47,7 +54,7 @@
       </a>
     }
 
-    <!-- â”€â”€ KPI Row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+    <!-- KPI Row -->
     @if (effectiveKpi(); as ek) {
       @if (storeRow(); as sr) {
         <div class="pd-stores">
@@ -128,7 +135,7 @@
       </div>
     }
 
-    <!-- â”€â”€ Main 2-column: chart + insights â”€â”€â”€â”€â”€ -->
+    <!-- Main 2-column: chart + insights -->
     <div class="pd-main-grid">
       <!-- Price chart -->
       <div class="pd-card">
@@ -253,7 +260,7 @@
       </div>
     </div>
 
-    <!-- â”€â”€ Product details + extra info â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+    <!-- Product details + extra info -->
     <div class="pd-bottom-grid">
       <div class="pd-card">
         <app-sec-label text="Product details"/>

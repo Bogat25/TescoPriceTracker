@@ -14,6 +14,11 @@ export interface CategoryInfo {
   products: number;
 }
 
+/** Router link of a category's own page: /categories/<group>/<department>. */
+export function categoryLink(id: string): string[] {
+  return ['/categories', ...id.split('/')];
+}
+
 /**
  * The shared category vocabulary.
  *
@@ -68,5 +73,9 @@ export class CategoriesService {
 
   name(id: string): string {
     return this.categories().find((c) => c.id === id)?.name ?? id;
+  }
+
+  find(id: string): CategoryInfo | undefined {
+    return this.categories().find((c) => c.id === id);
   }
 }

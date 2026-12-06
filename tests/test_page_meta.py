@@ -9,7 +9,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from stores import page_meta, queries
+from stores import categories, page_meta, queries
+from stores.categories import Mapping
 from stores.offers import build_offer, prices
 from stores.registry import StoreRegistry
 
@@ -39,6 +40,9 @@ def catalogue(monkeypatch):
         [o for o in offers.values() if o["group_id"] == group_id and o["store"] in stores], stores)
         if group_id == "g:5998200000017" else None)
     monkeypatch.setenv("PUBLIC_SITE_URL", "https://prices.example")
+    monkeypatch.setattr(categories, "mapping", lambda: Mapping({
+        "tejtermek-tojas/tej": {"names": ["Tejtermék, tojás", "Tej"], "counts": {"tesco": 30, "auchan": 12}},
+    }, {}))
     return offers
 
 
@@ -47,7 +51,7 @@ def meta(path, stores=("tesco", "auchan")):
 
 
 def test_other_pages_keep_the_default_head(catalogue):
-    for path in ("/", "/hu", "/products", "/hu/statistics", "/products/1/extra"):
+    for path in ("/", "/hu", "/products", "/hu/statistics", "/products/1/extra", "/categories", "/hu/categories"):
         assert meta(path) is None
 
 
@@ -59,7 +63,7 @@ def test_tesco_product_page_matches_the_app(catalogue):
     data = page.structured_data
     assert data["url"] == "https://prices.example/products/100"
     assert data["offers"]["price"] == "11499.00" and data["offers"]["seller"]["name"] == "Tesco"
-    assert data["sku"] == "100" and data["category"] == "Tej"
+    assert data["sku"] == "100" and data["category"] == "Tejtermék > Tej"
 
 
 def test_hungarian_page_speaks_hungarian(catalogue):
@@ -80,6 +84,19 @@ def test_offer_and_group_pages_name_their_stores(catalogue):
     assert group.title == "Pilos tej 1 l ára: Auchan és Tesco | Price Tracker"
     offers = group.structured_data["offers"]
     assert offers["@type"] == "AggregateOffer" and offers["lowPrice"] == "389.50" and offers["offerCount"] == 2
+
+
+def test_category_pages_name_the_category(catalogue):
+    page = meta("/hu/categories/tejtermek-tojas/tej/")
+    assert page.title == "Tej: árak, akciók és ártörténet | Price Tracker"
+    assert page.description.startswith("42 termék a(z) Tej kategóriában (Tejtermék, tojás)")
+    assert page.path == "/categories/tejtermek-tojas/tej" and page.structured_data is None
+    assert meta("/categories/tejtermek-tojas/tej", stores=["auchan"]).description.startswith(
+        "Compare the prices, promotions and price history of 12 products in Tej")
+    for path in ("/categories/tejtermek-tojas/sajt", "/categories/tejtermek-tojas/tej"):
+        stores = ["spar"] if path.endswith("tej") else ["tesco"]
+        missing = meta(path, stores=stores)
+        assert missing.robots == "noindex, nofollow" and missing.title.startswith("Category not found")
 
 
 def test_missing_or_disabled_products_are_not_indexed(catalogue):

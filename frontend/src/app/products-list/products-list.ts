@@ -1,15 +1,16 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, ParamMap, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Subject, of } from 'rxjs';
-import { debounceTime, distinctUntilChanged, catchError } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged, catchError, filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   CatalogService, Offer, ProductRow, RowPage, SortBy, SortDir, bestPriceKind, rowLink,
 } from '../services/catalog.service';
 import { StoresService } from '../services/stores.service';
-import { CategoriesService } from '../services/categories.service';
+import { CategoriesService, categoryLink } from '../services/categories.service';
+import { SeoService } from '../services/seo.service';
 import { TranslationService } from '../services/translation.service';
 import { TranslatePipe } from '../shared/translate.pipe';
 import { SecLabel } from '../shared/sec-label/sec-label';
@@ -33,6 +34,12 @@ export class ProductsList implements OnInit {
   readonly stores = inject(StoresService);
   readonly categories = inject(CategoriesService);
   readonly tl = inject(TranslationService);
+  private seo = inject(SeoService);
+  private destroyRef = inject(DestroyRef);
+
+  /** The category of a /categories/<group>/<department> page, '' on /products. */
+  readonly pageCategory = signal('');
+  readonly category = computed(() => this.categories.find(this.pageCategory()) ?? null);
 
   readonly rows = signal<ProductRow[]>([]);
   readonly loading = signal(true);
@@ -56,6 +63,14 @@ export class ProductsList implements OnInit {
     this.query$
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
       .subscribe(() => this.reload());
+    // Moving between two category pages keeps this component, and SeoService
+    // writes the route's generic title when the navigation ends. The
+    // category's own title goes back on top of it.
+    this.router.events
+      .pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed())
+      .subscribe(() => {
+        if (this.pageCategory() && this.categories.loaded()) this.describeCategory();
+      });
   }
 
   ngOnInit(): void {
@@ -65,26 +80,88 @@ export class ProductsList implements OnInit {
     if (sort === 'name' || sort === 'price' || sort === 'discount') this.sortField.set(sort);
     if (dir === 'asc' || dir === 'desc') this.sortDir.set(dir);
     this.query.set(params.get('q') ?? '');
-    const category = params.get('category') ?? '';
     this.stores.load().subscribe(() => {
       this.categories.load(this.stores.storesParam()).subscribe(() => {
-        if (category) this.categories.select(category);
-        this.reload();
+        // The same component shows every category page, so moving from one
+        // category to another only changes the parameters.
+        this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((p) => this.open(p));
       });
     });
+  }
+
+  private open(params: ParamMap): void {
+    const group = params.get('group');
+    const department = params.get('department');
+    const id = group && department ? `${group}/${department}` : '';
+    this.pageCategory.set(id);
+    if (!id) {
+      // Old links filtered /products with ?category=<id>. Each category has
+      // its own page now, which search engines can index.
+      const legacy = this.route.snapshot.queryParamMap.get('category') ?? '';
+      if (legacy && this.categories.find(legacy)) {
+        this.goTo(legacy, true);
+        return;
+      }
+      this.categories.clear();
+      this.reload();
+      return;
+    }
+    this.categories.select(id);
+    this.describeCategory();
+    if (!this.category()) {
+      this.loading.set(false);
+      this.rows.set([]);
+      this.error.set(this.tl.t('categories.notFound'));
+      return;
+    }
+    this.reload();
+  }
+
+  /** Title and description of a category page, which the server writes the same way (stores/page_meta.py). */
+  private describeCategory(): void {
+    const category = this.category();
+    const hu = this.seo.lang === 'hu';
+    if (!category) {
+      this.seo.update({
+        title: hu ? 'A kategória nem található | Price Tracker' : 'Category not found | Price Tracker',
+        description: hu ? 'A keresett kategória nem található.' : 'The requested category could not be found.',
+        robots: 'noindex, nofollow',
+      });
+      return;
+    }
+    const { name, products } = category;
+    const group = category.names[0];
+    this.seo.update(hu
+      ? {
+          title: `${name}: árak, akciók és ártörténet | Price Tracker`,
+          description: `${products} termék a(z) ${name} kategóriában (${group}): hasonlítsd össze az áruházak árait, akcióit és ártörténetét.`,
+        }
+      : {
+          title: `${name}: prices, deals and price history | Price Tracker`,
+          description: `Compare the prices, promotions and price history of ${products} products in ${name} (${group}) across Hungarian stores.`,
+        });
   }
 
   /** The store selection changed: the category list depends on it. */
   storesChanged(): void {
     this.categories.load(this.stores.storesParam()).subscribe(() => {
+      // The selected stores have nothing in this category: show every product.
+      if (this.pageCategory() && !this.categories.selected()) {
+        this.goTo('');
+        return;
+      }
       this.pushUrlParams();
       this.reload();
     });
   }
 
   categoryChanged(): void {
-    this.pushUrlParams();
-    this.reload();
+    this.goTo(this.categories.selected());
+  }
+
+  /** Open a category's page, or /products for every category, keeping the search and sort. */
+  private goTo(id: string, replaceUrl = false): void {
+    this.router.navigate(id ? categoryLink(id) : ['/products'], { queryParams: this.urlParams(), replaceUrl });
   }
 
   reload(): void {
@@ -168,12 +245,15 @@ export class ProductsList implements OnInit {
     return row.offers.length > 1 && offer.effective_price !== null && offer.effective_price === row.best_price;
   }
 
-  private pushUrlParams(): void {
+  private urlParams(): Record<string, string> {
     const queryParams: Record<string, string> = {};
     if (this.query().trim()) queryParams['q'] = this.query().trim();
     if (this.sortField() !== 'name') queryParams['sort'] = this.sortField();
     if (this.sortDir() !== 'asc') queryParams['dir'] = this.sortDir();
-    if (this.categories.categoryParam()) queryParams['category'] = this.categories.categoryParam();
-    this.router.navigate([], { queryParams, replaceUrl: true });
+    return queryParams;
+  }
+
+  private pushUrlParams(): void {
+    this.router.navigate([], { queryParams: this.urlParams(), replaceUrl: true });
   }
 }

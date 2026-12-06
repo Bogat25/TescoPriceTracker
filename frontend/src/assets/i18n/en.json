@@ -125,6 +125,12 @@
   "categories.label": "Category",
   "categories.all": "All categories",
   "categories.clear": "Clear",
+  "categories.title": "Product categories",
+  "categories.sub": "Every tracked product, grouped the way the stores sell them. Open a category to compare its prices.",
+  "categories.empty": "Categories are not available right now.",
+  "categories.browse": "Browse by category",
+  "categories.crumbs": "Breadcrumb",
+  "categories.notFound": "This category does not exist, or the selected stores have nothing in it.",
   "price.regular": "Regular",
   "price.promo": "Promo",
   "price.loyalty": "Card price",
@@ -191,6 +197,7 @@
   "compare.similar.title": "Similar products",
   "compare.similar.sub": "Closest in description, in the selected stores (found by meaning, not by name).",
   "footer.privacy": "Price Tracker privacy",
+  "footer.categories": "Categories",
   "footer.platformPrivacy": "Gavaller privacy policy",
   "footer.terms": "Terms of use"
 }

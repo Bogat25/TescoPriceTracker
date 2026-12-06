@@ -24,6 +24,8 @@ export interface Offer {
   brand: string | null;
   image_url: string | null;
   category_path: string[];
+  /** The shared category id (offer and group endpoints only), for a link to its page. */
+  category?: string | null;
   pack_size: number | null;
   pack_unit: string | null;
   availability: string | null;

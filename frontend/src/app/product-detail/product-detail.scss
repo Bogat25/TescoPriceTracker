@@ -361,3 +361,6 @@
   &.cheapest { background: var(--hover-bg); }
 }
 .pd-stores-name { font-size: 12px; font-weight: 700; }
+
+.pd-category-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.pd-category-link:hover { color: var(--text-primary); }

@@ -131,10 +131,10 @@ server {
     }
 
     # ── Product page head ────────────────────────────────────────────────────
-    # Product pages are served with SSI on: index.html includes this location,
-    # and backend-api answers with the product's title, description, canonical
+    # Product and category pages are served with SSI on: index.html includes this location,
+    # and backend-api answers with the page's title, description, canonical
     # link and price data (stores/page_meta.py), so crawlers that do not run
-    # the app see the product too. An empty answer, an error or a slow API
+    # the app see the product or category too. An empty answer, an error or a slow API
     # leaves the default tags of the "page-head" block in index.html.
     location = /__page-meta {
         internal;
@@ -173,13 +173,13 @@ server {
         try_files /index.hu.html =404;
     }
 
-    location ~ ^/hu/(?:products/[^/]+|p/[^/]+|o/[^/]+)/?$ {
+    location ~ ^/hu/(?:products/[^/]+|p/[^/]+|o/[^/]+|categories/[a-z0-9-]+/[a-z0-9-]+)/?$ {
         ssi on;
         ssi_silent_errors on;
         try_files /index.hu.html =404;
     }
 
-    location ~ ^/hu(?:/|/(?:search|products|statistics|privacy)/?)?$ {
+    location ~ ^/hu(?:/|/(?:search|products|categories|statistics|privacy)/?)?$ {
         try_files /index.hu.html =404;
     }
 
@@ -194,14 +194,14 @@ server {
     # Only the app's real routes get the app shell with 200. Anything else is
     # a 404 that still shows the app (which sends the visitor home), instead
     # of a 200 that makes every typo and stale link a copy of the home page.
-    location ~ ^/(?:products/[^/]+|p/[^/]+|o/[^/]+)/?$ {
+    location ~ ^/(?:products/[^/]+|p/[^/]+|o/[^/]+|categories/[a-z0-9-]+/[a-z0-9-]+)/?$ {
         # try_files serves the file in this location, so SSI applies to it.
         ssi on;
         ssi_silent_errors on;
         try_files /index.html =404;
     }
 
-    location ~ ^/(?:search|products|statistics|privacy)/?$ {
+    location ~ ^/(?:search|products|categories|statistics|privacy)/?$ {
         try_files $uri /index.html;
     }
 

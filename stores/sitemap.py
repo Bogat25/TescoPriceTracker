@@ -15,13 +15,14 @@ from typing import Callable, Optional
 from urllib.parse import quote
 from xml.sax.saxutils import escape
 
-from stores import tesco
+from stores import categories, tesco
 from stores.auchan import repository as auchan_repository
 
 PAGE_SIZE = 10_000  # products per file: with both languages 20,000 URLs, under the 50,000 limit
 # Every product page exists in English and, under /hu, in Hungarian.
 LANGUAGE_PREFIXES = ("", "/hu")
 STATIC_SITEMAP = "/sitemap-pages.xml"
+CATEGORY_SITEMAP = "categories"  # /sitemaps/categories-1.xml
 
 # Each store's product collection and the page its products open on. Tesco keeps
 # the original /products/<tpnc> pages, other stores use the neutral offer page.
@@ -48,6 +49,8 @@ def index_xml(store_ids: list) -> str:
     """The sitemap index: the static pages, then every product page file."""
     base = origin()
     locations = [base + STATIC_SITEMAP]
+    if categories.mapping().listing(store_ids):
+        locations.append(f"{base}/sitemaps/{CATEGORY_SITEMAP}-1.xml")
     for store_id in store_ids:
         if store_id in COLLECTIONS:
             locations += [f"{base}/sitemaps/{store_id}-{page}.xml" for page in range(1, page_count(store_id) + 1)]
@@ -56,6 +59,25 @@ def index_xml(store_ids: list) -> str:
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         f"{entries}</sitemapindex>\n"
+    )
+
+
+def _urlset(locations) -> str:
+    entries = "".join(f"  <url><loc>{escape(loc)}</loc></url>\n" for loc in locations)
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{entries}</urlset>\n"
+    )
+
+
+def categories_xml(store_ids: list) -> str:
+    """Every category page the enabled stores have products in, in both languages."""
+    base = origin()
+    return _urlset(
+        f"{base}{prefix}/categories/{row['id']}"
+        for row in categories.mapping().listing(store_ids)
+        for prefix in LANGUAGE_PREFIXES
     )
 
 
@@ -71,13 +93,4 @@ def products_xml(store_id: str, page: int) -> Optional[str]:
         .limit(PAGE_SIZE)
     )
     base, path = origin(), PATHS[store_id]
-    entries = "".join(
-        f"  <url><loc>{escape(base + prefix + path(str(doc['_id'])))}</loc></url>\n"
-        for doc in cursor
-        for prefix in LANGUAGE_PREFIXES
-    )
-    return (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        f"{entries}</urlset>\n"
-    )
+    return _urlset(base + prefix + path(str(doc["_id"])) for doc in cursor for prefix in LANGUAGE_PREFIXES)
