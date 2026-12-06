@@ -103,7 +103,7 @@
   pointer-events: none;
 }
 .pd-kpi-label {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -256,7 +256,7 @@
   &:disabled { opacity: 0.5; cursor: default; }
 }
 .pd-hint {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-muted);
   margin-top: 6px;
 }
@@ -313,7 +313,7 @@
 }
 .pd-info-section { margin-top: 12px; }
 .pd-info-label {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.07em;

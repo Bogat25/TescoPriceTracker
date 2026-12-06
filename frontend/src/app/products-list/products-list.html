@@ -25,7 +25,7 @@
   </div>
 
   <app-store-selector (changed)="storesChanged()"/>
-  <app-category-filter id="catalogue-category" (changed)="categoryChanged()"/>
+  <app-category-filter selectId="catalogue-category" (changed)="categoryChanged()"/>
 
   @if (loading()) {
     <div class="pl-loading"><span class="loading loading-spinner loading-lg"></span></div>
@@ -73,11 +73,11 @@
                   }
                 </a>
               </td>
-              <td class="pl-td">
+              <td class="pl-td pl-td-name">
                 <a [routerLink]="link(row)" class="pl-name">{{ row.name }}</a>
                 @if (row.brand) { <div class="pl-meta">{{ row.brand }}</div> }
               </td>
-              <td class="pl-td">
+              <td class="pl-td pl-td-prices">
                 @for (offer of row.offers; track offer.ref) {
                   <div class="pl-store-price" [class.pl-store-cheapest]="isCheapest(row, offer)">
                     <span class="pl-store-name" [style.color]="accent(offer.store)">{{ stores.name(offer.store) }}</span>

@@ -75,7 +75,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sr-dropdown-meta { font-size: 10px; color: var(--text-muted); margin-top: 1px; }
+.sr-dropdown-meta { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
 .sr-dropdown-price {
   font-size: 13px;
   font-weight: 800;
@@ -231,7 +231,7 @@
   flex-wrap: wrap;
   gap: 3px;
   margin-top: 5px;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-muted);
 }
 .sr-card-footer {
@@ -250,7 +250,7 @@
   font-weight: 800;
   color: #00539F;
   &--discount  { color: #dc2626; } /* red for discount */
-  &--clubcard  { color: #ca8a04; } /* yellow/amber for clubcard */
+  &--clubcard  { color: #a16207; } /* amber for clubcard, 4.9:1 on white */
   &--original  { font-size: 12px; font-weight: 600; color: var(--text-muted); text-decoration: line-through; }
 }
 .sr-card-discount-pct {

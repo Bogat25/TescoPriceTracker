@@ -112,7 +112,7 @@
   align-items: center;
   margin-bottom: 6px;
 }
-.st-card-sub { font-size: 11px; color: var(--text-muted); margin-bottom: 10px; }
+.st-card-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 10px; }
 
 /* ── Badge ───────────────────────────────────── */
 .st-badge {
@@ -172,7 +172,7 @@
     font-size: 12px;
     th {
       padding: 6px 8px;
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.06em;
@@ -198,7 +198,7 @@
   background: rgba(0,138,0,.12);
   color: var(--hex5);
   border-radius: 4px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -216,9 +216,9 @@
   background: var(--input-bg);
   border: 1px solid var(--border-color);
 }
-.st-weekday-label  { font-size: 9px; font-weight: 800; text-transform: uppercase; color: var(--text-muted); }
+.st-weekday-label  { font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--text-muted); }
 .st-weekday-pct    { font-size: 16px; font-weight: 800; color: var(--text-primary); margin-top: 4px; }
-.st-weekday-events { font-size: 9px; color: var(--text-muted); margin-top: 2px; }
+.st-weekday-events { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
 /* ── Product search ──────────────────────────── */
 .st-search-input {
@@ -337,7 +337,7 @@
   border: 1px solid var(--border-color);
   border-radius: 8px;
 }
-.st-meta-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.st-meta-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .st-meta-value { font-size: 15px; font-weight: 700; color: var(--text-primary); margin-top: 3px; }
 
 /* ── Clubcard banner ─────────────────────────── */

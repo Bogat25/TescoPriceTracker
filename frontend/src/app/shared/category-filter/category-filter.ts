@@ -15,8 +15,8 @@ import { TranslatePipe } from '../translate.pipe';
   template: `
     @if (categories.available()) {
       <div class="cf-wrap">
-        <label class="cf-label" [attr.for]="id()">{{ 'categories.label' | translate }}</label>
-        <select class="cf-select" [id]="id()"
+        <label class="cf-label" [attr.for]="selectId()">{{ 'categories.label' | translate }}</label>
+        <select class="cf-select" [id]="selectId()"
                 [value]="categories.selected()"
                 (change)="choose($any($event.target).value)">
           <option value="">{{ 'categories.all' | translate }}</option>
@@ -47,8 +47,12 @@ import { TranslatePipe } from '../translate.pipe';
 })
 export class CategoryFilter {
   readonly categories = inject(CategoriesService);
-  /** Distinct element id, so a page may hold more than one of these. */
-  readonly id = input('category-filter');
+  /**
+   * Id of the select, distinct so a page may hold more than one of these. Not
+   * named `id`: that attribute would also land on the host element, and the
+   * page would have the same id twice.
+   */
+  readonly selectId = input('category-filter');
   readonly changed = output<void>();
 
   choose(id: string): void {

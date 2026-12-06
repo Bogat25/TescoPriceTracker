@@ -1,4 +1,40 @@
 @import "tailwindcss";
+
+/* Self-hosted fonts (SIL Open Font License, texts in public/fonts). Served from
+   this site instead of Google Fonts: no third-party request before the first
+   paint, and no visitor data sent to Google. latin-ext carries ő and ű. */
+@font-face {
+  font-family: 'Nunito Sans';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url('/fonts/nunito-sans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Nunito Sans';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url('/fonts/nunito-sans-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
 @plugin "daisyui";
 @plugin "@tailwindcss/typography";
 @source "../src/**/*.{html,ts}";
@@ -33,7 +69,10 @@
   --border-color: #e2e6eb;
   --text-primary: #1a1d23;
   --text-secondary: #5a6478;
-  --text-muted: #9aa3b4;
+  --text-muted: #646d80; /* 5.2:1 on white, WCAG AA for small text */
+  /* Small red and green text on a tinted badge, 4.5:1 or more. */
+  --text-up: #b3121a;
+  --text-down: #006400;
   --input-bg: #f7f8fa;
   --row-alt: #fafbfc;
   --hover-bg: #f0f4ff;
@@ -50,8 +89,10 @@
   --surface-bg: #0a0f1a;
   --border-color: #1e2d45;
   --text-primary: #e2e8f0;
-  --text-secondary: #7a90b0;
-  --text-muted: #3d5070;
+  --text-secondary: #9aabc6;
+  --text-muted: #8193b0; /* 5.7:1 on the dark card */
+  --text-up: #ff8a8f;
+  --text-down: #5ee07a;
   --input-bg: #0f1a2a;
   --row-alt: #0f1826;
   --hover-bg: #172135;
@@ -232,7 +273,7 @@ body {
     gap: 3px;
     text-decoration: none;
     color: var(--text-muted);
-    font-size: 9px;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.02em;
     padding: 4px 0;

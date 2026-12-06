@@ -177,7 +177,7 @@
   text-overflow: ellipsis;
 }
 .al-row-date {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-muted);
   margin-top: 2px;
 }
@@ -185,7 +185,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 4px;
@@ -221,7 +221,7 @@
   margin-left: 6px;
   padding: 1px 6px;
   border-radius: 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   color: #b45309;
@@ -229,7 +229,7 @@
 }
 
 .al-product-id {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-muted);
   font-family: var(--font-mono);
   margin-bottom: 1px;
@@ -241,10 +241,10 @@
   flex-shrink: 0;
   gap: 2px;
 }
-.al-price-label  { font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.al-price-label  { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .al-price-value  { font-size: 14px; font-weight: 800; color: var(--text-primary); }
 .al-triggered-badge {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--hex5);
   background: rgba(0,138,0,.1);
@@ -282,7 +282,7 @@
   gap: 10px;
   margin: 10px 0 4px;
   span {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -305,7 +305,7 @@
   .al-row-bottom { padding-left: 0; flex-wrap: wrap; }
   .al-product-img { width: 42px; height: 42px; }
   .al-row-desc { white-space: normal; }
-  .al-type-badge, .al-status { font-size: 9px; }
+  .al-type-badge, .al-status { font-size: 11px; }
   .al-remove-btn { margin-left: auto; }
   .al-current-price { display: none; }
 }
