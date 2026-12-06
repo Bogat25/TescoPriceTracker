@@ -38,12 +38,6 @@ _TESCO_IMG = "https://digitalcontent.api.tesco.com/v2/media/ghs/"
 _AUCHAN_IMG = "https://ahuazurewebblob0-d2geauehc9ekc7ey.z01.azurefd.net/auchan/cache/product_medium/product/"
 SAMPLE_DROPS = [
     {
-        "ref": "auchan:14458", "store": "auchan", "groupId": "g:5099873038758",
-        "productName": "Gentleman Jack Tennessee whiskey 40% 0,7 l",
-        "oldPrice": 14099.0, "newPrice": 11279.0,
-        "imageUrl": _AUCHAN_IMG + "34566497/01_98519_front_102407783.png",
-    },
-    {
         "ref": "tesco:120580414", "store": "tesco", "groupId": "g:5099873038758",
         "productName": "Jack Daniel's Gentleman Jack Tennessee whiskey 40% 0,7 l",
         "oldPrice": 12190.0, "newPrice": 10490.0,
@@ -55,20 +49,6 @@ SAMPLE_DROPS = [
         "productName": "Jameson Irish whiskey 40% 700 ml",
         "oldPrice": 8749.0, "newPrice": 6999.0,
         "imageUrl": _AUCHAN_IMG + "34128549/01_158157572_front_134810008.png",
-    },
-    {
-        "ref": "tesco:121228814", "store": "tesco", "groupId": "g:5998829901743",
-        "productName": "Jameson Irish whiskey 40% 700 ml",
-        "oldPrice": 10390.0, "newPrice": 8999.0,
-        "imageUrl": _TESCO_IMG + "9ccdc4ab-45b6-41a0-b331-012fae988c45/"
-                    "5666b3b1-b8c1-4d00-868d-3f17838d038a_1681220787.jpeg?h=225&w=225",
-    },
-    {
-        "ref": "tesco:202935214", "store": "tesco", "groupId": "g:7613036299497",
-        "productName": "Nescafé Gold azonnal oldódó kávé 100 g",
-        "oldPrice": 4069.0, "newPrice": 2199.0,
-        "imageUrl": _TESCO_IMG + "0eb7f69e-f118-4466-ab10-054f05b24605/"
-                    "cee1685f-4cff-4da5-bb80-8adf9cb130b1_833992187.jpeg?h=225&w=225",
     },
     {
         "ref": "auchan:1786", "store": "auchan", "groupId": "g:80176800",

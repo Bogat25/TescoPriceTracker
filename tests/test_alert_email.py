@@ -111,6 +111,7 @@ def test_email_shows_each_drop_with_its_store_photo_and_saving():
     assert "You save 2 820 Ft" in html
     assert "biggest drop is <strong" in html and "20%</strong>" in html
     assert "Demo email" not in html
+    assert html.count('class="card"') == 2  # one grid card per drop
 
 
 def test_demo_email_is_labelled():
@@ -165,7 +166,8 @@ def test_demo_digest_has_whisky_and_groceries_from_both_stores(monkeypatch):
     items = demo_email.demo_items()
     assert len(items) == len(demo_email.SAMPLE_DROPS)
     assert {item["store"] for item in items} == {"tesco", "auchan"}
-    assert sum("whisk" in item["productName"].lower() for item in items) == 4
+    assert sum("whisk" in item["productName"].lower() for item in items) == 2
+    assert any("Nutella" in item["productName"] for item in items)
     assert all(item["imageUrl"] for item in items)
 
 
@@ -193,7 +195,7 @@ def test_demo_sends_exactly_one_email_to_one_address(sender, photo_cdn):
     [params] = sender
     assert params["to"] == ["contact@example.com"]
     assert params["subject"].startswith("[Demo] ")
-    assert len(params["attachments"]) == 3  # the three Tesco photos
+    assert len(params["attachments"]) == 1  # the one Tesco photo
 
 
 @pytest.mark.live_email
