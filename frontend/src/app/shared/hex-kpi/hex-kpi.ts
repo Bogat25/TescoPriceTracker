@@ -27,7 +27,7 @@ import { Component, input, computed } from '@angular/core';
             [style.color]="accent()"
           >{{ value() }}</div>
           <div
-            style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;line-height:1.2;opacity:0.75"
+            style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;line-height:1.2;opacity:0.75"
             [style.color]="accent()"
           >{{ label() }}</div>
         </div>

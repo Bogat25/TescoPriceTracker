@@ -148,7 +148,7 @@
 .pl-th {
   padding: 10px 12px;
   text-align: left;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -163,7 +163,7 @@
   &-right { text-align: right; }
   &-icon  { width: 170px; }
 }
-.pl-sort-icon { font-size: 10px; opacity: 0.7; margin-left: 2px; }
+.pl-sort-icon { font-size: 11px; opacity: 0.7; margin-left: 2px; }
 
 .pl-row {
   border-bottom: 1px solid var(--border-color);
@@ -191,6 +191,9 @@
   object-fit: contain;
   border-radius: 10px;
   border: 1px solid var(--border-color);
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--text-muted);
 }
 .pl-name {
   font-weight: 700;
@@ -202,15 +205,15 @@
   max-width: 280px;
   &:hover { color: #00539F; text-decoration: underline; }
 }
-.pl-meta { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
-.pl-tpnc { font-size: 9px; color: var(--text-muted); opacity: 0.7; font-family: var(--font-mono); margin-top: 1px; }
+.pl-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.pl-tpnc { font-size: 11px; color: var(--text-muted); opacity: 0.7; font-family: var(--font-mono); margin-top: 1px; }
 .pl-category-badge {
   display: inline-block;
   padding: 2px 8px;
   background: rgba(0,83,159,.08);
   border: 1px solid rgba(0,83,159,.15);
   border-radius: 4px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: #00539F;
   white-space: nowrap;
@@ -221,17 +224,17 @@
   color: var(--text-primary);
   white-space: nowrap;
   &--discount  { color: #dc2626; } /* red for discount */
-  &--clubcard  { color: #ca8a04; } /* amber for clubcard */
-  &--original  { font-size: 10px; font-weight: 600; color: var(--text-muted); text-decoration: line-through; display: block; }
+  &--clubcard  { color: #a16207; } /* amber for clubcard, 4.9:1 on white */
+  &--original  { font-size: 11px; font-weight: 600; color: var(--text-muted); text-decoration: line-through; display: block; }
 }
 .pl-discount-pct {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   color: #dc2626;
   display: block;
 }
 .pl-unit-price {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-muted);
   margin-top: 1px;
 }
@@ -299,14 +302,19 @@
   .pl-header { flex-direction: column; align-items: stretch; }
   .pl-search-wrap { max-width: 100%; }
 
-  /* Stack table as cards */
-  .pl-table-wrap { border: none; background: transparent; box-shadow: none; }
+  /* Stack table as cards: the image on the left, the name above the store
+     prices on the right. The discount and the "View" button are left out,
+     the image and the name already link to the product. */
+  .pl-table-wrap { border: none; background: transparent; box-shadow: none; overflow: visible; }
   .pl-table thead { display: none; }
   .pl-table tbody { display: flex; flex-direction: column; gap: 10px; }
   .pl-table tr {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-areas: "image name" "image prices";
+    column-gap: 12px;
+    row-gap: 8px;
+    align-items: start;
     padding: 12px;
     border: 1px solid var(--border-color);
     border-radius: 12px;
@@ -315,18 +323,13 @@
   }
   .pl-table tr.pl-row-even { background: var(--surface-card); }
   .pl-td { padding: 0; border: none; }
-  .pl-td-icon { width: 50px; min-width: 50px; flex-shrink: 0; align-self: center; }
-  .pl-td:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; }
+  .pl-td-icon { grid-area: image; width: 64px; align-self: center; }
+  .pl-td-name { grid-area: name; }
+  .pl-td-prices { grid-area: prices; }
   .pl-td-right, .pl-td-action, .pl-td-cat, .pl-td-discount { display: none; }
-  /* Show price inline */
-  .pl-td:nth-child(4) {
-    display: block;
-    text-align: right;
-    flex-shrink: 0;
-    min-width: 80px;
-  }
-  .pl-thumb { width: 50px; height: 50px; min-width: 50px; }
-  .pl-name { max-width: none; font-size: 13px; }
+  .pl-thumb { width: 64px; height: 64px; min-width: 64px; }
+  .pl-name { max-width: none; font-size: 14px; }
+  .pl-store-price { padding: 3px 6px; }
 }
 
 /* ── Large screens ───────────────────────────── */

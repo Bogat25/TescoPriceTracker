@@ -215,6 +215,13 @@ server {
 
     error_page 404 =404 /index.html;
 
+    # Self-hosted fonts. Their names carry no hash, so a month rather than a year.
+    location ~* \.woff2$ {
+        expires 30d;
+        access_log off;
+        add_header Cache-Control "public";
+    }
+
     # Long-lived cache for hashed static assets
     location ~* \.(?:css|js)$ {
         expires 1y;

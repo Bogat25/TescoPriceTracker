@@ -190,7 +190,7 @@
             @if (priceIndex().length > 1) {
               <span class="st-badge"
                     [style.background]="priceIndex()[priceIndex().length - 1].index > 100 ? 'rgba(238,28,37,.12)' : 'rgba(0,138,0,.12)'"
-                    [style.color]="priceIndex()[priceIndex().length - 1].index > 100 ? 'var(--hex3)' : 'var(--hex5)'">
+                    [style.color]="priceIndex()[priceIndex().length - 1].index > 100 ? 'var(--text-up)' : 'var(--text-down)'">
                 @if (priceIndex()[priceIndex().length - 1].index > 100) {
                   &#x2191; {{ (priceIndex()[priceIndex().length - 1].index - 100) | number:'1.1-1' }}% since start
                 } @else {
@@ -254,7 +254,7 @@
         <div class="st-card">
           <div class="st-card-header">
             <app-sec-label text="Today's price drops" accent="var(--hex5)"/>
-            <span class="st-badge" style="background:rgba(0,138,0,.12);color:var(--hex5)">
+            <span class="st-badge" style="background:rgba(0,138,0,.12);color:var(--text-down)">
               {{ priceDropsToday().length }} drops
             </span>
           </div>
@@ -342,7 +342,7 @@
                   }
                   <div style="flex:1;min-width:0">
                     <div style="font-size:13px;font-weight:600;color:var(--text-primary)">{{ s.name || s.tpnc }}</div>
-                    <div style="font-size:10px;color:var(--text-muted)">TPNC {{ s.tpnc }}</div>
+                    <div style="font-size:11px;color:var(--text-muted)">TPNC {{ s.tpnc }}</div>
                   </div>
                   @if (s.currentPrice !== undefined) {
                     <div class="font-mono-prices" style="font-size:13px;font-weight:700;flex-shrink:0">{{ s.currentPrice | number:'1.2-2' }} Ft</div>
@@ -406,8 +406,8 @@
             <h2 class="st-product-name">{{ p.name || p.tpnc }}</h2>
             <div class="st-product-meta">
               <span>TPNC {{ p.tpnc }}</span>
-              @if (p.packSize) { <span>Â· {{ p.packSize }}</span> }
-              @if (p.unit) { <span>Â· {{ p.unit }}</span> }
+              @if (p.packSize) { <span>· {{ p.packSize }}</span> }
+              @if (p.unit) { <span>· {{ p.unit }}</span> }
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
               <span class="st-insight-chip" [class.green]="trendClass(kpi().trendPct).includes('success')" [class.red]="trendClass(kpi().trendPct).includes('error')">
@@ -490,7 +490,7 @@
         <div class="st-card">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
             <app-sec-label text="Server-computed stats" accent="var(--hex4)"/>
-            <span style="font-size:10px;color:var(--text-muted);margin-left:auto">from /stats API</span>
+            <span style="font-size:11px;color:var(--text-muted);margin-left:auto">from /stats API</span>
           </div>
           <div class="st-meta-grid">
             @if (s['min'] !== undefined) {
@@ -560,7 +560,7 @@
         <div class="st-card">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
             <app-sec-label text="Year-over-year comparison"/>
-            <span style="font-size:10px;color:var(--text-muted)">min / avg / max per year</span>
+            <span style="font-size:11px;color:var(--text-muted)">min / avg / max per year</span>
           </div>
           <div class="st-chart-area st-chart-md">
             <canvas #yoyBar></canvas>
@@ -569,7 +569,7 @@
         <div class="st-card">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
             <app-sec-label text="Month-over-month price change"/>
-            <span style="font-size:10px;color:var(--text-muted);margin-left:auto">green = cheaper, red = more expensive</span>
+            <span style="font-size:11px;color:var(--text-muted);margin-left:auto">green = cheaper, red = more expensive</span>
           </div>
           <div class="st-chart-area st-chart-md">
             <canvas #deltaBar></canvas>

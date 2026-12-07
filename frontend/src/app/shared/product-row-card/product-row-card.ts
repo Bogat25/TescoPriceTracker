@@ -72,8 +72,8 @@ import { storeAccent } from '../store-accent';
     .rc-kind-promo { color: #dc2626; }
     .rc-kind-loyalty { color: #b45309; }
     .rc-regular { text-decoration: line-through; color: var(--text-muted); font-size: 11px; }
-    .rc-tag { font-size: 10px; font-weight: 700; color: #b45309; }
-    .rc-unit { margin-left: auto; font-size: 10px; color: var(--text-muted); }
+    .rc-tag { font-size: 11px; font-weight: 700; color: #b45309; }
+    .rc-unit { margin-left: auto; font-size: 11px; color: var(--text-muted); }
     .rc-noprice { color: var(--text-muted); }
   `],
 })
