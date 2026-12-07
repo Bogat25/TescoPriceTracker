@@ -28,18 +28,21 @@ class Host {
 }
 
 describe('StoreImage', () => {
-  it('falls back to the store address once, and starts over for a new image', () => {
+  it('hides an image the store does not have, and starts over for a new image', () => {
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
     const img: HTMLImageElement = fixture.nativeElement.querySelector('img');
     expect(img.getAttribute('src')).toBe(localImageUrl(TESCO));
+    expect(img.style.visibility).toBe('');
 
     img.dispatchEvent(new Event('error'));
     fixture.detectChanges();
-    expect(img.getAttribute('src')).toBe(TESCO);
+    expect(img.getAttribute('src')).toBe(localImageUrl(TESCO));
+    expect(img.style.visibility).toBe('hidden');
 
     fixture.componentInstance.url.set(AUCHAN);
     fixture.detectChanges();
     expect(img.getAttribute('src')).toBe(localImageUrl(AUCHAN));
+    expect(img.style.visibility).toBe('');
   });
 });
