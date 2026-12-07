@@ -17,13 +17,14 @@ import { SecLabel } from '../shared/sec-label/sec-label';
 import { StoreSelector } from '../shared/store-selector/store-selector';
 import { CategoryFilter } from '../shared/category-filter/category-filter';
 import { storeAccent } from '../shared/store-accent';
+import { StoreImage } from '../shared/store-image/store-image';
 
 const PAGE_SIZE = 50;
 const MAX_WINDOW = 1000; // the API serves at most the first 1000 results
 
 @Component({
   selector: 'app-products-list',
-  imports: [CommonModule, RouterLink, FormsModule, SecLabel, StoreSelector, CategoryFilter, TranslatePipe],
+  imports: [CommonModule, RouterLink, FormsModule, SecLabel, StoreSelector, CategoryFilter, TranslatePipe, StoreImage],
   templateUrl: './products-list.html',
   styleUrl: './products-list.scss',
 })

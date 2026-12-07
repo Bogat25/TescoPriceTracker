@@ -1,3 +1,7 @@
+# Product images from the stores' image servers, cached on disk (see /img/ below).
+proxy_cache_path /var/cache/nginx/images levels=1:2 keys_zone=store_images:10m
+                 max_size=2g inactive=30d use_temp_path=off;
+
 server {
     listen 80;
     server_name localhost;
@@ -99,6 +103,71 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header Cookie $http_cookie;
         proxy_read_timeout 30s;
+    }
+
+    # ── Store product images ─────────────────────────────────────────────────
+    # The app loads product images through these paths
+    # (src/app/shared/store-image/store-image.ts) instead of from the stores'
+    # servers, so no store sets cookies on the visitor, and repeat views come
+    # from this cache. Only each store's own image paths are accepted, so this
+    # is not an open proxy. No visitor header, cookie or address reaches the
+    # store, and the store's cookies never reach the visitor.
+    location ~ ^/img/tesco/(?<img_path>v2/media/[A-Za-z0-9/_.-]+)$ {
+        resolver 127.0.0.11 valid=300s ipv6=off;
+        set $img_host digitalcontent.api.tesco.com;
+        proxy_pass https://$img_host/$img_path$is_args$args;
+        proxy_http_version 1.1;
+        proxy_ssl_server_name on;
+        # Nothing of the visitor's request reaches the store, only these headers.
+        proxy_pass_request_headers off;
+        proxy_set_header Host $img_host;
+        proxy_set_header Accept "image/avif,image/webp,image/*;q=0.8";
+        # A plain product token: Akamai turns away "Mozilla/5.0 (compatible; ...)"
+        # and user agents with a URL in them.
+        proxy_set_header User-Agent "price-tracker-image-cache/1.0";
+        proxy_hide_header Set-Cookie;
+        proxy_ignore_headers Set-Cookie Cache-Control Expires;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 15s;
+        proxy_cache store_images;
+        proxy_cache_key $img_host/$img_path$is_args$args;
+        proxy_cache_valid 200 30d;
+        proxy_cache_valid 404 1h;
+        proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+        proxy_cache_lock on;
+        expires 7d;
+        add_header Cache-Control "public";
+        add_header X-Cache-Status $upstream_cache_status;
+        access_log off;
+    }
+
+    location ~ ^/img/auchan/(?<img_path>auchan/cache/[A-Za-z0-9/_.-]+)$ {
+        resolver 127.0.0.11 valid=300s ipv6=off;
+        set $img_host ahuazurewebblob0-d2geauehc9ekc7ey.z01.azurefd.net;
+        proxy_pass https://$img_host/$img_path;
+        proxy_http_version 1.1;
+        proxy_ssl_server_name on;
+        # Nothing of the visitor's request reaches the store, only these headers.
+        proxy_pass_request_headers off;
+        proxy_set_header Host $img_host;
+        proxy_set_header Accept "image/avif,image/webp,image/*;q=0.8";
+        # A plain product token: Akamai turns away "Mozilla/5.0 (compatible; ...)"
+        # and user agents with a URL in them.
+        proxy_set_header User-Agent "price-tracker-image-cache/1.0";
+        proxy_hide_header Set-Cookie;
+        proxy_ignore_headers Set-Cookie Cache-Control Expires;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 15s;
+        proxy_cache store_images;
+        proxy_cache_key $img_host/$img_path$is_args$args;
+        proxy_cache_valid 200 30d;
+        proxy_cache_valid 404 1h;
+        proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+        proxy_cache_lock on;
+        expires 7d;
+        add_header Cache-Control "public";
+        add_header X-Cache-Status $upstream_cache_status;
+        access_log off;
     }
 
     # ── Sitemaps ─────────────────────────────────────────────────────────────

@@ -10,10 +10,11 @@ import { TranslatePipe } from '../shared/translate.pipe';
 import { HexIcon } from '../shared/hex-icon/hex-icon';
 import { HexKpi }  from '../shared/hex-kpi/hex-kpi';
 import { SecLabel } from '../shared/sec-label/sec-label';
+import { StoreImage } from '../shared/store-image/store-image';
 
 @Component({
   selector: 'app-alerts',
-  imports: [CommonModule, RouterLink, HexIcon, HexKpi, SecLabel, TranslatePipe],
+  imports: [CommonModule, RouterLink, HexIcon, HexKpi, SecLabel, TranslatePipe, StoreImage],
   templateUrl: './alerts.html',
   styleUrl: './alerts.scss',
 })

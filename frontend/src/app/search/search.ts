@@ -14,10 +14,11 @@ import { StoreSelector } from '../shared/store-selector/store-selector';
 import { CategoryFilter } from '../shared/category-filter/category-filter';
 import { ProductRowCard } from '../shared/product-row-card/product-row-card';
 import { TranslatePipe } from '../shared/translate.pipe';
+import { StoreImage } from '../shared/store-image/store-image';
 
 @Component({
   selector: 'app-search',
-  imports: [CommonModule, FormsModule, RouterLink, StoreSelector, CategoryFilter, ProductRowCard, TranslatePipe],
+  imports: [CommonModule, FormsModule, RouterLink, StoreSelector, CategoryFilter, ProductRowCard, TranslatePipe, StoreImage],
   templateUrl: './search.html',
   styleUrl: './search.scss',
 })

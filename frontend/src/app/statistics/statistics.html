@@ -336,7 +336,7 @@
               <li>
                 <button type="button" class="st-suggestion-btn" (click)="pick(s)">
                   @if (s.imageUrl) {
-                    <img [src]="s.imageUrl" [alt]="s.name || s.tpnc" class="st-suggestion-img" loading="lazy" referrerpolicy="no-referrer"/>
+                    <img [storeImage]="s.imageUrl" [alt]="s.name || s.tpnc" class="st-suggestion-img" loading="lazy" referrerpolicy="no-referrer"/>
                   } @else {
                     <app-hex-icon [letter]="(s.name || s.tpnc).charAt(0).toUpperCase()" accent="#00539F" [size]="32"/>
                   }
@@ -397,7 +397,7 @@
       <div class="st-card st-product-header-card">
         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
           @if (p.imageUrl) {
-            <img [src]="p.imageUrl" [alt]="p.name || p.tpnc"
+            <img [storeImage]="p.imageUrl" [alt]="p.name || p.tpnc"
                  class="st-product-img" referrerpolicy="no-referrer"/>
           } @else {
             <app-hex-icon [letter]="(p.name || p.tpnc).charAt(0).toUpperCase()" accent="#00539F" [size]="52"/>

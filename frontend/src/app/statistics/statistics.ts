@@ -62,6 +62,7 @@ import {
   StoreComparison,
   offerLink,
 } from '../services/platform-stats.service';
+import { StoreImage } from '../shared/store-image/store-image';
 
 Chart.register(
   LineController,
@@ -115,7 +116,7 @@ interface KpiAgg {
 
 @Component({
   selector: 'app-statistics',
-  imports: [CommonModule, FormsModule, RouterLink, HexIcon, HexKpi, SecLabel, TranslatePipe],
+  imports: [CommonModule, FormsModule, RouterLink, HexIcon, HexKpi, SecLabel, TranslatePipe, StoreImage],
   templateUrl: './statistics.html',
   styleUrl: './statistics.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
