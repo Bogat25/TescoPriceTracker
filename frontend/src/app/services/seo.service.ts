@@ -27,6 +27,7 @@ export class SeoService {
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
   private readonly translation = inject(TranslationService);
+  private lastPath: string | null = null;
 
   /** The page language, which the address decides (see TranslationService). */
   get lang(): Lang {
@@ -84,6 +85,11 @@ export class SeoService {
   }
 
   private updateFromRoute(): void {
+    // Sorting or searching changes only the query string. The page, and the
+    // title and data it set for itself, stay the same.
+    const path = this.router.url.split(/[?#]/, 1)[0];
+    if (path === this.lastPath) return;
+    this.lastPath = path;
     this.setStructuredData(null);
     let current = this.route.snapshot;
     while (current.firstChild) current = current.firstChild;
@@ -92,7 +98,7 @@ export class SeoService {
     this.update({
       title: hu?.title ?? current.title ?? 'Price Tracker',
       description: hu?.description ?? current.data['description'] ?? DEFAULT_DESCRIPTION[this.lang],
-      path: this.router.url.split(/[?#]/, 1)[0],
+      path,
       robots: current.data['robots'],
     });
   }

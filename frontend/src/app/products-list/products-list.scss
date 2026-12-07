@@ -16,6 +16,9 @@
 }
 .pl-title    { font-size: 22px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.02em; }
 .pl-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+.pl-crumbs { display: flex; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+.pl-crumbs a, .pl-browse-link { color: var(--text-secondary); text-decoration: underline; text-underline-offset: 2px; }
+.pl-crumbs a:hover, .pl-browse-link:hover { color: var(--text-primary); }
 
 /* ── Category Filter ─────────────────────────── */
 .pl-cat-filter {

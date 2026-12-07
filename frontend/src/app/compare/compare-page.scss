@@ -63,3 +63,6 @@
   .cp-header { flex-direction: column; }
   .cp-image { width: 120px; height: 120px; }
 }
+
+.cp-crumb-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.cp-crumb-link:hover { color: var(--text-primary); }

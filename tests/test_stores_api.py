@@ -63,7 +63,7 @@ class Queries:
 
     def get_group(self, group_id, store_ids):
         self.calls.append(("group", group_id, store_ids))
-        return {"group_id": group_id, "offers": []} if group_id == "g:5998200557699" else None
+        return {"group_id": group_id, "offers": [self.offers["tesco:1"]]} if group_id == "g:5998200557699" else None
 
     def get_group_history(self, group_id, store_ids):
         return {"group_id": group_id, "series": []} if group_id == "g:5998200557699" else None
@@ -84,6 +84,9 @@ class Categories:
 
     def mapping(self):
         return self
+
+    def category_for(self, store_id, category_path):
+        return self.KNOWN if store_id == "tesco" else None
 
     def listing(self, store_ids=None):
         counts = {store_id: 5 for store_id in store_ids or ["tesco"]}
@@ -200,6 +203,9 @@ def test_browse_validates_sort(api):
 def test_offer_and_history(api):
     client, _ = api()
     assert client.get("/api/v1/offers/auchan:2").json()["name"] == "Túró"
+    # The shared category, for a link to the category's page.
+    assert client.get("/api/v1/offers/tesco:1").json()["category"] == Categories.KNOWN
+    assert client.get("/api/v1/offers/auchan:2").json()["category"] is None
     assert client.get("/api/v1/offers/auchan:2/history").json() == {"ref": "auchan:2", "history": []}
     assert client.get("/api/v1/offers/auchan:404").status_code == 404
     assert client.get("/api/v1/offers/not-a-ref").status_code == 400
@@ -226,7 +232,9 @@ def test_legacy_tesco_endpoints_follow_the_tesco_switch(api):
 
 def test_group_routes(api):
     client, fake = api([{"_id": "auchan", "enabled": False}])
-    assert client.get("/api/v1/groups/g:5998200557699").json()["group_id"] == "g:5998200557699"
+    group = client.get("/api/v1/groups/g:5998200557699").json()
+    assert group["group_id"] == "g:5998200557699"
+    assert group["offers"][0]["category"] == Categories.KNOWN
     assert fake.calls[-1] == ("group", "g:5998200557699", ["tesco"])
     assert client.get("/api/v1/groups/g:5998200557699/history").json()["series"] == []
     assert client.get("/api/v1/groups/g:1234567890").status_code == 404

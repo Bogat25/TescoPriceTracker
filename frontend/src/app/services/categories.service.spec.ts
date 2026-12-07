@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
-import { CategoriesService } from './categories.service';
+import { CategoriesService, categoryLink } from './categories.service';
 
 const DAIRY = {
   id: 'alapveto-elelmiszerek/tejtermekek',
@@ -98,5 +98,15 @@ describe('CategoriesService', () => {
     expect(failed).toBe(false);
     expect(service.categories()).toEqual([]);
     expect(service.available()).toBe(false);
+  });
+
+  it('finds a category by its id and links to its page', () => {
+    const { service, http } = setup();
+    service.load('').subscribe();
+    http.expectOne('/api/prices/categories').flush({ categories: [DAIRY, DRINKS] });
+
+    expect(service.find('italok/uditok')?.name).toBe('Üdítők');
+    expect(service.find('italok/sor')).toBeUndefined();
+    expect(categoryLink(DAIRY.id)).toEqual(['/categories', 'alapveto-elelmiszerek', 'tejtermekek']);
   });
 });

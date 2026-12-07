@@ -2,12 +2,23 @@
 
   <div class="pl-header">
     <div>
-      <h1 class="pl-title">{{ 'catalogue.title' | translate }}</h1>
+      @if (pageCategory()) {
+        <nav class="pl-crumbs" [attr.aria-label]="'categories.crumbs' | translate">
+          <a routerLink="/categories">{{ 'categories.title' | translate }}</a>
+          @if (category(); as c) { <span aria-hidden="true">›</span> <span>{{ c.names[0] }}</span> }
+        </nav>
+        <h1 class="pl-title">{{ category()?.name ?? ('catalogue.title' | translate) }}</h1>
+      } @else {
+        <h1 class="pl-title">{{ 'catalogue.title' | translate }}</h1>
+      }
       <p class="pl-subtitle">
         @if (loading()) {
           {{ 'catalogue.loading' | translate }}
         } @else {
           {{ total() | number }} {{ 'catalogue.offers' | translate }}
+        }
+        @if (!pageCategory()) {
+          · <a class="pl-browse-link" routerLink="/categories">{{ 'categories.browse' | translate }}</a>
         }
       </p>
     </div>

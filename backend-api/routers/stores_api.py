@@ -126,12 +126,18 @@ def browse(
         raise HTTPException(400, str(exc)) from exc
 
 
+def _with_category(offer: dict) -> dict:
+    """Add the offer's shared category id, so a product page can link to the category's page."""
+    offer["category"] = categories.mapping().category_for(offer["store"], offer.get("category_path") or ())
+    return offer
+
+
 @router.get("/offers/{ref}")
 def get_offer(ref: str):
     offer = queries.get_offer(_enabled_ref(ref))
     if offer is None:
         raise HTTPException(404, "offer not found")
-    return offer
+    return _with_category(offer)
 
 
 @router.get("/offers/{ref}/history")
@@ -147,6 +153,8 @@ def get_group(group_id: str, stores: str = Query(default="")):
     row = queries.get_group(group_id, resolve_stores(stores))
     if row is None:
         raise HTTPException(404, "product not found")
+    for offer in row["offers"]:
+        _with_category(offer)
     return row
 
 

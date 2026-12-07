@@ -2,20 +2,25 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Price Tracker: Hungarian grocery prices, price history and alerts</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Product and category pages replace this block with their own tags: nginx asks
+       backend-api for them (stores/page_meta.py) and keeps these when it gets
+       none. Other pages ignore the SSI comments. -->
+  <!--# block name="page-head" -->
+  <title>Price Tracker: Hungarian grocery prices, price history and alerts</title>
   <meta name="description" content="Compare grocery prices across Hungarian stores, follow price history and promotions, explore shopping analytics, and create free price-drop alerts.">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <meta name="theme-color" content="#00539f">
-  <meta property="og:site_name" content="Price Tracker">
   <meta property="og:title" content="Price Tracker: Hungarian grocery prices, price history and alerts">
   <meta property="og:description" content="Compare grocery prices across Hungarian stores, follow price history and promotions, explore shopping analytics, and create free price-drop alerts.">
-  <meta property="og:type" content="website">
   <meta property="og:url" content="https://price-tracker.gavaller.com/">
-  <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Price Tracker: Hungarian grocery prices, price history and alerts">
   <meta name="twitter:description" content="Compare grocery prices across Hungarian stores, follow price history and promotions, explore shopping analytics, and create free price-drop alerts.">
+  <!--# endblock --><!--# include virtual="/__page-meta?path=$request_uri" stub="page-head" -->
+  <meta name="theme-color" content="#00539f">
+  <meta property="og:site_name" content="Price Tracker">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
   <!-- Favicon / app icons (from the browser extension icon set) -->
   <link rel="icon"             type="image/png" sizes="16x16"  href="icon-16.png">
   <link rel="icon"             type="image/png" sizes="32x32"  href="icon-32.png">

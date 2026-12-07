@@ -8,7 +8,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from stores import sitemap
+from stores import categories, sitemap
+from stores.categories import Mapping
 from stores.registry import StoreRegistry
 
 NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
@@ -69,7 +70,15 @@ def stores(monkeypatch):
     monkeypatch.setattr(sitemap, "COLLECTIONS", {"tesco": lambda: tesco, "auchan": lambda: auchan})
     monkeypatch.setattr(sitemap, "PAGE_SIZE", 2)
     monkeypatch.setenv("PUBLIC_SITE_URL", "https://prices.example/")
+    monkeypatch.setattr(categories, "mapping", lambda: Mapping({}, {}))
     return tesco, auchan
+
+
+TEJ = "tejtermek-tojas/tej"
+CATEGORIES = Mapping({
+    TEJ: {"names": ["Tejtermék, tojás", "Tej"], "counts": {"tesco": 3, "auchan": 1}},
+    "pekaru/kenyer": {"names": ["Pékáru", "Kenyér"], "counts": {"tesco": 2}},
+}, {})
 
 
 def locations(xml: str) -> list:
@@ -84,6 +93,20 @@ def test_index_lists_static_pages_and_every_product_file(stores):
         "https://prices.example/sitemaps/tesco-3.xml",
         "https://prices.example/sitemaps/auchan-1.xml",
     ]
+
+
+def test_category_pages_have_their_own_file(stores, monkeypatch):
+    monkeypatch.setattr(categories, "mapping", lambda: CATEGORIES)
+    assert locations(sitemap.index_xml(["auchan"]))[:2] == [
+        "https://prices.example/sitemap-pages.xml",
+        "https://prices.example/sitemaps/categories-1.xml",
+    ]
+    # Only categories the given stores have products in.
+    assert locations(sitemap.categories_xml(["auchan"])) == [
+        "https://prices.example/categories/tejtermek-tojas/tej",
+        "https://prices.example/hu/categories/tejtermek-tojas/tej",
+    ]
+    assert len(locations(sitemap.categories_xml(["tesco", "auchan"]))) == 4
 
 
 def test_product_pages_link_each_store_to_its_own_page_type(stores):
@@ -132,3 +155,13 @@ def test_api_serves_xml_for_enabled_stores_only(client):
     assert client.get("/api/v1/sitemap/tesco-1.xml").status_code == 404
     assert client.get("/api/v1/sitemap/auchan-9.xml").status_code == 404
     assert client.get("/api/v1/sitemap/auchan-x.xml").status_code == 422
+
+
+def test_api_serves_the_category_file(client, monkeypatch):
+    monkeypatch.setattr(categories, "mapping", lambda: CATEGORIES)
+    assert "sitemaps/categories-1.xml" in client.get("/api/v1/sitemap.xml").text
+    response = client.get("/api/v1/sitemap/categories-1.xml")
+    assert response.status_code == 200
+    # Tesco is switched off here, so only the category Auchan has products in.
+    assert "tejtermek-tojas/tej" in response.text and "pekaru" not in response.text
+    assert client.get("/api/v1/sitemap/categories-2.xml").status_code == 404

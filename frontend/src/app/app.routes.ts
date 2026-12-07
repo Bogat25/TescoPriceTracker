@@ -9,6 +9,7 @@ import { Statistics } from './statistics/statistics';
 import { PrivacyPolicy } from './privacy-policy/privacy-policy';
 import { authGuard } from './auth/auth.guard';
 import { ComparePage } from './compare/compare-page';
+import { CategoriesPage } from './categories/categories-page';
 
 export const routes: Routes = [
   {
@@ -36,6 +37,25 @@ export const routes: Routes = [
     data: {
       hu: { title: 'Termékárak és ártörténet | Price Tracker', description: 'Böngészd a követett termékeket: aktuális ár áruházanként, kedvezmények, kategóriák és ártörténet.' },
       description: 'Browse tracked products with each store\u2019s current price, discounts, categories and historical price data.',
+    },
+  },
+  {
+    path: 'categories',
+    component: CategoriesPage,
+    title: 'Product categories | Price Tracker',
+    data: {
+      hu: { title: 'Termékkategóriák | Price Tracker', description: 'Böngészd a követett termékeket kategóriák szerint, és hasonlítsd össze az árakat, akciókat és ártörténetet áruházanként.' },
+      description: 'Browse tracked products by category and compare prices, promotions and price history across stores.',
+    },
+  },
+  {
+    // ProductsList sets the category's own title once it knows the category.
+    path: 'categories/:group/:department',
+    component: ProductsList,
+    title: 'Category prices | Price Tracker',
+    data: {
+      hu: { title: 'Kategória árai | Price Tracker', description: 'A kategória termékei: árak, akciók és ártörténet áruházanként.' },
+      description: 'The products in this category, with prices, promotions and price history in every store.',
     },
   },
   {

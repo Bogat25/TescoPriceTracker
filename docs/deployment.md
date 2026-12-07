@@ -133,15 +133,28 @@ the good outcome.
 smoke checks cannot see.
 
 **Search engines.** `/sitemap.xml` is an index that backend-api builds from
-MongoDB: the static pages (`frontend/public/sitemap-pages.xml`) plus
-`/sitemaps/<store>-<n>.xml`, 10,000 product pages per file for every enabled
-store. The frontend's nginx proxies both, because robots.txt keeps crawlers out
+MongoDB: the static pages (`frontend/public/sitemap-pages.xml`),
+`/sitemaps/categories-1.xml` with every category page
+(`/categories/<group>/<department>`), and `/sitemaps/<store>-<n>.xml`, 10,000
+product pages per file for every enabled store. The frontend's nginx proxies both, because robots.txt keeps crawlers out
 of `/api/`. Every page is listed twice, in English and under `/hu` in Hungarian
 ([ADR 10](adr/0010-language-in-the-url.md)). Check that the index lists a file per store and that one opens:
 
 ```bash
 curl -s https://price-tracker.gavaller.com/sitemap.xml
 curl -s https://price-tracker.gavaller.com/sitemaps/tesco-1.xml | head
+```
+
+Product and category pages (`/products/<tpnc>`, `/o/<ref>`, `/p/<group>`,
+`/categories/<group>/<department>`, and the same under `/hu`) carry their own title, description, canonical link and Product data in
+the HTML itself, not only after the app runs. nginx serves them with SSI on, and
+index.html includes `/api/prices/page-meta?path=<address>`
+(`stores/page_meta.py`). When the API is down or slower than 2 seconds the page
+keeps the site's default tags, so the shop never waits on it for long. Check
+that a product's name is in the raw HTML:
+
+```bash
+curl -s https://price-tracker.gavaller.com/hu/products/100002595 | grep -m1 '<title>'
 ```
 
 ---
