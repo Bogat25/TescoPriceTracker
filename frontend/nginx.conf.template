@@ -135,6 +135,13 @@ server {
         proxy_cache_valid 404 1h;
         proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
         proxy_cache_lock on;
+        # The store refused or could not be reached, and nothing is cached:
+        # send the browser to the store itself rather than show no image.
+        # A 404 means the store has no such image: answer with an empty one,
+        # so the page shows an empty frame and logs no error.
+        proxy_intercept_errors on;
+        error_page 403 429 500 502 503 504 = @store_image_direct;
+        error_page 404 = @store_image_missing;
         expires 7d;
         add_header Cache-Control "public";
         add_header X-Cache-Status $upstream_cache_status;
@@ -164,10 +171,30 @@ server {
         proxy_cache_valid 404 1h;
         proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
         proxy_cache_lock on;
+        # The store refused or could not be reached, and nothing is cached:
+        # send the browser to the store itself rather than show no image.
+        # A 404 means the store has no such image: answer with an empty one,
+        # so the page shows an empty frame and logs no error.
+        proxy_intercept_errors on;
+        error_page 403 429 500 502 503 504 = @store_image_direct;
+        error_page 404 = @store_image_missing;
         expires 7d;
         add_header Cache-Control "public";
         add_header X-Cache-Status $upstream_cache_status;
         access_log off;
+    }
+
+    location @store_image_direct {
+        add_header Cache-Control "no-store" always;
+        return 302 https://$img_host/$img_path$is_args$args;
+    }
+
+    location @store_image_missing {
+        # The type, not the requested .jpeg or .png extension.
+        types { }
+        default_type image/svg+xml;
+        add_header Cache-Control "public, max-age=3600" always;
+        return 200 '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>';
     }
 
     # ── Sitemaps ─────────────────────────────────────────────────────────────

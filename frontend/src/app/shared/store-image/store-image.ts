@@ -25,25 +25,21 @@ export function localImageUrl(url: string | null | undefined): string {
 
 /**
  * `<img [storeImage]="offer.image_url">` loads a store's product image
- * through this site, and falls back to the store's own address if that fails,
- * so a proxy problem never leaves an empty frame.
+ * through this site.
+ *
+ * nginx redirects to the store when the store cannot be reached, and answers
+ * an image the store does not have with an empty one, so an image rarely
+ * fails here. One that still does is hidden, keeping its frame, instead of
+ * showing a broken image icon.
  */
 @Directive({
   selector: 'img[storeImage]',
-  host: { '[src]': 'src()', '(error)': 'fallBack()' },
+  host: { '[src]': 'src()', '[style.visibility]': 'failed() ? "hidden" : null', '(error)': 'failed.set(true)' },
 })
 export class StoreImage {
   readonly storeImage = input<string | null | undefined>();
   /** Reset for every new image. */
-  private readonly failed = linkedSignal({ source: this.storeImage, computation: () => false });
+  protected readonly failed = linkedSignal({ source: this.storeImage, computation: () => false });
 
-  readonly src = computed(() => {
-    const original = this.storeImage() ?? '';
-    return this.failed() ? original : localImageUrl(original);
-  });
-
-  fallBack(): void {
-    const original = this.storeImage() ?? '';
-    if (!this.failed() && localImageUrl(original) !== original) this.failed.set(true);
-  }
+  readonly src = computed(() => localImageUrl(this.storeImage()));
 }

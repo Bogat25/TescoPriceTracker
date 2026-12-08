@@ -291,8 +291,10 @@ The app loads store product images from `/img/tesco/...`
 and `/img/auchan/...`, which the frontend's nginx fetches from the stores' image
 servers and caches on disk for 30 days (up to 2 GB in
 `/var/cache/nginx/images`, emptied by a redeploy). No visitor header or cookie
-reaches the stores. If the proxy fails, the browser falls back to the store's
-own address. `X-Cache-Status` shows whether an image came from the cache:
+reaches the stores. When a store refuses the request or cannot be reached and
+nothing is cached, nginx redirects the browser to the store's own address. An
+image the store does not have (404) is answered with an empty SVG, so the page
+shows an empty frame. `X-Cache-Status` shows whether an image came from the cache:
 
 ```bash
 curl -sI "https://price-tracker.gavaller.com$(curl -s 'https://price-tracker.gavaller.com/api/prices/browse?stores=tesco&limit=1' | python3 -c 'import json,sys; print(json.load(sys.stdin)["results"][0]["image_url"].replace("https://digitalcontent.api.tesco.com", "/img/tesco"))')" | grep -i x-cache-status
