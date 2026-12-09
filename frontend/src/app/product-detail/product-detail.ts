@@ -321,6 +321,10 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
       },
       error: (err) => {
         this.error.set(err?.error?.error || 'Failed to load product.');
+        this.loading.set(false);
+        // Only a 404 means the product is gone. A rate limit, a timeout or a
+        // server error says nothing about the page, so it stays indexable.
+        if (err?.status !== 404) return;
         this.seo.update({
           title: this.seo.lang === 'hu' ? 'A termék nem található | Price Tracker' : 'Product not found | Price Tracker',
           description: this.seo.lang === 'hu' ? 'A keresett termék nem található.' : 'The requested product could not be found.',

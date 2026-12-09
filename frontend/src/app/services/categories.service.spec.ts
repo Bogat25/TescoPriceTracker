@@ -98,6 +98,27 @@ describe('CategoriesService', () => {
     expect(failed).toBe(false);
     expect(service.categories()).toEqual([]);
     expect(service.available()).toBe(false);
+    expect(service.failed()).toBe(true);
+  });
+
+  it('keeps the selection when a load fails, and clears the failure on the next success', () => {
+    const { service, http } = setup();
+    service.load('').subscribe();
+    http.expectOne('/api/prices/categories').flush({ categories: [DAIRY] });
+    service.select(DAIRY.id);
+    expect(service.failed()).toBe(false);
+
+    service.load('auchan').subscribe();
+    http.expectOne('/api/prices/categories?stores=auchan').flush('', { status: 429, statusText: 'Too Many Requests' });
+    expect(service.failed()).toBe(true);
+    expect(service.categoryParam()).toBe(DAIRY.id);
+
+    service.selectUnconfirmed('italok/uditok');
+    expect(service.categoryParam()).toBe('italok/uditok');
+
+    service.load('').subscribe();
+    http.expectOne('/api/prices/categories').flush({ categories: [DAIRY] });
+    expect(service.failed()).toBe(false);
   });
 
   it('finds a category by its id and links to its page', () => {

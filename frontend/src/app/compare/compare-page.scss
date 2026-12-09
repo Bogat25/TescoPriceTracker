@@ -49,6 +49,7 @@
 .cp-offer-name { font-size: 11px; color: var(--text-muted); margin-top: 2px; max-width: 260px; }
 .cp-unavailable { margin-left: 8px; font-size: 11px; color: #dc2626; }
 .cp-link { font-size: 12px; font-weight: 600; color: var(--hex1, #2563eb); margin-left: 10px; text-decoration: none; &:hover { text-decoration: underline; } }
+button.cp-link { background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; }
 
 .cp-chart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .cp-range {

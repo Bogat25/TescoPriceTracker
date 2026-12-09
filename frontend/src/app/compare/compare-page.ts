@@ -69,6 +69,8 @@ export class ComparePage implements OnInit, OnDestroy {
   readonly similar = signal<ProductRow[]>([]);
   readonly loading = signal(true);
   readonly notFound = signal(false);
+  /** The product could not be loaded (not a 404): offer to try again. */
+  readonly loadFailed = signal(false);
   readonly range = signal<Range>(90);
   private history: GroupHistory | null = null;
   private chart?: Chart;
@@ -102,11 +104,18 @@ export class ComparePage implements OnInit, OnDestroy {
   load(): void {
     this.loading.set(true);
     this.notFound.set(false);
+    this.loadFailed.set(false);
     this.stores
       .load()
       .pipe(switchMap(() => this.fetch()))
       .subscribe((result) => {
         this.loading.set(false);
+        if (result === 'failed') {
+          // Not a missing product: the page stays indexable (see fetch()).
+          this.row.set(null);
+          this.loadFailed.set(true);
+          return;
+        }
         if (!result) {
           this.row.set(null);
           this.notFound.set(true);
@@ -157,13 +166,17 @@ export class ComparePage implements OnInit, OnDestroy {
     }));
   }
 
-  private fetch(): Observable<{ row: ProductRow; history: GroupHistory } | null> {
+  /**
+   * The product, null when the API says it does not exist (404), or 'failed'
+   * for any other error. Only a missing product makes the page noindex.
+   */
+  private fetch(): Observable<{ row: ProductRow; history: GroupHistory } | null | 'failed'> {
     const stores = this.stores.storesParam();
     if (this.groupId) {
       return forkJoin({
         row: this.catalog.group(this.groupId, stores),
         history: this.catalog.groupHistory(this.groupId, stores),
-      }).pipe(catchError(() => of(null)));
+      }).pipe(catchError((err) => of(notFoundOrFailed(err))));
     }
     if (this.ref) {
       const ref = this.ref;
@@ -176,7 +189,7 @@ export class ComparePage implements OnInit, OnDestroy {
           },
           history: { group_id: offer.group_id ?? ref, series: [{ store: offer.store, ref, history: history.history }] },
         })),
-        catchError(() => of(null)),
+        catchError((err) => of(notFoundOrFailed(err))),
       );
     }
     return of(null);
@@ -258,4 +271,9 @@ export class ComparePage implements OnInit, OnDestroy {
       },
     });
   }
+}
+
+/** null for a 404 (the product does not exist), 'failed' for any other error. */
+function notFoundOrFailed(err: unknown): null | 'failed' {
+  return (err as { status?: number } | null)?.status === 404 ? null : 'failed';
 }

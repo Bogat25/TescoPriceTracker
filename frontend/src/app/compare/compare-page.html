@@ -9,6 +9,12 @@
       <p>{{ 'compare.notfound.sub' | translate }}</p>
       <a routerLink="/search" class="cp-link">{{ 'nav.search' | translate }} →</a>
     </div>
+  } @else if (loadFailed()) {
+    <div class="cp-empty">
+      <div class="cp-empty-title">{{ 'compare.failed.title' | translate }}</div>
+      <p>{{ 'compare.failed.sub' | translate }}</p>
+      <button type="button" class="cp-link" (click)="load()">{{ 'compare.failed.retry' | translate }}</button>
+    </div>
   } @else if (row(); as r) {
     <header class="cp-header">
       <div class="cp-image">
