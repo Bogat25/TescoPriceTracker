@@ -108,6 +108,14 @@ export class ProductsList implements OnInit {
       return;
     }
     this.categories.select(id);
+    if (!this.category() && this.categories.failed()) {
+      // The category list did not load. Not knowing the category is not the
+      // same as it not existing: show its products, and leave the head alone
+      // rather than tell search engines that the page is gone.
+      this.categories.selectUnconfirmed(id);
+      this.reload();
+      return;
+    }
     this.describeCategory();
     if (!this.category()) {
       this.loading.set(false);
@@ -123,6 +131,7 @@ export class ProductsList implements OnInit {
     const category = this.category();
     const hu = this.seo.lang === 'hu';
     if (!category) {
+      if (this.categories.failed()) return; // unknown, not missing (see open())
       this.seo.update({
         title: hu ? 'A kategória nem található | Price Tracker' : 'Category not found | Price Tracker',
         description: hu ? 'A keresett kategória nem található.' : 'The requested category could not be found.',

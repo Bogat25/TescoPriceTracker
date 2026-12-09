@@ -35,6 +35,11 @@ export class CategoriesService {
 
   readonly categories = signal<CategoryInfo[]>([]);
   readonly loaded = signal(false);
+  /**
+   * The last load failed (a network error, a rate limit). The list is then
+   * empty because it is unknown, not because the categories do not exist.
+   */
+  readonly failed = signal(false);
   /** The chosen category id, or '' for every category. */
   readonly selected = signal('');
 
@@ -46,20 +51,28 @@ export class CategoriesService {
         params: stores ? { stores } : {},
       })
       .pipe(
-        map((res) => res?.categories ?? []),
-        catchError(() => of([] as CategoryInfo[])),
-        tap((categories) => {
+        map((res) => ({ categories: res?.categories ?? [], failed: false })),
+        catchError(() => of({ categories: [] as CategoryInfo[], failed: true })),
+        tap(({ categories, failed }) => {
           this.categories.set(categories);
           this.loaded.set(true);
+          this.failed.set(failed);
           // A category that the new store selection does not offer must not
-          // stay selected, or every page would come back empty.
-          if (this.selected() && !categories.some((c) => c.id === this.selected())) this.selected.set('');
+          // stay selected, or every page would come back empty. After a failed
+          // load nothing is known, so the selection stays.
+          if (!failed && this.selected() && !categories.some((c) => c.id === this.selected())) this.selected.set('');
         }),
+        map(({ categories }) => categories),
       );
   }
 
   select(id: string): void {
     this.selected.set(this.categories().some((c) => c.id === id) ? id : '');
+  }
+
+  /** Select a category the list could not confirm because it failed to load. */
+  selectUnconfirmed(id: string): void {
+    this.selected.set(id);
   }
 
   clear(): void {
