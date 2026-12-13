@@ -695,27 +695,25 @@ function applyTheme(theme) {
   }
 }
 
-function updateChartTheme(chart, theme) {
-  const isDark = (theme === 'dark');
-  const axisColor = isDark ? '#9aa9bf' : '#64748b';
-  const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)';
-  const tooltipBg = isDark ? '#1e293b' : '#1e293b'; // Tooltip usually dark is fine, or adapt
-  const tooltipText = '#f8fafc';
-  
-  // Update scales
-  if (chart.options.scales.x) {
-    chart.options.scales.x.ticks.color = axisColor;
-  }
-  if (chart.options.scales.y) {
-    chart.options.scales.y.ticks.color = axisColor;
-    chart.options.scales.y.grid.color = gridColor;
-  }
+function chartPalette(dark) {
+  return dark
+    ? { lines: ["#99c6ff", "#52d5bf", "#ffca78"], ink: "#d0dfef", grid: "#3a526a", high: "#ff9399", bg: "#18283b" }
+    : { lines: ["#1553ab", "#00776c", "#995308"], ink: "#536372", grid: "#d7dfe7", high: "#b32636", bg: "#ffffff" };
+}
 
-  // Update no-data plugin text (if we could access it easily - simplistic approach for now)
-  // Re-creating gradient might be tricky without full context, 
-  // but we can update point borders etc.
-  
-  chart.update('none'); // Update without animation
+function updateChartTheme(chart, theme) {
+  const colors = chartPalette(theme === "dark");
+  for (const axis of Object.values(chart.options.scales)) {
+    axis.ticks.color = colors.ink;
+    axis.grid.color = colors.grid;
+  }
+  chart.options.plugins.legend.labels.color = colors.ink;
+  chart.data.datasets.forEach((line, i) => {
+    line.borderColor = line.pointBackgroundColor = colors.lines[i];
+    line.pointBorderColor = colors.bg;
+    line.backgroundColor = colors.lines[i] + "19";
+  });
+  chart.update("none");
 }
 
 function createStatCard(label, value, className = "") {
@@ -948,7 +946,7 @@ async function injectPriceTracker() {
     const stats = calculateStats(prices);
     if (pagePrice) stats.current = pagePrice;
 
-    const trendColor = stats.trend <= 0 ? "#16a34a" : "#dc2626";
+    const trendColor = stats.trend <= 0 ? "var(--tpt-low)" : "var(--tpt-high)";
     const trendArrow = stats.trend <= 0 ? "↓" : "↑";
     const trendSign = stats.trend > 0 ? "+" : "";
     const fmtPrice = (val) => (hasHistory && val > 0) ? `${val.toLocaleString(locale)} Ft` : "—";
@@ -1007,13 +1005,9 @@ function renderChart(canvas, labels, prices, discountPrices, clubcardPrices, sta
 
   // Theme colors
   const isDark = (g_currentTheme === 'dark');
-  const axisColor = isDark ? '#9aa9bf' : '#64748b';
-  const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)';
-
-  // Create gradient fill
-  const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  gradient.addColorStop(0, "rgba(0, 83, 159, 0.35)");
-  gradient.addColorStop(1, "rgba(0, 83, 159, 0.02)");
+  const palette = chartPalette(isDark);
+  const axisColor = palette.ink;
+  const gridColor = palette.grid;
 
   const hasData = prices && prices.length > 0 && prices.some(p => p !== null);
 
@@ -1043,11 +1037,11 @@ function renderChart(canvas, labels, prices, discountPrices, clubcardPrices, sta
         {
           label: t.chartLabel,
           data: prices,
-          borderColor: "#00539f",
-          backgroundColor: gradient,
+          borderColor: palette.lines[0],
+          backgroundColor: palette.lines[0] + "19",
           borderWidth: 2.5,
-          pointBackgroundColor: "#00539f",
-          pointBorderColor: "#ffffff",
+          pointBackgroundColor: palette.lines[0],
+          pointBorderColor: palette.bg,
           pointBorderWidth: 2,
           pointRadius: 3,
           pointHoverRadius: 6,
@@ -1058,12 +1052,12 @@ function renderChart(canvas, labels, prices, discountPrices, clubcardPrices, sta
         {
           label: t.discountPrice,
           data: discountPrices,
-          borderColor: "#16a34a",
+          borderColor: palette.lines[1],
           backgroundColor: "rgba(22, 163, 74, 0.0)",
           borderWidth: 2.5,
           borderDash: [8, 4],
-          pointBackgroundColor: "#16a34a",
-          pointBorderColor: "#ffffff",
+          pointBackgroundColor: palette.lines[1],
+          pointBorderColor: palette.bg,
           pointBorderWidth: 2,
           pointRadius: 3,
           pointHoverRadius: 6,
@@ -1074,12 +1068,12 @@ function renderChart(canvas, labels, prices, discountPrices, clubcardPrices, sta
         {
           label: t.clubcardPrice,
           data: clubcardPrices,
-          borderColor: "#eab308", // Yellow/Gold for Clubcard
+          borderColor: palette.lines[2], // Yellow/Gold for Clubcard
           backgroundColor: "rgba(234, 179, 8, 0.0)",
           borderWidth: 2.5,
           borderDash: [5, 5],
-          pointBackgroundColor: "#eab308",
-          pointBorderColor: "#ffffff",
+          pointBackgroundColor: palette.lines[2],
+          pointBorderColor: palette.bg,
           pointBorderWidth: 2,
           pointRadius: 3,
           pointHoverRadius: 6,
@@ -1104,7 +1098,7 @@ function renderChart(canvas, labels, prices, discountPrices, clubcardPrices, sta
           labels: {
             boxWidth: 12,
             usePointStyle: true,
-            font: { size: 10 },
+            font: { size: 12 },
             color: axisColor
           }
         },
@@ -1171,14 +1165,14 @@ function renderChart(canvas, labels, prices, discountPrices, clubcardPrices, sta
           ctx.save();
           ctx.beginPath();
           ctx.setLineDash([6, 4]);
-          ctx.strokeStyle = "#16a34a";
+          ctx.strokeStyle = chartPalette(g_currentTheme === "dark").lines[1];
           ctx.lineWidth = 1.5;
           ctx.moveTo(left, minY);
           ctx.lineTo(right, minY);
           ctx.stroke();
 
           // Min label (below the min line)
-          ctx.fillStyle = "#16a34a";
+          ctx.fillStyle = chartPalette(g_currentTheme === "dark").lines[1];
           ctx.font = "bold 10px sans-serif";
           ctx.textAlign = "right";
           ctx.fillText(
@@ -1190,13 +1184,13 @@ function renderChart(canvas, labels, prices, discountPrices, clubcardPrices, sta
           // Max line
           const maxY = y.getPixelForValue(stats.max);
           ctx.beginPath();
-          ctx.strokeStyle = "#dc2626";
+          ctx.strokeStyle = chartPalette(g_currentTheme === "dark").high;
           ctx.moveTo(left, maxY);
           ctx.lineTo(right, maxY);
           ctx.stroke();
 
           // Max label (above the max line)
-          ctx.fillStyle = "#dc2626";
+          ctx.fillStyle = chartPalette(g_currentTheme === "dark").high;
           ctx.fillText(
             `${t.max}: ${stats.max.toLocaleString(getLocale())} Ft`,
             right - 4,

@@ -45,8 +45,8 @@
   },
 
   "version_notes": {
-    "en": "v1.2.1\n• Added 'Switch Account' — change your logged-in account without a full logout\n• Language toggle (EN/HU) added directly in the popup header\n• Dark/light theme toggle with session persistence\n• Alert badge on toolbar icon shows live active alert count\n• Product names are cached locally for instant popup display\n• Auth state now syncs across all open Tesco tabs after login or logout\n• Fixed 405 errors on alert creation/deletion\n• Improved popup layout: version badge, cleaner header, truncation for long names",
-    "hu": "v1.2.1\n• Hozzáadva: 'Fiókváltás' — bejelentkezett fiók cseréje teljes kijelentkezés nélkül\n• Nyelv-váltó (EN/HU) közvetlenül a felugró fejlécbe kerültt\n• Sötét/világos téma munkamenetenként megjegyezve\n• Az értesítő-számláló jelvény valós időben frissül az eszköztáron\n• Termékneveket a bővítmény helyben gyorsítótárazza\n• Auth állapot szinkronizálódik az összes nyitott Tesco lap között\n• Javítva: 405-ös hibák értesítő létrehozásakor/törlésekor\n• Fejlesztett felugró elrendezés: verziójelvény, tisztább fejléc"
+    "en": "v1.3.0\n• Updated the popup, chart and alerts to match Price Tracker.\n• Improved dark mode contrast and support for both Tesco Hungary product URL formats.",
+    "hu": "v1.3.0\n• A felugró ablak, a grafikon és a riasztások a Price Tracker megjelenését követik.\n• Jobb kontraszt sötét módban, a Tesco mindkét termékoldal-típusának támogatásával."
   },
 
   "promo_tile_summary": {

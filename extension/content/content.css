@@ -3,21 +3,24 @@
    ============================================
    Styles for the injected price-history chart
    and statistics panel on Tesco product pages.
-   Uses Tesco brand colors (#00539f blue, #e63b11 red).
+   Uses the Price Tracker website palette.
    ============================================ */
 
 /* ── Main Container ─────────────────────────── */
 
 #tpt-price-tracker-container {
-  /* Tesco-aligned Theme Variables */
-  --tpt-bg: #ffffff;
-  --tpt-ink: #1a1a1a;
-  --tpt-muted: #6b7280;
-  --tpt-card-bg: #f5f7fa;
-  --tpt-border: #e5e7eb;
-  --tpt-shadow: rgba(0, 0, 0, 0.05);
-  --tpt-accent: #00539f;
-  --tpt-accent-hover: #003d75;
+  /* Price Tracker theme */
+  --tpt-bg: #fff;
+  --tpt-ink: #142638;
+  --tpt-muted: #536372;
+  --tpt-card-bg: #f4f6f9;
+  --tpt-border: #d7dfe7;
+  --tpt-shadow: transparent;
+  --tpt-accent: #1553ab;
+  --tpt-accent-hover: #103f82;
+  --tpt-on-accent: #fff;
+  --tpt-low: #067150;
+  --tpt-high: #b32636;
 
   position: relative;
   width: 100%;
@@ -37,12 +40,16 @@
 
 /* Dark Theme Overrides */
 #tpt-price-tracker-container.tpt-theme-dark {
-  --tpt-bg: #111827;
-  --tpt-ink: #f9fafb;
-  --tpt-muted: #9ca3af;
-  --tpt-card-bg: #1f2937;
-  --tpt-border: #374151;
-  --tpt-shadow: rgba(0, 0, 0, 0.3);
+  --tpt-bg: #18283b;
+  --tpt-ink: #f6f9ff;
+  --tpt-muted: #b3c6da;
+  --tpt-card-bg: #20334a;
+  --tpt-border: #3a526a;
+  --tpt-accent: #99c6ff;
+  --tpt-accent-hover: #bedaff;
+  --tpt-on-accent: #0d1725;
+  --tpt-low: #70e8bb;
+  --tpt-high: #ff9399;
 }
 
 /* ── Title ──────────────────────────────────── */
@@ -210,11 +217,11 @@
 }
 
 .tpt-stat-low {
-  color: #16a34a !important;
+  color: var(--tpt-low) !important;
 }
 
 .tpt-stat-high {
-  color: #dc2626 !important;
+  color: var(--tpt-high) !important;
 }
 
 /* ── Footer ─────────────────────────────────── */
@@ -278,7 +285,7 @@
 }
 
 .tpt-alerts-title svg {
-  color: var(--tpt-accent, #00539f);
+  color: var(--tpt-accent);
   flex-shrink: 0;
 }
 
@@ -301,8 +308,8 @@
   padding: 8px 20px;
   border: none;
   border-radius: 6px;
-  background: var(--tpt-accent, #00539f);
-  color: #fff;
+  background: var(--tpt-accent);
+  color: var(--tpt-on-accent);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -310,7 +317,7 @@
 }
 
 .tpt-alerts-login-btn:hover {
-  background: var(--tpt-accent-hover, #003d75);
+  background: var(--tpt-accent-hover);
 }
 
 .tpt-alerts-login-btn:disabled {
@@ -366,8 +373,8 @@
 }
 
 .tpt-alert-toggle--on {
-  border-color: #16a34a;
-  color: #16a34a;
+  border-color: var(--tpt-low);
+  color: var(--tpt-low);
   background: rgba(22, 163, 74, 0.08);
 }
 
@@ -378,7 +385,7 @@
   background: transparent;
   font-size: 10px;
   font-weight: 700;
-  color: #dc2626;
+  color: var(--tpt-high);
   cursor: pointer;
   transition: background 150ms;
 }
@@ -398,7 +405,7 @@
 }
 
 .tpt-alerts-error {
-  color: #dc2626;
+  color: var(--tpt-high);
 }
 
 /* Create form */
@@ -457,7 +464,7 @@
 
 .tpt-alert-input:focus {
   outline: none;
-  border-color: #00539f;
+  border-color: var(--tpt-accent);
 }
 
 .tpt-alert-input-suffix {
@@ -473,8 +480,8 @@
   margin-top: 4px;
   border: none;
   border-radius: 7px;
-  background: #00539f;
-  color: #fff;
+  background: var(--tpt-accent);
+  color: var(--tpt-on-accent);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -482,7 +489,7 @@
 }
 
 .tpt-alert-create-btn:hover {
-  background: #003d75;
+  background: var(--tpt-accent-hover);
 }
 
 .tpt-alert-create-btn:disabled {
@@ -503,7 +510,7 @@
   gap: 6px;
   background: none;
   border: none;
-  color: #00539f;
+  color: var(--tpt-accent);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -544,7 +551,7 @@
 }
 
 .tpt-dot--on {
-  background: #16a34a;
+  background: var(--tpt-low);
 }
 
 .tpt-dot--off {
@@ -553,7 +560,7 @@
 
 .tpt-all-alert-pid {
   font-weight: 700;
-  color: #00539f;
+  color: var(--tpt-accent);
   white-space: nowrap;
 }
 
@@ -565,3 +572,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+#tpt-price-tracker-container { border-radius:12px; container-type:inline-size; }
+#tpt-price-tracker-container .tpt-title { font-size:18px; letter-spacing:-.02em; border-bottom:1px solid var(--tpt-border); }
+#tpt-price-tracker-container .tpt-stat-value { font-size:18px; font-variant-numeric:tabular-nums; }
+#tpt-price-tracker-container .tpt-stat-label { font-size:12px; }
+#tpt-price-tracker-container .tpt-footer { font-size:12px; }
+@container (max-width:510px) {
+  .tpt-stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .tpt-stat-card { padding:8px; }
+  .tpt-title { flex-wrap:wrap; }
+}
+#tpt-price-tracker-container input::placeholder {color:var(--tpt-muted);opacity:1;}
+#tpt-price-tracker-container .tpt-chart-wrapper {box-sizing:border-box;}
