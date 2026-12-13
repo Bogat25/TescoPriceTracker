@@ -1,10 +1,3 @@
-.pd-page {
-  padding: clamp(16px, 3vw, 36px) clamp(16px, 3vw, 36px);
-  max-width: clamp(900px, 88vw, 1300px);
-  position: relative;
-  z-index: 1;
-}
-
 /* ── Loading / error states ─────────────────── */
 .pd-loading, .pd-error {
   display: flex;
@@ -15,10 +8,11 @@
   gap: 12px;
   color: var(--text-secondary);
 }
-.pd-back-link { color: #00539F; font-size: 13px; text-decoration: underline; }
+.pd-back-link { color: var(--brand); font-size: 13px; text-decoration: underline; }
 
 /* ── Header ─────────────────────────────────── */
 .pd-header {
+  padding:20px; background:var(--surface-card); border:1px solid var(--border-color); border-radius:10px; flex-wrap:wrap; overflow-wrap:anywhere;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -40,11 +34,11 @@
   transition: border-color 150ms, color 150ms;
   flex-shrink: 0;
   margin-left: auto;
-  &:hover { border-color: #00539F; color: #00539F; }
+  &:hover { border-color: var(--brand); color: var(--brand); }
 }
 .pd-title {
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 670;
   color: var(--text-primary);
   letter-spacing: -0.01em;
   line-height: 1.2;
@@ -64,8 +58,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #00539F;
-  color: #fff;
+  background: var(--brand);
+  color: var(--on-brand);
   border: none;
   border-radius: 10px;
   padding: 10px 20px;
@@ -75,46 +69,26 @@
   cursor: pointer;
   margin-bottom: 20px;
   transition: background 150ms, transform 100ms;
-  &:hover { background: #003f78; transform: translateY(-1px); }
+  &:hover { background: var(--brand-hover); transform: translateY(-1px); }
   &:active { transform: translateY(0); }
 }
 
 /* ── KPI row ─────────────────────────────────── */
 .pd-kpi-row {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
   gap: 10px;
   margin-bottom: 20px;
 }
 .pd-kpi-tile {
-  background: rgba(0,0,0,0.03);
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-  padding: 12px 14px;
-  position: relative;
-  overflow: hidden;
-  border-color: color-mix(in srgb, var(--kpi-accent, var(--border-color)) 25%, transparent);
-  background: color-mix(in srgb, var(--kpi-accent, transparent) 6%, transparent);
+  background:var(--surface-card);
+  border:1px solid var(--border-color);
+  border-radius:10px;
+  padding:14px;
+  overflow-wrap:anywhere;
 }
-.pd-kpi-watermark {
-  position: absolute;
-  top: -10px;
-  right: -10px;
-  pointer-events: none;
-}
-.pd-kpi-label {
-  font-size: 11px;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: 4px;
-}
-.pd-kpi-value {
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--text-primary);
-  line-height: 1.1;
-}
+.pd-kpi-label { font-size:13px; color:var(--text-secondary); margin-bottom:6px; }
+.pd-kpi-value { font-size:clamp(17px,1.6cqw,24px); font-weight:650; }
 
 /* ── Main grid ───────────────────────────────── */
 .pd-main-grid {
@@ -124,6 +98,7 @@
   margin-bottom: 14px;
 }
 .pd-side-col {
+  min-width:0;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -131,6 +106,7 @@
 
 /* ── Cards ───────────────────────────────────── */
 .pd-card {
+  min-width:0; overflow-wrap:anywhere;
   background: var(--surface-card);
   border: 1px solid var(--border-color);
   border-radius: 12px;
@@ -138,9 +114,10 @@
   box-shadow: var(--shadow-sm);
 }
 .pd-card-amber { border-color: rgba(245, 166, 35, 0.3); }
-.pd-card-blue  { border-color: rgba(0, 83, 159, 0.3); }
+.pd-card-blue  { border-color: color-mix(in srgb, var(--brand) 30%, transparent); }
 
 .pd-card-header {
+  flex-wrap:wrap; gap:8px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -149,9 +126,10 @@
 
 /* ── Chart ───────────────────────────────────── */
 .pd-chart-wrap {
+  width:100%; min-width:0;
   position: relative;
   height: 220px;
-  canvas { height: 100% !important; }
+  canvas { max-width:100%; height:100% !important; }
 }
 .pd-no-data {
   position: absolute;
@@ -176,11 +154,11 @@
   color: var(--text-secondary);
   transition: all 120ms;
   &.active {
-    border-color: #00539F;
-    background: rgba(0,83,159,.1);
-    color: #00539F;
+    border-color: var(--brand);
+    background: color-mix(in srgb, var(--brand) 10%, transparent);
+    color: var(--brand);
   }
-  &:hover:not(.active) { border-color: #00539F66; color: #00539F; }
+  &:hover:not(.active) { border-color: var(--brand); color: var(--brand); }
 }
 
 /* ── Smart insights ──────────────────────────── */
@@ -215,9 +193,9 @@
   color: var(--text-secondary);
   transition: all 120ms;
   &.active {
-    border-color: #00539F;
-    background: rgba(0,83,159,.1);
-    color: #00539F;
+    border-color: var(--brand);
+    background: color-mix(in srgb, var(--brand) 10%, transparent);
+    color: var(--brand);
   }
 }
 .pd-alert-input-row {
@@ -236,13 +214,13 @@
   outline: none;
   transition: border-color 200ms;
   font-family: var(--font-mono);
-  &:focus { border-color: #00539F; }
+  &:focus { border-color: var(--brand); }
 }
 .pd-save-btn {
   padding: 8px 16px;
-  background: #00539F;
-  color: #fff;
-  border: 1px solid #00539F;
+  background: var(--brand);
+  color: var(--on-brand);
+  border: 1px solid var(--brand);
   border-radius: 8px;
   font-size: 12px;
   font-weight: 700;
@@ -266,7 +244,7 @@
   margin-top: 8px;
 }
 .pd-login-link {
-  color: #00539F;
+  color: var(--brand);
   background: none;
   border: none;
   cursor: pointer;
@@ -286,7 +264,7 @@
 /* ── Analytics grid ──────────────────────────── */
 .pd-analytics-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
   gap: 14px;
   margin-bottom: 24px;
 }
@@ -314,7 +292,7 @@
 .pd-info-section { margin-top: 12px; }
 .pd-info-label {
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 670;
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: var(--text-muted);
@@ -351,15 +329,16 @@
   padding: 12px 16px;
   margin-bottom: 16px;
 }
-.pd-stores-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.pd-stores-head { display: flex; flex-wrap:wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
 .pd-stores-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
-.pd-stores-link { font-size: 13px; font-weight: 600; text-decoration: none; color: #2563eb; }
+.pd-stores-link { font-size: 13px; font-weight: 600; text-decoration: none; color: var(--brand); }
 .pd-stores-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .pd-stores-item {
   display: flex; gap: 10px; align-items: baseline; padding: 6px 12px; border-radius: 10px;
   border: 1px solid var(--border-color); font-size: 15px; font-weight: 700; color: var(--text-primary);
   &.cheapest { background: var(--hover-bg); }
 }
+.pd-stores-name::before { content:""; display:inline-block; width:7px; height:7px; background:var(--store); border-radius:50%; margin-right:6px; }
 .pd-stores-name { font-size: 12px; font-weight: 700; }
 
 .pd-category-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

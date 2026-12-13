@@ -36,9 +36,9 @@ import { TranslatePipe } from '../translate.pipe';
     .cf-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
     .cf-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
     .cf-select {
-      padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border-color);
+      padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-color);
       background: var(--surface-card); color: var(--text-secondary);
-      font-size: 13px; font-weight: 600; cursor: pointer; max-width: 320px;
+      font-size: 13px; font-weight: 600; cursor: pointer; max-width: min(320px,100%);
     }
     .cf-select:hover { background: var(--hover-bg); }
     .cf-clear { background: none; border: 0; padding: 4px 6px; cursor: pointer; font-size: 12px; color: var(--text-muted); text-decoration: underline; }

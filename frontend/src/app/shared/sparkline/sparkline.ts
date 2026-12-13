@@ -2,6 +2,7 @@ import { Component, input, computed } from '@angular/core';
 
 @Component({
   selector: 'app-sparkline',
+  styles: [':host(.history) svg { width:100%; height:auto; }'],
   template: `
     @if (data().length >= 2) {
       <svg

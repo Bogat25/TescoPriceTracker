@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 252" preserveAspectRatio="xMaxYMid slice" fill="none">
+  <defs>
+    <pattern id="cells" width="48" height="84" patternUnits="userSpaceOnUse">
+      <path d="M0 14 24 0 48 14V42L24 56 0 42V14M24 56V84" stroke="#90d5ff" stroke-opacity=".16"/>
+    </pattern>
+    <linearGradient id="wash" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#20c8b7" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#20c8b7" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="540" height="252" fill="url(#cells)"/>
+  <path d="M0 210 96 154 168 196 264 140 360 196 552 84" stroke="#408ce5" stroke-width="2.5"/>
+  <path d="M0 154 96 98 192 154 312 84 384 126 480 70 552 112V252H0Z" fill="url(#wash)"/>
+  <path d="M0 154 96 98 192 154 312 84 384 126 480 70 552 112" stroke="#4dd8c2" stroke-width="3"/>
+  <circle cx="480" cy="70" r="13" fill="#4dd8c2" opacity=".2"/>
+  <circle cx="480" cy="70" r="5" fill="#102942" stroke="#4dd8c2" stroke-width="3"/>
+</svg>

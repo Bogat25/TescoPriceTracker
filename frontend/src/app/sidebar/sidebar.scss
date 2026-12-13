@@ -2,403 +2,105 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  width: 100%;
+  gap: 20px;
+  padding: 24px 14px 14px;
+  overflow: auto;
+  scrollbar-width: thin;
 }
-
-/* ── Logo ──────────────────────────────────── */
-.sidebar-logo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 18px 16px 14px;
-  border-bottom: 1px solid var(--sidebar-border);
-  flex-shrink: 0;
+.brand {
+  align-self: center;
+  padding: 0 6px;
 }
-.sidebar-logo-name {
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--text-primary);
-  letter-spacing: -0.01em;
-}
-.sidebar-logo-sub {
-  font-size: 11px;
+.nav-heading {
   color: var(--text-muted);
-  letter-spacing: 0.04em;
+  font-weight: 650;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  margin: 24px 13px 10px;
 }
-
-/* ── Navigation ────────────────────────────── */
-.sidebar-nav {
-  display: flex;
-  flex-direction: column;
-  padding: 14px 10px;
-  flex: 1;
-  overflow-y: auto;
+.nav-heading:first-child {
+  margin-top: 10px;
 }
-.sidebar-nav-item {
+nav a,
+.bottom :is(button, a) {
   display: flex;
+  gap: 12px;
   align-items: center;
-  gap: 10px;
   width: 100%;
-  padding: 10px 12px;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 500;
+  padding: 11px 13px;
+  margin: 3px 0;
   color: var(--text-secondary);
-  text-decoration: none;
-  margin-bottom: 2px;
-  transition: background 150ms, color 150ms;
-  position: relative;
-
-  svg { color: var(--text-secondary); flex-shrink: 0; }
-
-  &:hover {
-    background: var(--hover-bg);
-    color: #00539F;
-    svg { color: #00539F; }
-  }
-
-  &.active {
-    background: rgba(0, 83, 159, 0.1);
-    color: #00539F;
-    font-weight: 700;
-    svg { color: #00539F; }
-  }
-}
-
-/* ── Alert badge ───────────────────────────── */
-.sidebar-alert-badge {
-  margin-left: auto;
-  background: var(--hex3);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 800;
-  padding: 1px 6px;
-  border-radius: 100px;
-}
-
-/* ── Hex decoration cluster ─────────────────── */
-.sidebar-hex-cluster {
-  display: flex;
-  gap: 3px;
-  justify-content: center;
-  padding: 8px 12px;
-  flex-shrink: 0;
-}
-.sidebar-hex-col {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  &.shifted { margin-top: 10px; }
-}
-
-/* ── Footer ────────────────────────────────── */
-.sidebar-footer {
-  padding: 10px 14px 14px;
-  border-top: 1px solid var(--sidebar-border);
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* ── Language toggle ────────────────────────── */
-.sidebar-lang-toggle {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 6px;
-  background: var(--border-color);
-  border-radius: 8px;
-  width: fit-content;
-  align-self: center; /* center horizontally in the footer column */
-}
-.sidebar-lang-btn {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all 120ms;
-  &.active {
-    background: var(--surface-card);
-    color: var(--text-primary);
-    box-shadow: 0 1px 3px rgba(0,0,0,.12);
-  }
-  &:hover:not(.active) { color: var(--text-primary); }
-}
-.sidebar-lang-sep {
-  width: 1px;
-  height: 16px;
-  background: var(--sidebar-border);
-}
-
-/* ── Theme toggle ───────────────────────────── */
-.sidebar-theme-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 6px 8px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  cursor: pointer;
-  transition: background 150ms;
-
-  &:hover { background: var(--hover-bg); }
-}
-.sidebar-theme-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--border-color);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   font-size: 14px;
-  flex-shrink: 0;
-}
-.sidebar-theme-label {
-  font-size: 11px;
-  color: var(--text-secondary);
-  font-weight: 600;
-  flex: 1;
-  text-align: left;
-  margin-left: 8px;
-}
-.sidebar-toggle-pill {
-  width: 32px;
-  height: 18px;
-  border-radius: 100px;
-  background: #d1d9e6;
-  position: relative;
-  transition: background 250ms;
-  flex-shrink: 0;
-
-  &.on { background: #00539F; }
-}
-.sidebar-toggle-knob {
-  position: absolute;
-  top: 1px;
-  left: 1px;
-  width: 16px;
-  height: 16px;
-  border-radius: 100px;
-  background: #fff;
-  transition: left 250ms;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
-
-  .on & { left: 15px; }
-}
-
-/* ── User chip ──────────────────────────────── */
-.sidebar-user {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.sidebar-user-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 100px;
-  background: #00539F;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 700;
-  flex-shrink: 0;
-  border: none;
+  font-weight: 520;
+  border-radius: 6px;
   cursor: pointer;
-  transition: opacity 120ms;
-  &:hover { opacity: 0.85; }
-}
-.sidebar-user-name {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-.sidebar-user-info { flex: 1; min-width: 0; }
-.sidebar-user-sub  {
-  font-size: 11px;
-  color: var(--text-muted);
-}
-.sidebar-user-menu-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 4px;
-  display: flex;
-  svg { color: var(--text-muted); }
-  &:hover { background: var(--hover-bg); svg { color: #00539F; } }
-}
-
-/* ── Login button ───────────────────────────── */
-.sidebar-login-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  padding: 8px;
-  border-radius: 8px;
-  background: #00539F;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  border: none;
-  cursor: pointer;
-  transition: opacity 150ms;
-  &:hover { opacity: 0.88; }
-  /* Expanded: text only — hide the icon */
-  .sidebar-login-icon { display: none; }
-}
-
-/* ── User popup menu ────────────────────────── */
-.sidebar-user {
-  position: relative; /* popup positions relative to this */
-}
-.sidebar-user-menu-btn.active {
-  background: var(--hover-bg);
-  svg { color: #00539F; }
-}
-.sidebar-user-popup {
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  background: var(--surface-card);
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-  box-shadow: 0 4px 16px rgba(0,0,0,.12);
-  overflow: hidden;
-  z-index: 200;
-  animation: popupIn 120ms ease;
-}
-@keyframes popupIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: translateY(0);   }
-}
-.sidebar-popup-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 9px 12px;
-  border: none;
-  background: transparent;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-primary);
-  cursor: pointer;
-  transition: background 120ms;
-  svg { color: var(--text-secondary); flex-shrink: 0; }
-  &:hover { background: var(--hover-bg); }
-  &--danger {
-    color: #dc2626;
-    svg { color: #dc2626; }
-    &:hover { background: rgba(220,38,38,.08); }
+  &:hover,
+  &.current {
+    background: var(--hover-bg);
+    color: var(--brand);
+  }
+  &.current {
+    font-weight: 650;
+  }
+  span {
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
   }
 }
-.sidebar-popup-sep {
-  height: 1px;
-  background: var(--border-color);
-  margin: 0 8px;
+.count {
+  margin-left: auto;
+  color: var(--brand);
 }
-
-/* ══════════════════════════════════════════
-   TABLET ICON-ONLY MODE (640px – 1023px)
-══════════════════════════════════════════ */
-@media (max-width: 1023px) and (min-width: 640px) {
-  .sidebar-logo-name,
-  .sidebar-logo-sub,
-  .sidebar-label,
-  .sidebar-alert-badge,
-  .sidebar-theme-label,
-  .sidebar-toggle-pill,
-  .sidebar-user-info,
-  .sidebar-hex-cluster { display: none; }
-
-  .sidebar-logo {
-    padding: 14px 0;
+.bottom {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+  :is(button, a) {
+    font-size: 13px;
+  }
+  .account {
+    margin-top: 8px;
+    background: var(--brand);
+    color: var(--on-brand);
     justify-content: center;
-    gap: 0; /* prevent gap from offsetting the SVG when text div is hidden */
-    border-bottom: 1px solid var(--sidebar-border);
+    &:hover {
+      background: var(--brand-hover);
+      color: var(--on-brand);
+    }
   }
-
-  .sidebar-nav { padding: 10px 4px; }
-
-  .sidebar-nav-item {
+}
+:host-context(.is-compact) .collapse-menu pt-icon {
+  transform: rotate(180deg);
+}
+@media (max-height: 760px) {
+  :host {
+    padding-block: 12px;
+    gap: 8px;
+  }
+  nav a,
+  .bottom :is(button, a) {
+    padding-block: 7px;
+  }
+}
+@container rail (max-width:100px) {
+  :host {
+    padding-inline: 9px;
+    --brand-label: none;
+  }
+  .nav-heading,
+  span {
+    display: none;
+  }
+  nav a,
+  .bottom :is(button, a) {
     justify-content: center;
-    padding: 10px 0;
-    border-radius: 8px;
-    gap: 0;
-
-    svg { width: 20px; height: 20px; }
+    padding-inline: 0;
   }
-
-  .sidebar-theme-toggle {
-    justify-content: center;
-    padding: 8px 0;
-  }
-
-  .sidebar-theme-icon { margin: 0 auto; }
-
-  .sidebar-footer { align-items: center; padding: 10px 4px 14px; }
-
-  .sidebar-lang-toggle { padding: 3px; gap: 2px; }
-  .sidebar-lang-btn { padding: 4px 6px; gap: 0; }
-
-  .sidebar-user {
-    width: 100%;
-    justify-content: center;
-    /* In collapsed mode: only the avatar button is visible — it triggers toggleUserMenu */
-    .sidebar-user-menu-btn { display: none; }
-  }
-
-  /* In icon-only mode the popup flies out to the right of the sidebar */
-  .sidebar-user-popup {
-    position: fixed;
-    bottom: 14px;
-    left: 56px; /* == var(--sidebar-width) at this breakpoint */
-    right: auto;
-    width: 180px;
-    margin-left: 8px;
-    border-radius: 10px;
-  }
-
-  /* Login button: collapsed = icon-only */
-  .sidebar-login-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    font-size: 0; /* hide text label */
-    border-radius: 50%;
-    .sidebar-login-icon { display: flex; } /* show icon */
-    .sidebar-label { display: none; }      /* explicit belt-and-braces */
-  }
-
-  /* EN/HU toggle: vertical stack when collapsed */
-  .sidebar-lang-toggle {
-    flex-direction: column;
-    align-items: center;
-    width: auto;
-  }
-  .sidebar-lang-sep {
-    width: 100%;
-    height: 1px;
-    flex-shrink: 0;
+}
+@media (max-width: 1050px) {
+  .bottom button.collapse-menu {
+    display: none;
   }
 }

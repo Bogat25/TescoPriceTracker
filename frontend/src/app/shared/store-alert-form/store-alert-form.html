@@ -22,9 +22,11 @@
     <div class="af-row">
       @if (type === 'TARGET_PRICE') {
         <input type="number" step="1" min="1" class="af-input" name="targetPrice"
+               [attr.aria-label]="'alertform.type.target' | translate"
                [placeholder]="'alertform.placeholder.target' | translate" [(ngModel)]="value"/>
       } @else {
         <input type="number" step="1" min="1" max="100" class="af-input" name="dropPercentage"
+               [attr.aria-label]="'alertform.type.pct' | translate"
                [placeholder]="'alertform.placeholder.pct' | translate" [(ngModel)]="value"/>
       }
       <button type="button" class="af-save" (click)="save()" [disabled]="saving()">
@@ -36,7 +38,7 @@
       <p class="af-hint">{{ 'alertform.current' | translate }}: <span class="font-mono-prices">{{ current() }} Ft</span></p>
     }
     @if (message()) {
-      <p class="af-msg" [class.ok]="saved()">{{ message() }}</p>
+      <p class="af-msg" role="status" [class.ok]="saved()">{{ message() }}</p>
     }
   } @else {
     <p class="af-hint">

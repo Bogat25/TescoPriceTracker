@@ -1,195 +1,195 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
-import { catchError, of } from 'rxjs';
-import { AppConfigService } from '../services/app-config.service';
-import { PlatformStatsService, DiscountByWeekday } from '../services/platform-stats.service';
-import { AlertsService, PriceAlert } from '../services/alerts.service';
-import { ProductsService } from '../services/products.service';
+import { Component, computed, inject, signal } from '@angular/core';
+import { AsyncPipe, DecimalPipe } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, forkJoin, map, Observable, of, shareReplay, switchMap } from 'rxjs';
+import { AlertsService } from '../services/alerts.service';
 import { AlertProductsService, alertLink, alertTarget } from '../services/alert-products.service';
 import { AuthService } from '../services/auth.service';
-import { TranslationService } from '../services/translation.service';
+import { CatalogService, HistoryRow } from '../services/catalog.service';
+import { CategoriesService, categoryLink } from '../services/categories.service';
+import { PlatformStatsService, offerLink } from '../services/platform-stats.service';
+import { StoresService } from '../services/stores.service';
 import { TranslatePipe } from '../shared/translate.pipe';
-import { HexKpi }   from '../shared/hex-kpi/hex-kpi';
-import { HexIcon }  from '../shared/hex-icon/hex-icon';
-import { SecLabel } from '../shared/sec-label/sec-label';
+import { StoreAlertForm } from '../shared/store-alert-form/store-alert-form';
+import { Sparkline } from '../shared/sparkline/sparkline';
+import { Icon } from '../shared/icon';
+import { storeAccent } from '../shared/store-accent';
+
+/** Regular prices only, matching the daily drops feed. Anchor on the last report. */
+export function priceWindow(rows: HistoryRow[], days: number) {
+  const valid = rows
+    .filter((r) => r.regular != null && Number.isFinite(Date.parse(r.date)))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const end = valid.at(-1)?.date;
+  if (!end) return null;
+  const cutoff = Date.parse(end) - (days - 1) * 86400000;
+  const sample = valid.filter((r) => Date.parse(r.date) >= cutoff);
+  const prices = sample.map((r) => r.regular!);
+  return {
+    prices,
+    first: sample[0].date,
+    last: end,
+    low: Math.min(...prices),
+    high: Math.max(...prices),
+  };
+}
 
 @Component({
   selector: 'app-home',
-  imports: [CommonModule, RouterLink, HexKpi, SecLabel, TranslatePipe],
+  imports: [AsyncPipe, DecimalPipe, RouterLink, TranslatePipe, Icon, Sparkline, StoreAlertForm],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
-export class Home implements OnInit {
-  private http = inject(HttpClient);
-  private config = inject(AppConfigService);
-  private statsService = inject(PlatformStatsService);
-  private alertsService = inject(AlertsService);
-  private productsService = inject(ProductsService);
-  private alertProducts = inject(AlertProductsService);
+export class Home {
   readonly auth = inject(AuthService);
-  readonly tl   = inject(TranslationService);
+  readonly stores = inject(StoresService);
+  private readonly categories = inject(CategoriesService);
+  private readonly catalog = inject(CatalogService);
+  private readonly stats = inject(PlatformStatsService);
+  private readonly router = inject(Router);
+  private readonly alerts = inject(AlertsService);
+  private readonly products = inject(AlertProductsService);
+  readonly offerLink = offerLink;
+  readonly categoryLink = categoryLink;
+  readonly accent = storeAccent;
+  readonly suggestions = ['tej', 'alma', 'kenyér', 'kávé'];
+  readonly periods = [7, 30, 90] as const;
+  readonly period = signal<(typeof this.periods)[number]>(30);
+  readonly store = signal('');
+  readonly expanded = signal(false);
+  readonly selectedRef = signal('');
+  readonly alertRef = signal('');
+  readonly alertOffer = computed(() =>
+    this.catalog.offer(this.alertRef()).pipe(
+      map((offer) => ({ offer })),
+      catchError(() => of({ offer: null })),
+    ),
+  );
 
-  readonly healthOk = signal<boolean | null>(null);
-  readonly productCount = signal<number | null>(null);
-  readonly statsLoading = signal(true);
+  readonly productCount = toSignal(
+    this.catalog.browse('', 0, 1).pipe(
+      map((page) => page.total),
+      catchError(() => of(null)),
+    ),
+  );
+  readonly popular = toSignal(
+    this.stores.load().pipe(
+      switchMap(() => this.categories.load(this.stores.storesParam())),
+      map((categories) => [...categories].sort((a, b) => b.products - a.products).slice(0, 4)),
+    ),
+  );
 
-  readonly volatility  = signal<string>('');
-  readonly trend30d    = signal<string>('');
-  readonly bestWeekday = signal<string>('');
-  readonly maxDiscount = signal<string>('');
-  readonly buySignal   = signal<string>('');
+  readonly recentAlerts = toSignal(
+    this.auth.checkSession().pipe(
+      switchMap((user) => (user ? this.alerts.overview : of({ alerts: [] }))),
+      switchMap((result) => {
+        if (!result) return of(null);
+        const recent = result.alerts
+          .filter((a) => a.enabled)
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .slice(0, 4);
+        if (!recent.length) return of([]);
+        return this.products.resolve(recent).pipe(
+          map((products) =>
+            recent.map((alert) => ({
+              name: products.get(alertTarget(alert))?.name ?? alert.productId,
+              link: alertLink(alert),
+              price: alert.targetPrice,
+              pct: alert.dropPercentage,
+            })),
+          ),
+        );
+      }),
+      catchError(() => of(null)),
+    ),
+  );
 
-  readonly recentAlerts   = signal<PriceAlert[]>([]);
-  readonly alertsLoaded   = signal(false);
-  readonly alertProductNames = signal<Map<string, string>>(new Map());
-  readonly enabledAlertCount = computed(() => this.recentAlerts().filter(a => a.enabled).length);
-
-  alertProductName(alert: PriceAlert): string {
-    return this.alertProductNames().get(alertTarget(alert)) ?? alert.productId;
+  private perStore<T>(request: (id: string) => Observable<T>) {
+    return toSignal(
+      this.stores
+        .load()
+        .pipe(
+          switchMap((stores) =>
+            stores.length ? forkJoin(stores.map(({ id }) => request(id))) : of([]),
+          ),
+        ),
+    );
   }
 
-  alertLink(alert: PriceAlert): string[] {
-    return alertLink(alert);
+  // Both measurements use the same cached insights response for this store.
+  readonly summaries = this.perStore((id) =>
+    forkJoin({
+      id: of(id),
+      trend: this.stats.inflation30d(id).pipe(
+        map((d) => d.pct_change),
+        catchError(() => of(null)),
+      ),
+      weekday: this.stats.discountByWeekday(id).pipe(
+        map(
+          (days) =>
+            days.filter((d) => d.total_events > 0).sort((a, b) => b.avg_pct_off - a.avg_pct_off)[0]
+              ?.weekday,
+        ),
+        catchError(() => of(undefined)),
+      ),
+    }),
+  );
+
+  readonly summary = computed(() => {
+    const summaries = this.summaries() ?? [];
+    const selected = summaries.find(
+      (item) => item.id === (this.store() || this.stores.selected()[0]),
+    );
+    if (this.store() || selected?.trend != null || selected?.weekday) return selected;
+    return summaries.find((item) => item.trend != null || item.weekday) ?? selected;
+  });
+
+  readonly reports = this.perStore((id) =>
+    this.stats.priceDropsToday(id, 8).pipe(
+      map((rows) => ({ id, rows, failed: false })),
+      catchError(() => of({ id, rows: [], failed: true })),
+    ),
+  );
+  readonly selectedReports = computed(() =>
+    this.reports()?.filter((r) => !this.store() || r.id === this.store()),
+  );
+  readonly incomplete = computed(() => this.selectedReports()?.some((r) => r.failed));
+  readonly drops = computed(() =>
+    (this.selectedReports() ?? [])
+      .flatMap((report) => report.rows)
+      .sort((a, b) => b.drop_pct - a.drop_pct)
+      .slice(0, 8),
+  );
+  readonly visible = computed(() => this.drops().slice(0, this.expanded() ? 8 : 4));
+  readonly featured = computed(
+    () => this.visible().find((d) => d.tpnc === this.selectedRef()) ?? this.visible()[0],
+  );
+
+  // Only visible offers request history. The chart and the row share one response.
+  private history(ref: string) {
+    return this.catalog.offerHistory(ref).pipe(
+      map((res) => ({
+        7: priceWindow(res.history, 7),
+        30: priceWindow(res.history, 30),
+        90: priceWindow(res.history, 90),
+      })),
+      catchError(() => of({ 7: null, 30: null, 90: null })),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    );
   }
+  readonly histories = computed(
+    () =>
+      new Map(
+        this.reports()?.flatMap((report) =>
+          report.rows.map((d) => [d.tpnc, this.history(d.tpnc)] as const),
+        ),
+      ),
+  );
 
-  ngOnInit(): void {
-    this.http
-      .get<{ status: string }>(this.config.apiBaseUrl + '/health')
-      .pipe(catchError(() => of(null)))
-      .subscribe((h) => {
-        this.healthOk.set(h?.status === 'ok');
-      });
-
-    // Use browse with limit=1 — just need the `total` count
-    this.productsService.browse(0, 1).pipe(catchError(() => of(null))).subscribe((res) => {
-      if (res?.total !== undefined) this.productCount.set(res.total);
-    });
-
-    // Load real statistics
-    this.loadStatistics();
-
-    // Wait for the shared session lookup instead of racing its initial signal.
-    this.auth.checkSession().subscribe((user) => {
-      if (user) {
-        this.alertsService.list()
-        .pipe(catchError(() => of({ alerts: [] })))
-        .subscribe(res => {
-          const sorted = (res.alerts ?? []).sort(
-            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-          );
-          const recent = sorted.slice(0, 4);
-          this.recentAlerts.set(recent);
-          this.alertsLoaded.set(true);
-
-          // Resolve product names
-          this.alertProducts.resolve(recent).subscribe((products) => {
-            const names = new Map<string, string>();
-            products.forEach((p, target) => { if (p.name) names.set(target, p.name); });
-            this.alertProductNames.set(names);
-          });
-        });
-      } else {
-        this.alertsLoaded.set(true);
-      }
-    });
-  }
-
-  private loadStatistics(): void {
-    // Volatility - average of all tiers
-    this.statsService
-      .volatility()
-      .pipe(catchError(() => of([])))
-      .subscribe((tiers) => {
-        if (tiers && tiers.length > 0) {
-          const avgVol = tiers.reduce((sum, t) => sum + t.avg_volatility, 0) / tiers.length;
-          if (avgVol < 0.005) {
-            this.volatility.set('Very stable');
-          } else if (avgVol < 0.01) {
-            this.volatility.set('Stable');
-          } else if (avgVol < 0.02) {
-            this.volatility.set('Moderate');
-          } else {
-            this.volatility.set('Volatile');
-          }
-        }
-      });
-
-    // 30-day trend
-    this.statsService
-      .inflation30d()
-      .pipe(catchError(() => of(null)))
-      .subscribe((data) => {
-        if (data && data.pct_change !== null) {
-          const pct = data.pct_change;
-          const icon = pct >= 0 ? '↑' : '↓';
-          const sign = pct >= 0 ? '+' : '';
-          this.trend30d.set(`${icon} ${sign}${pct.toFixed(1)}%`);
-          // Buy signal based on trend
-          if (pct < -2) {
-            this.buySignal.set('✅ Below average');
-          } else if (pct > 2) {
-            this.buySignal.set('⚠️ Above average');
-          } else {
-            this.buySignal.set('➖ On average');
-          }
-        }
-        this.statsLoading.set(false);
-      });
-
-    // Best weekday for shopping (highest discount %)
-    this.statsService
-      .discountByWeekday()
-      .pipe(catchError(() => of([])))
-      .subscribe((weekdays: DiscountByWeekday[]) => {
-        if (weekdays && weekdays.length > 0) {
-          const best = weekdays.reduce((prev, curr) =>
-            (curr.avg_pct_off ?? 0) > (prev.avg_pct_off ?? 0) ? curr : prev
-          );
-          this.bestWeekday.set(best.weekday);
-        }
-      });
-
-    // Max discount
-    this.statsService
-      .topDiscounts()
-      .pipe(catchError(() => of([])))
-      .subscribe((groups) => {
-        if (groups && groups.length > 0) {
-          const maxPct = groups[0].pct_off;
-          this.maxDiscount.set(`${maxPct}%`);
-        }
-      });
-  }
-
-  timeOfDay(): string {
-    const h = new Date().getHours();
-    const key = h < 12 ? 'home.greeting.morning' : h < 18 ? 'home.greeting.afternoon' : 'home.greeting.evening';
-    return this.tl.t(key);
-  }
-
-  readonly hexGrid = (() => {
-    const colors = ['#00539F', '#3b9eff', '#F5A623', '#a855f7', '#008A00'];
-    const rows: { s: number; op: number; color: string }[][] = [];
-    for (let r = 0; r < 5; r++) {
-      const row: { s: number; op: number; color: string }[] = [];
-      for (let c = 0; c < 6; c++) {
-        row.push({ s: 36, op: 0.08 + (r + c) * 0.025, color: colors[(r + c) % colors.length] });
-      }
-      rows.push(row);
-    }
-    return rows;
-  })();
-
-  readonly steps = [
-    { n: 1, titleKey: 'home.step1.title', descKey: 'home.step1.desc' },
-    { n: 2, titleKey: 'home.step2.title', descKey: 'home.step2.desc' },
-    { n: 3, titleKey: 'home.step3.title', descKey: 'home.step3.desc' },
-    { n: 4, titleKey: 'home.step4.title', descKey: 'home.step4.desc' },
-  ];
-
-  currentYear(): number {
-    return new Date().getFullYear();
+  search(q: string) {
+    if (!q.trim()) return;
+    this.categories.clear();
+    this.router.navigate(['/search'], { queryParams: { q: q.trim() } });
   }
 }

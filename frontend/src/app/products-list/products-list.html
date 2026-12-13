@@ -1,17 +1,17 @@
 <div class="pl-page hex-slide-in">
 
-  <div class="pl-header">
+  <div class="page-head">
     <div>
       @if (pageCategory()) {
         <nav class="pl-crumbs" [attr.aria-label]="'categories.crumbs' | translate">
           <a routerLink="/categories">{{ 'categories.title' | translate }}</a>
           @if (category(); as c) { <span aria-hidden="true">›</span> <span>{{ c.names[0] }}</span> }
         </nav>
-        <h1 class="pl-title">{{ category()?.name ?? ('catalogue.title' | translate) }}</h1>
+        <h1>{{ category()?.name ?? ('catalogue.title' | translate) }}</h1>
       } @else {
-        <h1 class="pl-title">{{ 'catalogue.title' | translate }}</h1>
+        <h1>{{ 'catalogue.title' | translate }}</h1>
       }
-      <p class="pl-subtitle">
+      <p>
         @if (loading()) {
           {{ 'catalogue.loading' | translate }}
         } @else {
@@ -27,7 +27,7 @@
            stroke="currentColor" stroke-width="2" stroke-linecap="round">
         <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
       </svg>
-      <input type="search" class="pl-search-input"
+      <input type="search" class="pl-search-input" [attr.aria-label]="'catalogue.search.placeholder' | translate"
              [placeholder]="'catalogue.search.placeholder' | translate"
              [ngModel]="query()"
              (ngModelChange)="onQueryChange($event)"
@@ -35,8 +35,10 @@
     </div>
   </div>
 
-  <app-store-selector (changed)="storesChanged()"/>
-  <app-category-filter selectId="catalogue-category" (changed)="categoryChanged()"/>
+  <div class="catalogue-filters">
+    <app-store-selector (changed)="storesChanged()"/>
+    <app-category-filter selectId="catalogue-category" (changed)="categoryChanged()"/>
+  </div>
 
   @if (loading()) {
     <div class="pl-loading"><span class="loading loading-spinner loading-lg"></span></div>
@@ -50,33 +52,43 @@
       <p class="pl-empty-sub">{{ 'catalogue.empty.sub' | translate }}</p>
     </div>
   } @else {
-    <app-sec-label [text]="searching() ? ('catalogue.results' | translate) : ('catalogue.all' | translate)" accent="#2563eb"/>
+    <app-sec-label [text]="searching() ? ('catalogue.results' | translate) : ('catalogue.all' | translate)"/>
     @if (searching()) {
-      <p class="pl-subtitle">{{ 'catalogue.sort.relevance' | translate }}</p>
+      <p>{{ 'catalogue.sort.relevance' | translate }}</p>
+    }
+    @if (!searching()) {
+      <div class="pl-mobile-sort">
+        @for (column of columns; track column.field) {
+          <button type="button" [class.selected]="sortField() === column.field" (click)="setSort(column.field)">
+            {{ column.label | translate }} {{ sortIcon(column.field) }}
+          </button>
+        }
+      </div>
     }
     <div class="pl-table-wrap">
       <table class="pl-table">
         <thead>
           <tr>
             <th class="pl-th pl-th-icon"></th>
-            <th class="pl-th" [class.pl-th-sortable]="!searching()" (click)="setSort('name')">
-              {{ 'catalogue.col.product' | translate }}
-              @if (!searching()) { <span class="pl-sort-icon">{{ sortIcon('name') }}</span> }
-            </th>
-            <th class="pl-th" [class.pl-th-sortable]="!searching()" (click)="setSort('price')">
-              {{ 'catalogue.col.price' | translate }}
-              @if (!searching()) { <span class="pl-sort-icon">{{ sortIcon('price') }}</span> }
-            </th>
-            <th class="pl-th pl-th-right pl-th-discount" [class.pl-th-sortable]="!searching()" (click)="setSort('discount')">
-              {{ 'catalogue.col.discount' | translate }}
-              @if (!searching()) { <span class="pl-sort-icon">{{ sortIcon('discount') }}</span> }
-            </th>
+            @for (column of columns; track column.field) {
+              <th class="pl-th" [class.pl-th-right]="column.field === 'discount'"
+                  [attr.aria-sort]="!searching() && column.field === sortField() ? (sortDir() === 'asc' ? 'ascending' : 'descending') : null">
+                @if (searching()) {
+                  {{ column.label | translate }}
+                } @else {
+                  <button type="button" (click)="setSort(column.field)">
+                    {{ column.label | translate }}
+                    <span class="pl-sort-icon" aria-hidden="true">{{ sortIcon(column.field) }}</span>
+                  </button>
+                }
+              </th>
+            }
             <th class="pl-th"></th>
           </tr>
         </thead>
         <tbody>
-          @for (row of rows(); track $index; let i = $index) {
-            <tr class="pl-row" [class.pl-row-even]="i % 2 === 0">
+          @for (row of rows(); track $index) {
+            <tr class="pl-row">
               <td class="pl-td pl-td-icon">
                 <a [routerLink]="link(row)">
                   @if (row.image_url) {
@@ -91,7 +103,7 @@
               <td class="pl-td pl-td-prices">
                 @for (offer of row.offers; track offer.ref) {
                   <div class="pl-store-price" [class.pl-store-cheapest]="isCheapest(row, offer)">
-                    <span class="pl-store-name" [style.color]="accent(offer.store)">{{ stores.name(offer.store) }}</span>
+                    <span class="pl-store-name" [style.--store]="accent(offer.store)">{{ stores.name(offer.store) }}</span>
                     @if (offer.effective_price !== null) {
                       <span class="pl-price font-mono-prices"
                             [class.pl-price--discount]="kind(offer) === 'promo'"

@@ -1,137 +1,81 @@
-<!-- ════════════════════════════
-     LOGO
-════════════════════════════ -->
-<div class="sidebar-logo">
-  <svg width="32" height="37" viewBox="0 0 32 37" aria-hidden="true">
-    <polygon points="16,0 32,9.25 32,27.75 16,37 0,27.75 0,9.25" fill="#00539F"/>
-    <text x="16" y="24" text-anchor="middle" fill="white" font-size="14" font-weight="800"
-          font-family="Nunito Sans, sans-serif">T</text>
-  </svg>
-  <div>
-    <div class="sidebar-logo-name">Price Tracker</div>
-    <div class="sidebar-logo-sub">Tesco · HU</div>
-  </div>
-</div>
-
-<!-- ════════════════════════════
-     NAVIGATION
-════════════════════════════ -->
-<nav class="sidebar-nav">
-  @for (item of navItems; track item.id) {
+<a routerLink="/" class="brand" aria-label="Price Tracker"><pt-brand /></a>
+<nav>
+  <div class="nav-heading">{{ 'nav.explore' | translate }}</div>
+  @for (link of links; track link[0]) {
     <a
-      [routerLink]="item.path"
-      class="sidebar-nav-item"
-      [class.active]="isActive(item.path)"
-      [attr.aria-current]="isActive(item.path) ? 'page' : null"
+      [routerLink]="link[0]"
+      routerLinkActive="current"
+      ariaCurrentWhenActive="page"
+      [routerLinkActiveOptions]="{ exact: link[0] === '/' }"
+      [title]="link[2] | translate"
+      [attr.aria-label]="link[2] | translate"
     >
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
-           stroke="currentColor" stroke-width="2"
-           stroke-linecap="round" stroke-linejoin="round"
-           aria-hidden="true">
-        <path [attr.d]="item.iconPath"/>
-      </svg>
-      <span class="sidebar-label">{{ item.label | translate }}</span>
-      @if (item.id === 'alerts' && alertCount() > 0) {
-        <span class="sidebar-alert-badge">{{ alertCount() }}</span>
+      <pt-icon [name]="link[1]" /><span>{{ link[2] | translate }}</span>
+      @if (link[1] === 'bell' && count()) {
+        <span class="count">{{ count() }}</span>
       }
     </a>
   }
+  <div class="nav-heading">{{ 'nav.tools' | translate }}</div>
+  <a
+    routerLink="/categories"
+    routerLinkActive="current"
+    ariaCurrentWhenActive="page"
+    [title]="'footer.categories' | translate"
+    [attr.aria-label]="'footer.categories' | translate"
+  >
+    <pt-icon name="grid" /><span>{{ 'footer.categories' | translate }}</span>
+  </a>
+  <a
+    routerLink="/"
+    fragment="extension"
+    [title]="'nav.extension' | translate"
+    [attr.aria-label]="'nav.extension' | translate"
+  >
+    <pt-icon name="browser" /><span>{{ 'nav.extension' | translate }}</span>
+  </a>
 </nav>
-
-<!-- ════════════════════════════
-     HEX DECORATION CLUSTER
-════════════════════════════ -->
-<div class="sidebar-hex-cluster" aria-hidden="true">
-  @for (col of [0, 1, 2]; track col) {
-    <div class="sidebar-hex-col" [class.shifted]="col === 1">
-      @for (row of [0, 1, 2]; track row) {
-        <svg width="16" height="18" viewBox="0 0 16 18">
-          <polygon points="8,0 16,4.5 16,13.5 8,18 0,13.5 0,4.5"
-                   fill="#00539F"
-                   [attr.opacity]="0.12 + (col * 3 + row) * 0.06"/>
-        </svg>
-      }
-    </div>
-  }
-</div>
-
-<!-- ════════════════════════════
-     THEME TOGGLE
-════════════════════════════ -->
-<div class="sidebar-footer">
-  <!-- Language toggle — shown at the top of the footer -->
-  <div class="sidebar-lang-toggle">
-    <button type="button" class="sidebar-lang-btn" [class.active]="tl.lang() === 'en'" (click)="tl.setLang('en')" title="English">
-      🇬🇧 <span class="sidebar-label">EN</span>
-    </button>
-    <div class="sidebar-lang-sep"></div>
-    <button type="button" class="sidebar-lang-btn" [class.active]="tl.lang() === 'hu'" (click)="tl.setLang('hu')" title="Magyar">
-      🇭🇺 <span class="sidebar-label">HU</span>
-    </button>
-  </div>
-
-  <button type="button" class="sidebar-theme-toggle" (click)="toggleTheme()"
-          [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'">
-    <div class="sidebar-theme-icon">
-      {{ theme.theme() === 'dark' ? '🌙' : '☀️' }}
-    </div>
-    <span class="sidebar-theme-label">
-      {{ theme.theme() === 'dark' ? ('sidebar.theme.dark' | translate) : ('sidebar.theme.light' | translate) }}
-    </span>
-    <!-- Toggle pill -->
-    <div class="sidebar-toggle-pill" [class.on]="theme.theme() === 'dark'">
-      <div class="sidebar-toggle-knob"></div>
-    </div>
+<div class="bottom">
+  @let night = theme.theme() === 'dark';
+  @let mode = (night ? 'sidebar.theme.light' : 'sidebar.theme.dark') | translate;
+  <button (click)="theme.toggleTheme()" [title]="mode" [attr.aria-label]="mode">
+    <pt-icon [name]="night ? 'sun' : 'moon'" /><span>{{ mode }}</span>
   </button>
-
-  <!-- User chip -->
+  @let other = tl.lang() === 'hu' ? 'en' : 'hu';
+  <button
+    (click)="tl.setLang(other)"
+    [title]="'lang.' + other | translate"
+    [attr.aria-label]="'lang.' + other | translate"
+  >
+    <pt-icon name="globe" /><span>{{ 'lang.' + other | translate }}</span>
+  </button>
   @if (auth.authenticated()) {
-    <div class="sidebar-user" [class.menu-open]="userMenuOpen()">
-      <!-- Popup menu — shown above the user chip -->
-      @if (userMenuOpen()) {
-        <div class="sidebar-user-popup">
-          <button type="button" class="sidebar-popup-btn" (click)="account()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            User Settings
-          </button>
-          <button type="button" class="sidebar-popup-btn" (click)="switchAccount()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-width="2" stroke-linecap="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-            Switch Account
-          </button>
-          <div class="sidebar-popup-sep"></div>
-          <button type="button" class="sidebar-popup-btn sidebar-popup-btn--danger" (click)="logout()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            Log out
-          </button>
-        </div>
-      }
-      <button type="button" class="sidebar-user-avatar" (click)="toggleUserMenu()" title="Account options">
-        {{ userInitials }}
-      </button>
-      <div class="sidebar-user-info">
-        <div class="sidebar-user-name">{{ auth.userName() || 'User' }}</div>
-        <div class="sidebar-user-sub">Member · Clubcard</div>
-      </div>
-      <button type="button" class="sidebar-user-menu-btn" [class.active]="userMenuOpen()" title="Account options"
-              (click)="toggleUserMenu()">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2" stroke-linecap="round">
-          <polyline [attr.points]="userMenuOpen() ? '18 15 12 9 6 15' : '6 9 12 15 18 9'"/>
-        </svg>
-      </button>
-    </div>
+    <a
+      class="account"
+      routerLink="/user-settings"
+      [title]="'nav.account' | translate"
+      [attr.aria-label]="'nav.account' | translate"
+    >
+      <pt-icon name="user" /><span>{{ auth.userName() || ('nav.account' | translate) }}</span>
+    </a>
   } @else {
-    <button type="button" class="sidebar-login-btn" (click)="login()">
-    <svg class="sidebar-login-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
-         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-         aria-hidden="true">
-      <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
-      <circle cx="12" cy="7" r="4"/>
-    </svg>
-    <span class="sidebar-label">{{ 'sidebar.login' | translate }}</span>
-  </button>
+    <button
+      class="account"
+      (click)="auth.login()"
+      [attr.aria-label]="'sidebar.login' | translate"
+      [title]="'sidebar.login' | translate"
+    >
+      <pt-icon name="user" /><span>{{ 'sidebar.login' | translate }}</span>
+    </button>
   }
+  @let toggle = (compact() ? 'nav.expand' : 'nav.collapse') | translate;
+  <button
+    class="collapse-menu"
+    (click)="compact.set(!compact())"
+    [title]="toggle"
+    [attr.aria-label]="toggle"
+    [attr.aria-expanded]="!compact()"
+  >
+    <pt-icon name="panel" /><span>{{ toggle }}</span>
+  </button>
 </div>

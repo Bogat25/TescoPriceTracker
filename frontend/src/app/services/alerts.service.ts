@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, Subject, catchError, of, share, startWith, switchMap, tap } from 'rxjs';
 
 export type AlertType = 'TARGET_PRICE' | 'PERCENTAGE_DROP';
 
@@ -37,12 +37,22 @@ export class AlertsService {
   private http = inject(HttpClient);
   private readonly base = '/api/alerts';
 
+  // Only share concurrent reads. A later visit always gets a fresh list.
+  private readonly request = this.http.get<{ alerts: PriceAlert[] }>(`${this.base}/`).pipe(share());
+  private readonly changed = new Subject<void>();
+
   list(): Observable<{ alerts: PriceAlert[] }> {
-    return this.http.get<{ alerts: PriceAlert[] }>(`${this.base}/`);
+    return this.request;
   }
 
+  /** Keep the sidebar and home summary in sync when a visitor saves or removes an alert. */
+  readonly overview = this.changed.pipe(
+    startWith(undefined),
+    switchMap(() => this.list().pipe(catchError(() => of(null)))),
+  );
+
   create(req: CreateAlertRequest): Observable<PriceAlert> {
-    return this.http.post<PriceAlert>(`${this.base}/`, req);
+    return this.http.post<PriceAlert>(`${this.base}/`, req).pipe(tap(() => this.changed.next()));
   }
 
   toggle(id: string, enabled: boolean): Observable<PriceAlert> {
@@ -50,7 +60,7 @@ export class AlertsService {
   }
 
   remove(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/${id}`);
+    return this.http.delete<void>(`${this.base}/${id}`).pipe(tap(() => this.changed.next()));
   }
 
   getEmailPreference(): Observable<{ emailEnabled: boolean }> {

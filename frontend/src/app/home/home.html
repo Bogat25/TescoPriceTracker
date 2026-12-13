@@ -1,241 +1,277 @@
-﻿<div class="hm-page hex-slide-in">
-
-  <!-- â”€â”€ Hero greeting â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
-  <div class="hm-hero">
-
-    <!-- Left: greeting + actions -->
-    <div class="hm-hero-text">
-      <h1 class="hm-greeting">
-        @if (auth.authenticated()) {
-          Good {{ timeOfDay() }}, <span class="hm-name">{{ auth.userName() }}</span>
-        } @else {
-          {{ 'home.hero.title' | translate }}
-        }
-      </h1>
-      <p class="hm-hero-sub">{{ 'home.hero.sub' | translate }}</p>
-      <div class="hm-action-row">
-        <a routerLink="/search"     class="hm-btn hm-btn-primary">{{ 'home.btn.search' | translate }}</a>
-        <a routerLink="/products"   class="hm-btn hm-btn-outline">{{ 'home.btn.browse' | translate }}</a>
-        <a routerLink="/statistics" class="hm-btn hm-btn-outline">{{ 'home.btn.analytics' | translate }}</a>
-      </div>
-    </div>
-
-    <!-- Right: hex cluster decoration -->
-    <div class="hm-hex-cluster" aria-hidden="true">
-      @for (row of hexGrid; track $index) {
-        <div class="hm-hex-row" [class.shifted]="$index % 2 === 1">
-          @for (cell of row; track $index) {
-            <svg [attr.width]="cell.s" [attr.height]="cell.s * 1.155" viewBox="0 0 40 46" [attr.opacity]="cell.op">
-              <polygon points="20,0 40,11.5 40,34.5 20,46 0,34.5 0,11.5"
-                       fill="none"
-                       [attr.stroke]="cell.color"
-                       stroke-width="1.5"/>
-            </svg>
-          }
-        </div>
-      }
-    </div>
-  </div>
-
-  <!-- â”€â”€ Platform KPI hex row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
-  <div class="hm-kpi-row">
-    @if (productCount() !== null) {
-      <app-hex-kpi [value]="(productCount() | number) || '—'" [label]="'home.kpi.products' | translate" accent="var(--hex1)"/>
-    } @else {
-      <app-hex-kpi value="—" [label]="'home.kpi.products' | translate" accent="var(--hex1)"/>
+<section class="comparison-head">
+  <h1>{{ 'home.hero.title' | translate }}</h1>
+  <p>{{ (stores.stores().length === 2 ? 'home.hero.sub' : 'home.hero.general') | translate }}</p>
+  <form role="search" (submit)="$event.preventDefault(); search(query.value)">
+    <pt-icon name="search" />
+    <input
+      type="search"
+      #query
+      required
+      autocomplete="off"
+      [attr.aria-label]="'search.title' | translate"
+      [placeholder]="'home.hint' | translate"
+    />
+    <button class="primary">{{ 'search.btn' | translate }}</button>
+  </form>
+  <div class="examples">
+    {{ 'home.quick' | translate }}
+    @for (word of suggestions; track word) {
+      <button (click)="search(word)">{{ word }}</button>
     }
-    <app-hex-kpi
-      [value]="statsLoading() ? '…' : (volatility() || '—')"
-      [label]="'home.kpi.volatility' | translate"
-      accent="var(--hex5)"/>
-    <app-hex-kpi
-      [value]="statsLoading() ? '…' : (trend30d() || '—')"
-      [label]="'home.kpi.trend30d' | translate"
-      [accent]="trend30d().startsWith('↓') ? 'var(--hex5)' : trend30d().startsWith('↑') ? 'var(--hex3)' : 'var(--hex2)'"/>
-    <app-hex-kpi
-      [value]="statsLoading() ? '…' : (bestWeekday() || '—')"
-      [label]="'home.kpi.shopday' | translate"
-      accent="var(--hex4)"/>
-    <app-hex-kpi
-      [value]="statsLoading() ? '…' : (maxDiscount() || '—')"
-      [label]="'home.kpi.discount' | translate"
-      accent="var(--hex2)"/>
   </div>
-
-  <!-- â”€â”€ Status + quick links row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
-  <div class="hm-status-row">
-    <!-- API status pill -->
-    <div class="hm-status-pill">
-      @if (healthOk() === null) {
-        <span class="hm-dot hm-dot-idle"></span>
-        <span>{{ 'home.status.connecting' | translate }}</span>
-      } @else if (healthOk()) {
-        <span class="hm-dot hm-dot-ok"></span>
-        <span>{{ 'home.status.ok' | translate }}</span>
-      } @else {
-        <span class="hm-dot hm-dot-err"></span>
-        <span>{{ 'home.status.degraded' | translate }}</span>
+</section>
+@let info = summary();
+<div class="metrics">
+  <div>
+    <pt-icon name="bag" />
+    <div>
+      {{ 'home.kpi.products' | translate }}<strong>{{ (productCount() | number) ?? '—' }}</strong>
+    </div>
+  </div>
+  <div>
+    <pt-icon name="trend" />
+    <div>
+      {{ 'home.kpi.trend30d' | translate }}
+      @if (info) {
+        · {{ stores.name(info.id) }}
       }
+      <strong [class.fall]="(info?.trend ?? 0) < 0">{{
+        info?.trend != null ? (info?.trend | number: '1.1-1') + '%' : '—'
+      }}</strong>
     </div>
-    <div style="display:flex;gap:4px">
-      <a routerLink="/alerts" class="hm-chip">
-        <svg width="10" height="11" viewBox="0 0 10 11"><polygon points="5,0 10,2.75 10,8.25 5,11 0,8.25 0,2.75" fill="var(--hex3)" opacity="0.7"/></svg>
-        {{ 'home.chip.alerts' | translate }}
-      </a>
-      @if (!auth.authenticated()) {
-        <button type="button" class="hm-chip" (click)="auth.login()">{{ 'home.chip.signin' | translate }}</button>
+  </div>
+  <div>
+    <pt-icon name="calendar" />
+    <div>
+      {{ 'home.bestDay' | translate }}
+      @if (info) {
+        · {{ stores.name(info.id) }}
       }
+      <strong>{{ info?.weekday ? ('day.' + info?.weekday | translate) : '—' }}</strong>
     </div>
   </div>
-
-  <!-- ── Price Alerts panel ─────────────────────────────── -->
-  @if (auth.authenticated()) {
-    <div class="hm-alerts-panel">
-      <div class="hm-alerts-panel-header">
-        <div class="hm-alerts-panel-title">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-          Active Price Alerts
-          @if (enabledAlertCount() > 0) {
-            <span class="hm-alerts-count-badge">{{ enabledAlertCount() }}</span>
-          }
-        </div>
-        <a routerLink="/alerts" class="hm-chip">Manage →</a>
-      </div>
-      @if (!alertsLoaded()) {
-        <div class="hm-alerts-loading">
-          <span class="loading loading-spinner loading-sm"></span>
-          <span>Loading…</span>
-        </div>
-      } @else if (recentAlerts().length === 0) {
-        <div class="hm-alerts-empty">
-          <span>No price alerts yet.</span>
-          <a routerLink="/search" class="hm-chip" style="margin-left:8px">Find products →</a>
-        </div>
-      } @else {
-        <ul class="hm-alerts-list">
-          @for (a of recentAlerts(); track a.id) {
-            <li class="hm-alert-row">
-              <div class="hm-alert-info">
-                <a [routerLink]="alertLink(a)" class="hm-alert-pid">{{ alertProductName(a) }}</a>
-                @if (a.alertType === 'TARGET_PRICE') {
-                  <span class="hm-alert-badge hm-alert-badge--target">≤ {{ a.targetPrice | number:'1.0-0' }} Ft</span>
-                } @else {
-                  <span class="hm-alert-badge hm-alert-badge--pct">-{{ a.dropPercentage }}% drop</span>
-                }
-              </div>
-              <span class="hm-alert-dot" [class.hm-alert-dot--on]="a.enabled" [class.hm-alert-dot--off]="!a.enabled"></span>
-            </li>
-          }
-        </ul>
-        @if (recentAlerts().length === 4) {
-          <a routerLink="/alerts" class="hm-alerts-more-link">View all alerts →</a>
-        }
-      }
-    </div>
-  }
-
-  <!-- ── Browser Extension panel ─────────────────────── -->
-  <app-sec-label text="Browser Extension" accent="var(--hex4)"/>
-  <div class="hm-ext-panel">
-    <!-- Left: description -->
-    <div class="hm-ext-info">
-      <div class="hm-ext-title">Get the Price Tracker Extension</div>
-      <p class="hm-ext-desc">See price history charts directly on Tesco product pages without leaving the store. Available for all major browsers.</p>
-    </div>
-    <!-- Right: browser download buttons -->
-    <div class="hm-ext-browsers">
-      <a href="https://chromewebstore.google.com/detail/tesco-price-tracker/ogplfheldabgaoplofjndmbgfgpgplba?hl=en"
-         target="_blank" rel="noopener noreferrer" class="hm-ext-browser-btn">
-        <!-- Chrome icon -->
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/>
-          <circle cx="12" cy="12" r="4" fill="currentColor" opacity="0.8"/>
-          <path d="M12 8 h9.5M3.5 8 h5M5 19.5l3-5M16 19.5l-3-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-        </svg>
-        Chrome
-      </a>
-      <a href="https://microsoftedge.microsoft.com/addons/detail/tesco-price-tracker/hmackcokbogndgnjhicbkbmefmpmlbin"
-         target="_blank" rel="noopener noreferrer" class="hm-ext-browser-btn">
-        <!-- Edge icon -->
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10c1.46 0 2.85-.32 4.1-.88" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-          <path d="M22 12c0-2.5-.93-4.78-2.46-6.52C17.96 3.74 15.12 2.5 12 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-          <path d="M6 15.5S7.5 19 12 19c3 0 5.5-1.5 6.5-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-        </svg>
-        Edge
-      </a>
-      <a href="https://addons.mozilla.org/en-US/firefox/addon/tesco-price-tracker/"
-         target="_blank" rel="noopener noreferrer" class="hm-ext-browser-btn">
-        <!-- Firefox icon -->
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/>
-          <path d="M12 6C9 6 7 8 7 11c0 2 1 3.5 2.5 4.5C11 17 13 17.5 15 17c1-.5 2-1.5 2.5-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-        </svg>
-        Firefox
-      </a>
+  <div>
+    <pt-icon name="percent" />
+    <div>
+      {{ 'home.biggest' | translate }}
+      <strong>{{ drops().length ? (drops()[0].drop_pct | number: '1.0-1') + '%' : '—' }}</strong>
     </div>
   </div>
-
-  <!-- ── Feature cards row ──────────────────────────────── -->
-  <app-sec-label [text]="'home.sec.features' | translate" accent="#00539F"/>
-  <div class="hm-features">
-
-    <a routerLink="/search" class="hm-feature-card">
-      <div class="hm-feature-hex">
-        <svg width="44" height="50" viewBox="0 0 44 50">
-          <polygon points="22,0 44,12.5 44,37.5 22,50 0,37.5 0,12.5" fill="rgba(59,158,255,.12)" stroke="var(--hex1)" stroke-width="1.5"/>
-          <text x="22" y="28" text-anchor="middle" dominant-baseline="central" font-size="16" fill="var(--hex1)" font-weight="800">S</text>
-        </svg>
-      </div>
-      <div class="hm-feature-title">{{ 'home.feat.search.title' | translate }}</div>
-      <p class="hm-feature-desc">{{ 'home.feat.search.desc' | translate }}</p>
-    </a>
-
-    <a routerLink="/products" class="hm-feature-card">
-      <div class="hm-feature-hex">
-        <svg width="44" height="50" viewBox="0 0 44 50">
-          <polygon points="22,0 44,12.5 44,37.5 22,50 0,37.5 0,12.5" fill="rgba(245,166,35,.12)" stroke="var(--hex2)" stroke-width="1.5"/>
-          <text x="22" y="28" text-anchor="middle" dominant-baseline="central" font-size="16" fill="var(--hex2)" font-weight="800">C</text>
-        </svg>
-      </div>
-      <div class="hm-feature-title">{{ 'home.feat.catalogue.title' | translate }}</div>
-      <p class="hm-feature-desc">{{ 'home.feat.catalogue.desc' | translate }}</p>
-    </a>
-
-    <a routerLink="/statistics" class="hm-feature-card">
-      <div class="hm-feature-hex">
-        <svg width="44" height="50" viewBox="0 0 44 50">
-          <polygon points="22,0 44,12.5 44,37.5 22,50 0,37.5 0,12.5" fill="rgba(168,85,247,.12)" stroke="var(--hex4)" stroke-width="1.5"/>
-          <text x="22" y="28" text-anchor="middle" dominant-baseline="central" font-size="16" fill="var(--hex4)" font-weight="800">A</text>
-        </svg>
-      </div>
-      <div class="hm-feature-title">{{ 'home.feat.analytics.title' | translate }}</div>
-      <p class="hm-feature-desc">{{ 'home.feat.analytics.desc' | translate }}</p>
-    </a>
-
-    <a routerLink="/alerts" class="hm-feature-card">
-      <div class="hm-feature-hex">
-        <svg width="44" height="50" viewBox="0 0 44 50">
-          <polygon points="22,0 44,12.5 44,37.5 22,50 0,37.5 0,12.5" fill="rgba(0,138,0,.12)" stroke="var(--hex5)" stroke-width="1.5"/>
-          <text x="22" y="28" text-anchor="middle" dominant-baseline="central" font-size="16" fill="var(--hex5)" font-weight="800">!</text>
-        </svg>
-      </div>
-      <div class="hm-feature-title">{{ 'home.feat.alerts.title' | translate }}</div>
-      <p class="hm-feature-desc">{{ 'home.feat.alerts.desc' | translate }}</p>
-    </a>
-
-  </div>
-
-  <!-- ── Page footer row ───────────────────────────────── -->
-  <div class="hm-page-footer">
-    <a routerLink="/privacy" class="hm-page-footer-link">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      Privacy Policy
-    </a>
-    <span class="hm-page-footer-copy">
-      &copy; {{ currentYear() }} Price Tracker — not affiliated with any store.
-    </span>
-  </div>
-
 </div>
 
+<section class="drops">
+  <div class="heading">
+    <h2>{{ 'home.drops' | translate }}</h2>
+    <div class="filters">
+      @if (stores.showSelector()) {
+        <div class="segments" role="group" [attr.aria-label]="'stores.label' | translate">
+          <button [attr.aria-pressed]="!store()" (click)="store.set('')">
+            {{ 'home.all' | translate }}
+          </button>
+          @for (s of stores.stores(); track s.id) {
+            <button [attr.aria-pressed]="store() === s.id" (click)="store.set(s.id)">
+              {{ s.name }}
+            </button>
+          }
+        </div>
+      }
+      @if (drops().length > 4) {
+        <button class="more" (click)="expanded.set(!expanded())" [attr.aria-expanded]="expanded()">
+          {{ (expanded() ? 'home.less' : 'home.more') | translate }}
+        </button>
+      }
+    </div>
+  </div>
+  <div class="panel table-panel">
+    @if (!reports()) {
+      <p class="message" role="status">{{ 'catalogue.loading' | translate }}</p>
+    } @else if (incomplete() || !reports()?.length) {
+      <p class="message" role="status">{{ 'home.unavailable' | translate }}</p>
+    } @else if (!drops().length) {
+      <p class="message">
+        {{ 'home.empty' | translate }}
+        <a routerLink="/products">{{ 'nav.catalogue' | translate }} →</a>
+      </p>
+    }
+    @if (visible().length) {
+      <table>
+        <thead>
+          <tr>
+            <th>{{ 'home.product' | translate }}</th>
+            <th class="store">{{ 'home.store' | translate }}</th>
+            <th class="trend">{{ 'home.month' | translate }}</th>
+            <th class="previous">{{ 'home.yesterday' | translate }}</th>
+            <th>{{ 'home.today' | translate }}</th>
+            <th>{{ 'home.change' | translate }}</th>
+            <th>
+              <span class="sr-only">{{ 'alertform.title' | translate }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of visible(); track d.tpnc) {
+            @let id = d.tpnc.split(':')[0];
+            <tr>
+              <td>
+                <a [routerLink]="offerLink(d.tpnc)">{{ d.name || d.tpnc }}</a
+                ><small>{{ stores.name(id) }}</small>
+              </td>
+              <td class="store"><i [style.background]="accent(id)"></i>{{ stores.name(id) }}</td>
+              <td class="trend">
+                @if (histories().get(d.tpnc) | async; as history) {
+                  @let points = history[30];
+                  @if (points && points.prices.length > 1) {
+                    <app-sparkline
+                      [data]="points.prices"
+                      color="var(--accent)"
+                      [width]="102"
+                      [height]="29"
+                    />
+                  } @else {
+                    —
+                  }
+                }
+              </td>
+              <td class="previous">{{ d.yesterday_price | number: '1.0-0' }} Ft</td>
+              <td>
+                <b>{{ d.today_price | number: '1.0-0' }} Ft</b>
+              </td>
+              <td class="fall">↘ {{ d.drop_pct | number: '1.0-1' }}%</td>
+              <td>
+                <button
+                  class="bell"
+                  [attr.aria-label]="('alertform.title' | translate) + ' · ' + d.name"
+                  (click)="alertRef.set(d.tpnc); alertDialog.showModal()"
+                >
+                  <pt-icon name="bell" />
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</section>
+<dialog #alertDialog [attr.aria-label]="'alertform.title' | translate" (close)="alertRef.set('')">
+  <form method="dialog">
+    <button [attr.aria-label]="'nav.close' | translate"><pt-icon name="close" /></button>
+  </form>
+  @if (alertRef()) {
+    @let result = alertOffer() | async;
+    @if (result?.offer; as offer) {
+      <h3>{{ offer.name }}</h3>
+      <app-store-alert-form [target]="offer.ref" [offers]="[offer]" />
+    } @else {
+      <p>{{ (result ? 'home.offerStatus' : 'catalogue.loading') | translate }}</p>
+    }
+  }
+</dialog>
+<div class="panels">
+  @if (featured(); as item) {
+    <section class="panel">
+      <div class="heading">
+        <h2>{{ 'home.history' | translate }}</h2>
+        <div class="segments">
+          @for (n of periods; track n) {
+            <button [attr.aria-pressed]="period() === n" (click)="period.set(n)">
+              {{ n }}{{ 'home.day' | translate }}
+            </button>
+          }
+        </div>
+      </div>
+      <select
+        #pick
+        [attr.aria-label]="'home.product' | translate"
+        (change)="selectedRef.set(pick.value)"
+      >
+        @for (d of visible(); track d.tpnc) {
+          <option [value]="d.tpnc" [selected]="d.tpnc === item.tpnc">
+            {{ stores.name(d.tpnc.split(':')[0]) }} · {{ d.name }}
+          </option>
+        }
+      </select>
+      @if (histories().get(item.tpnc) | async; as history) {
+        @let points = history[period()];
+        @if (points && points.prices.length > 1) {
+          <div class="price-range">
+            {{ points.low | number }} Ft − {{ points.high | number }} Ft
+          </div>
+          <app-sparkline
+            class="history"
+            [data]="points.prices"
+            [width]="440"
+            [height]="94"
+            color="var(--brand)"
+          />
+          <div class="dates">
+            <span>{{ points.first }}</span
+            ><span>{{ points.last }}</span>
+          </div>
+        } @else {
+          <p class="message">{{ 'home.noHistory' | translate }}</p>
+        }
+      }
+      <a [routerLink]="offerLink(item.tpnc)">{{ 'home.details' | translate }} →</a>
+    </section>
+  }
+  <section class="panel">
+    <h2>{{ 'categories.browse' | translate }}</h2>
+    @for (c of popular(); track c.id) {
+      <a class="entry" [routerLink]="categoryLink(c.id)">{{ c.name }}<pt-icon name="next" /></a>
+    }
+    <a routerLink="/categories">{{ 'categories.all' | translate }} →</a>
+  </section>
+</div>
+@if (auth.authenticated()) {
+  <section class="panel recent">
+    <div class="heading">
+      <h2>{{ 'home.chip.alerts' | translate }}</h2>
+      <a routerLink="/alerts">{{ 'nav.alerts' | translate }} →</a>
+    </div>
+    @for (item of recentAlerts(); track $index) {
+      <a class="entry" [routerLink]="item.link"
+        >{{ item.name }}
+        <b>{{ item.price != null ? (item.price | number) + ' Ft' : item.pct + '%' }}</b>
+      </a>
+    } @empty {
+      <p>
+        {{
+          (recentAlerts() === undefined
+            ? 'catalogue.loading'
+            : recentAlerts() === null
+              ? 'home.unavailable'
+              : 'home.noAlerts'
+          ) | translate
+        }}
+      </p>
+    }
+  </section>
+}
+<section class="panel extension" id="extension">
+  <pt-icon name="browser" />
+  <div>
+    <h2>{{ 'home.extension' | translate }}</h2>
+    <p>{{ 'home.extText' | translate }}</p>
+  </div>
+  <div class="browsers">
+    <a
+      href="https://chromewebstore.google.com/detail/tesco-price-tracker/ogplfheldabgaoplofjndmbgfgpgplba?hl=en"
+      target="_blank"
+      rel="noopener noreferrer"
+      >Chrome <pt-icon name="next"
+    /></a>
+    <a
+      href="https://microsoftedge.microsoft.com/addons/detail/tesco-price-tracker/hmackcokbogndgnjhicbkbmefmpmlbin"
+      target="_blank"
+      rel="noopener noreferrer"
+      >Edge <pt-icon name="next"
+    /></a>
+    <a
+      href="https://addons.mozilla.org/en-US/firefox/addon/tesco-price-tracker/"
+      target="_blank"
+      rel="noopener noreferrer"
+      >Firefox <pt-icon name="next"
+    /></a>
+  </div>
+</section>

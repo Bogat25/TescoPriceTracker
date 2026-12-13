@@ -1,9 +1,9 @@
 <div class="sr-page hex-slide-in">
 
-  <div class="sr-header">
+  <div class="page-head">
     <div>
-      <h1 class="sr-title">{{ 'search.title' | translate }}</h1>
-      <p class="sr-subtitle">{{ 'search.subtitle' | translate }}</p>
+      <h1>{{ 'search.title' | translate }}</h1>
+      <p>{{ 'search.subtitle' | translate }}</p>
     </div>
   </div>
 
@@ -13,7 +13,7 @@
            stroke="currentColor" stroke-width="2" stroke-linecap="round">
         <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
       </svg>
-      <input type="search" class="sr-input"
+      <input type="search" class="sr-input" [attr.aria-label]="'search.title' | translate"
              [placeholder]="'search.placeholder' | translate"
              [value]="query"
              (input)="onInput($any($event.target).value)"
@@ -54,12 +54,14 @@
       @if (loading()) {
         <span class="loading loading-spinner loading-sm"></span>
       }
-      Search
+      {{ 'search.btn' | translate }}
     </button>
   </form>
 
-  <app-store-selector (changed)="onStoresChanged()"/>
-  <app-category-filter selectId="search-category" (changed)="onCategoryChanged()"/>
+  <div class="catalogue-filters">
+    <app-store-selector (changed)="onStoresChanged()"/>
+    <app-category-filter selectId="search-category" (changed)="onCategoryChanged()"/>
+  </div>
 
   @if (error()) {
     <div class="sr-error">{{ error() }}</div>
@@ -129,9 +131,9 @@
   @if (results().length) {
     <div class="sr-count">
       @if (totalResults() > pageSize()) {
-        Showing {{ currentPage() * pageSize() + 1 }}–{{ currentPage() * pageSize() + results().length }} of {{ totalResults() }} results
+        {{ currentPage() * pageSize() + 1 }}–{{ currentPage() * pageSize() + results().length }} / {{ totalResults() }} {{ 'search.matches' | translate }}
       } @else {
-        {{ totalResults() }} result{{ totalResults() === 1 ? '' : 's' }}
+        {{ totalResults() }} {{ 'search.matches' | translate }}
       }
     </div>
     <ul class="sr-grid">
@@ -142,7 +144,7 @@
     <!-- Pagination -->
     @if (totalPages() > 1) {
       <nav class="sr-pagination">
-        <button class="sr-page-btn" [disabled]="currentPage() === 0" (click)="goToPage(currentPage() - 1)">
+        <button class="sr-page-btn" [attr.aria-label]="'search.prev' | translate" [disabled]="currentPage() === 0" (click)="goToPage(currentPage() - 1)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
         @for (pageNum of pageNumbers(); track pageNum) {
@@ -150,7 +152,7 @@
             {{ pageNum + 1 }}
           </button>
         }
-        <button class="sr-page-btn" [disabled]="currentPage() === totalPages() - 1" (click)="goToPage(currentPage() + 1)">
+        <button class="sr-page-btn" [attr.aria-label]="'search.next' | translate" [disabled]="currentPage() === totalPages() - 1" (click)="goToPage(currentPage() + 1)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
       </nav>

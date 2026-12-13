@@ -212,10 +212,10 @@ export class PlatformStatsService {
     return this.insights(store).pipe(map((d) => d.inflation_30d));
   }
 
-  priceDropsToday(store?: string): Observable<PriceDrop[]> {
+  priceDropsToday(store?: string, limit = 500): Observable<PriceDrop[]> {
     return this.storeId(store).pipe(
       switchMap((id) => this.http.get<{ results: { ref: string; name: string; yesterday: number; today: number; drop_amount: number; drop_pct: number }[] }>(
-        `${this.base}/price-drops`, { params: { stores: id, limit: 500 } },
+        `${this.base}/price-drops`, { params: { stores: id, limit } },
       )),
       map((res) => res.results.map((d) => ({
         tpnc: d.ref, name: d.name, yesterday_price: d.yesterday, today_price: d.today,

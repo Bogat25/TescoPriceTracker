@@ -2,7 +2,7 @@
   @if (loading()) {
     <div class="pd-loading">
       <span class="loading loading-spinner loading-lg"></span>
-      <span>Loading product…</span>
+      <span>{{ 'catalogue.loading' | translate }}</span>
     </div>
   } @else if (error()) {
     <div class="pd-error">
@@ -10,13 +10,13 @@
         <polygon points="24,0 48,13.75 48,41.25 24,55 0,41.25 0,13.75" fill="none" stroke="currentColor" stroke-width="2"/>
       </svg>
       <p>{{ error() }}</p>
-      <button type="button" class="pd-back-link" (click)="goBack()">&larr; Back</button>
+      <button type="button" class="pd-back-link" (click)="goBack()">&larr; {{ 'product.btn.back' | translate }}</button>
     </div>
   } @else if (product(); as p) {
 
     <!-- Back + Header -->
     <div class="pd-header">
-      <app-hex-icon [letter]="categoryLetter()" accent="#00539F" [size]="36"/>
+      <app-hex-icon [letter]="categoryLetter()" accent="var(--brand)" [size]="36"/>
       <div>
         <h1 class="pd-title">{{ p.name || p.tpnc }}</h1>
         <div class="pd-meta">
@@ -67,7 +67,7 @@
           <div class="pd-stores-list">
             @for (offer of sr.offers; track offer.ref) {
               <div class="pd-stores-item" [class.cheapest]="offer.effective_price === sr.best_price">
-                <span class="pd-stores-name" [style.color]="storeAccent(offer.store)">{{ stores.name(offer.store) }}</span>
+                <span class="pd-stores-name" [style.--store]="storeAccent(offer.store)">{{ stores.name(offer.store) }}</span>
                 <span class="font-mono-prices">{{ offer.effective_price !== null ? (offer.effective_price | number:'1.0-0') + ' Ft' : '—' }}</span>
               </div>
             }
@@ -75,49 +75,30 @@
         </div>
       }
       <div class="pd-kpi-row">
-        <div class="pd-kpi-tile" style="--kpi-accent: #00539F">
-          <div class="pd-kpi-watermark">
-            <svg width="32" height="37" viewBox="0 0 32 37"><polygon points="16,0 32,9.25 32,27.75 16,37 0,27.75 0,9.25" fill="#00539F" opacity="0.18"/></svg>
-          </div>
-          <div class="pd-kpi-label">Current</div>
-          <div class="pd-kpi-value font-mono-prices" style="color:#00539F">{{ ek.current ?? '—' }} Ft</div>
+        <div class="pd-kpi-tile">
+          <div class="pd-kpi-label">{{ 'product.kpi.current' | translate }}</div>
+          <div class="pd-kpi-value font-mono-prices" style="color:var(--brand)">{{ ek.current ?? '—' }} Ft</div>
         </div>
         @if (ek.discountCurrent !== null) {
-          <div class="pd-kpi-tile" style="--kpi-accent: #dc2626">
-            <div class="pd-kpi-watermark">
-              <svg width="32" height="37" viewBox="0 0 32 37"><polygon points="16,0 32,9.25 32,27.75 16,37 0,27.75 0,9.25" fill="#dc2626" opacity="0.18"/></svg>
-            </div>
+          <div class="pd-kpi-tile">
             <div class="pd-kpi-label">Current discount</div>
-            <div class="pd-kpi-value font-mono-prices" style="color:#dc2626">{{ ek.discountCurrent }} Ft</div>
+            <div class="pd-kpi-value font-mono-prices" style="color:var(--text-up)">{{ ek.discountCurrent }} Ft</div>
           </div>
         }
-        <div class="pd-kpi-tile" style="--kpi-accent: var(--hex5)">
-          <div class="pd-kpi-watermark">
-            <svg width="32" height="37" viewBox="0 0 32 37"><polygon points="16,0 32,9.25 32,27.75 16,37 0,27.75 0,9.25" fill="var(--hex5)" opacity="0.18"/></svg>
-          </div>
-          <div class="pd-kpi-label">All-time low</div>
+        <div class="pd-kpi-tile">
+          <div class="pd-kpi-label">{{ 'product.kpi.low' | translate }}</div>
           <div class="pd-kpi-value font-mono-prices" style="color:var(--hex5)">{{ ek.min ?? '—' }} Ft</div>
         </div>
-        <div class="pd-kpi-tile" style="--kpi-accent: var(--hex3)">
-          <div class="pd-kpi-watermark">
-            <svg width="32" height="37" viewBox="0 0 32 37"><polygon points="16,0 32,9.25 32,27.75 16,37 0,27.75 0,9.25" fill="var(--hex3)" opacity="0.18"/></svg>
-          </div>
-          <div class="pd-kpi-label">All-time high</div>
+        <div class="pd-kpi-tile">
+          <div class="pd-kpi-label">{{ 'product.kpi.high' | translate }}</div>
           <div class="pd-kpi-value font-mono-prices" style="color:var(--hex3)">{{ ek.max ?? '—' }} Ft</div>
         </div>
-        <div class="pd-kpi-tile" style="--kpi-accent: var(--text-secondary)">
-          <div class="pd-kpi-watermark">
-            <svg width="32" height="37" viewBox="0 0 32 37"><polygon points="16,0 32,9.25 32,27.75 16,37 0,27.75 0,9.25" fill="var(--text-secondary)" opacity="0.12"/></svg>
-          </div>
-          <div class="pd-kpi-label">Historical avg</div>
+        <div class="pd-kpi-tile">
+          <div class="pd-kpi-label">{{ 'product.kpi.avg' | translate }}</div>
           <div class="pd-kpi-value font-mono-prices">{{ ek.avg ?? '—' }} Ft</div>
         </div>
         <div class="pd-kpi-tile">
-          <div class="pd-kpi-watermark">
-            <svg width="32" height="37" viewBox="0 0 32 37"><polygon points="16,0 32,9.25 32,27.75 16,37 0,27.75 0,9.25"
-              [attr.fill]="trendPct() !== null && trendPct()! < 0 ? 'var(--hex5)' : 'var(--hex3)'" opacity="0.18"/></svg>
-          </div>
-          <div class="pd-kpi-label">Overall trend</div>
+          <div class="pd-kpi-label">{{ 'product.kpi.trend' | translate }}</div>
           <div class="pd-kpi-value font-mono-prices"
                [style.color]="trendPct() !== null && trendPct()! < 0 ? 'var(--hex5)' : 'var(--hex3)'">
             @if (trendPct() !== null) {
@@ -125,11 +106,8 @@
             } @else { — }
           </div>
         </div>
-        <div class="pd-kpi-tile" style="--kpi-accent: var(--hex2)">
-          <div class="pd-kpi-watermark">
-            <svg width="32" height="37" viewBox="0 0 32 37"><polygon points="16,0 32,9.25 32,27.75 16,37 0,27.75 0,9.25" fill="var(--hex2)" opacity="0.18"/></svg>
-          </div>
-          <div class="pd-kpi-label">Data points</div>
+        <div class="pd-kpi-tile">
+          <div class="pd-kpi-label">{{ 'product.kpi.points' | translate }}</div>
           <div class="pd-kpi-value font-mono-prices" style="color:var(--hex2)">{{ ek.pointCount ?? '—' }}</div>
         </div>
       </div>
@@ -140,7 +118,7 @@
       <!-- Price chart -->
       <div class="pd-card">
         <div class="pd-card-header">
-          <app-sec-label text="Multi-channel price history" accent="#00539F"/>
+          <app-sec-label [text]="'analysis.channels' | translate"/>
           <div class="pd-range-btns">
             @for (r of [7, 30, 90]; track r) {
               <button type="button" class="pd-range-btn"
@@ -163,7 +141,7 @@
       <div class="pd-side-col">
         <!-- Smart insights -->
         <div class="pd-card pd-card-amber">
-          <app-sec-label text="Smart insights" accent="var(--hex2)"/>
+          <app-sec-label [text]="'analysis.insights' | translate"/>
           @if (stats(); as s) {
             <div class="pd-insights-list">
               <div class="pd-insight-row">
@@ -200,7 +178,7 @@
               <div class="pd-insight-row">
                 <svg width="20" height="23" viewBox="0 0 20 23">
                   <polygon points="10,0 20,5.75 20,17.25 10,23 0,17.25 0,5.75"
-                           fill="rgba(0,83,159,.22)" stroke="#00539F" stroke-width="1"/>
+                           fill="rgba(0,83,159,.22)" stroke="var(--brand)" stroke-width="1"/>
                 </svg>
                 <span class="pd-insight-text">
                   Range: <strong>{{ effectiveKpi()?.min ?? '?' }} Ft</strong> - <strong>{{ effectiveKpi()?.max ?? '?' }} Ft</strong>
@@ -214,7 +192,7 @@
 
         <!-- Price alert form -->
         <div class="pd-card pd-card-blue">
-          <app-sec-label text="Price trigger" accent="#00539F"/>
+          <app-sec-label [text]="'analysis.trigger' | translate"/>
           @if (auth.authenticated()) {
             <div class="pd-alert-type-btns">
               <button type="button" class="pd-type-btn" [class.active]="alertType === 'TARGET_PRICE'"
@@ -263,7 +241,7 @@
     <!-- Product details + extra info -->
     <div class="pd-bottom-grid">
       <div class="pd-card">
-        <app-sec-label text="Product details"/>
+        <app-sec-label [text]="'analysis.details' | translate"/>
         <div class="pd-details-table">
           @if (p.brand)    { <div class="pd-detail-row"><span>Brand</span><span>{{ p.brand }}</span></div> }
           @if (p.category) { <div class="pd-detail-row"><span>Category</span><span>{{ p.category }}</span></div> }
@@ -277,7 +255,7 @@
       </div>
 
       <div class="pd-card">
-        <app-sec-label text="Product info"/>
+        <app-sec-label [text]="'analysis.info' | translate"/>
         @if (p.description) {
           <p class="pd-description" [innerHTML]="p.description"></p>
         }
@@ -313,36 +291,36 @@
 
     <!-- ── Analytics Section ──────────────────────────────────────── -->
     @if (kpi().entryCount > 0) {
-      <app-sec-label text="Price Analytics" accent="#00539F"/>
+      <app-sec-label [text]="'analysis.analysis' | translate"/>
 
       <!-- Analytics KPI row -->
       <div class="pd-kpi-row" style="margin-top:12px">
-        <app-hex-kpi [value]="kpi().entryCount"  label="Price records"   accent="var(--hex1)"/>
-        <app-hex-kpi [value]="kpi().daysTracked ?? '—'" label="Days tracked" accent="var(--hex2)"/>
-        <app-hex-kpi [value]="kpi().priceChanges ?? '—'" label="Price changes" accent="var(--hex4)"/>
+        <app-hex-kpi [value]="kpi().entryCount"  [label]="'analysis.records' | translate"   accent="var(--hex1)"/>
+        <app-hex-kpi [value]="kpi().daysTracked ?? '—'" [label]="'analysis.days' | translate" accent="var(--hex2)"/>
+        <app-hex-kpi [value]="kpi().priceChanges ?? '—'" [label]="'analysis.changes' | translate" accent="var(--hex4)"/>
         @if (kpi().promoFreqPct !== undefined) {
-          <app-hex-kpi [value]="(kpi().promoFreqPct! | number:'1.0-0') + '%'" label="Promo frequency" accent="var(--hex3)"/>
+          <app-hex-kpi [value]="(kpi().promoFreqPct! | number:'1.0-0') + '%'" [label]="'analysis.frequency' | translate" accent="var(--hex3)"/>
         }
         @if (kpi().volatility !== undefined) {
-          <app-hex-kpi [value]="volatilityLabel(kpi().volatility)" label="Volatility" accent="var(--hex5)"/>
+          <app-hex-kpi [value]="volatilityLabel(kpi().volatility)" [label]="'analysis.volatility' | translate" accent="var(--hex5)"/>
         }
         @if (kpi().trendPct !== undefined) {
-          <app-hex-kpi [value]="trendLabel(kpi().trendPct)" label="30d trend" [accent]="(kpi().trendPct ?? 0) >= 0 ? 'var(--hex3)' : 'var(--hex5)'"/>
+          <app-hex-kpi [value]="trendLabel(kpi().trendPct)" [label]="'analysis.trend' | translate" [accent]="(kpi().trendPct ?? 0) >= 0 ? 'var(--hex3)' : 'var(--hex5)'"/>
         }
-        <app-hex-kpi [value]="buySignalLabel(kpi())" label="Buy signal" accent="#00539F"/>
+        <app-hex-kpi [value]="buySignalLabel(kpi())" [label]="'analysis.signal' | translate" accent="var(--brand)"/>
         @if (kpi().bestMonth) {
-          <app-hex-kpi [value]="kpi().bestMonth!" label="Best month" accent="var(--hex2)"/>
+          <app-hex-kpi [value]="kpi().bestMonth!" [label]="'analysis.month' | translate" accent="var(--hex2)"/>
         }
       </div>
 
       <!-- Insights list -->
       @if (insights().length) {
         <div class="pd-card pd-card-amber" style="margin-top:16px">
-          <app-sec-label text="Data Insights" accent="var(--hex2)"/>
+          <app-sec-label [text]="'analysis.data' | translate"/>
           <ul class="pd-insights-list" style="list-style:none;padding:0;margin:8px 0 0">
             @for (ins of insights(); track ins) {
               <li class="pd-insight-row">
-                <svg width="16" height="18" viewBox="0 0 16 18" style="flex-shrink:0"><polygon points="8,0 16,4.5 16,13.5 8,18 0,13.5 0,4.5" fill="rgba(0,83,159,.15)" stroke="#00539F" stroke-width="1"/></svg>
+                <svg width="16" height="18" viewBox="0 0 16 18" style="flex-shrink:0"><polygon points="8,0 16,4.5 16,13.5 8,18 0,13.5 0,4.5" fill="rgba(0,83,159,.15)" stroke="var(--brand)" stroke-width="1"/></svg>
                 <span class="pd-insight-text">{{ ins }}</span>
               </li>
             }
@@ -354,42 +332,42 @@
       <div class="pd-analytics-grid" style="margin-top:16px">
 
         <div class="pd-card">
-          <app-sec-label text="Promo vs Regular" accent="var(--hex3)"/>
+          <app-sec-label [text]="'analysis.promoRegular' | translate"/>
           <div class="pd-chart-wrap" style="height:220px">
             <canvas #promoDoughnut></canvas>
           </div>
         </div>
 
         <div class="pd-card">
-          <app-sec-label text="Monthly avg price" accent="#00539F"/>
+          <app-sec-label [text]="'analysis.monthlyAvg' | translate"/>
           <div class="pd-chart-wrap" style="height:220px">
             <canvas #monthlyBar></canvas>
           </div>
         </div>
 
         <div class="pd-card">
-          <app-sec-label text="Clubcard savings %" accent="var(--hex2)"/>
+          <app-sec-label [text]="'analysis.savings' | translate"/>
           <div class="pd-chart-wrap" style="height:220px">
             <canvas #savingsBar></canvas>
           </div>
         </div>
 
         <div class="pd-card">
-          <app-sec-label text="Price distribution" accent="var(--hex4)"/>
+          <app-sec-label [text]="'analysis.distribution' | translate"/>
           <div class="pd-chart-wrap" style="height:220px">
             <canvas #distributionBar></canvas>
           </div>
         </div>
 
         <div class="pd-card">
-          <app-sec-label text="Year-over-year" accent="var(--hex5)"/>
+          <app-sec-label [text]="'analysis.yoy' | translate"/>
           <div class="pd-chart-wrap" style="height:220px">
             <canvas #yoyBar></canvas>
           </div>
         </div>
 
         <div class="pd-card">
-          <app-sec-label text="Month-on-month delta" accent="var(--hex3)"/>
+          <app-sec-label [text]="'analysis.change' | translate"/>
           <div class="pd-chart-wrap" style="height:220px">
             <canvas #deltaBar></canvas>
           </div>
