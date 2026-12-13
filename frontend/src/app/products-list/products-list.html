@@ -91,7 +91,7 @@
             <tr class="pl-row">
               <td class="pl-td pl-td-icon">
                 @if (row.image_url) {
-                  <pt-product-image [url]="row.image_url" [name]="row.name || ''" class="pl-thumb"/>
+                  <a [routerLink]="link(row)"><img [storeImage]="row.image_url" [alt]="row.name || ''" loading="lazy" class="pl-thumb" referrerpolicy="no-referrer"/></a>
                 }
               </td>
               <td class="pl-td pl-td-name">

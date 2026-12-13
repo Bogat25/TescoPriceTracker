@@ -81,6 +81,6 @@ def browse(limit: int, sort_by: str, sort_dir: str, category_query: Optional[dic
 
 
 def iter_categories():
-    """Yield ``(gtin_norm, category_path)`` for every product, for the category mapping."""
-    for doc in repository.products().find({}, {"gtin_norm": 1, "category_path": 1}, batch_size=1000):
-        yield doc.get("gtin_norm"), doc.get("category_path") or []
+    """Yield ``(gtin_norm, category_path, image_url)`` for every product, for the category mapping."""
+    for doc in repository.products().find({}, {"gtin_norm": 1, "category_path": 1, "image_url": 1}, batch_size=1000):
+        yield doc.get("gtin_norm"), doc.get("category_path") or [], doc.get("image_url")

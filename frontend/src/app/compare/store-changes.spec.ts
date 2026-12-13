@@ -53,7 +53,6 @@ function setup(missingHistory = false) {
   vi.spyOn(stores, 'load').mockReturnValue(of(stores.stores()));
   const page = TestBed.createComponent(ComparePage).componentInstance;
   page.ngOnInit();
-  page.setRange(0);
   return { page, stores, group, groupHistory };
 }
 
@@ -64,11 +63,11 @@ describe('Product store filters', () => {
     page.loadSimilar();
     expect(page.row()?.best_price).toBeNull();
     expect(page.row()?.cheapest_stores).toEqual([]);
-    expect(page.timeline().series).toHaveLength(0);
+    expect(page.series().map((s) => s.ref)).toEqual(['auchan:2']);
     stores.toggle('tesco');
     page.loadSimilar();
     expect(page.row()?.best_price).toBe(400);
-    expect(page.timeline().series.map((s) => s.ref)).toEqual(['tesco:1']);
+    expect(page.series().map((s) => s.ref)).toEqual(['tesco:1', 'auchan:2']);
     expect(page.loadFailed()).toBe(false);
     expect(group).toHaveBeenCalledTimes(1);
     expect(groupHistory).toHaveBeenCalledTimes(1);
@@ -77,7 +76,7 @@ describe('Product store filters', () => {
   it('keeps current offers usable when history is missing', () => {
     const { page } = setup(true);
     expect(page.row()?.best_price).toBe(400);
-    expect(page.timeline().series).toHaveLength(0);
+    expect(page.series()).toHaveLength(0);
     expect(page.notFound()).toBe(false);
     expect(page.loadFailed()).toBe(false);
   });

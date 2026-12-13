@@ -1,5 +1,6 @@
 import logging
 import os
+import threading
 from datetime import datetime
 from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,7 +19,7 @@ from routers.sitemap_api import router as sitemap_router
 from routers.stores_api import (report_results, resolve_category, resolve_stores, router as stores_router,
                                 tesco_switch_middleware)
 from auth import current_user, optional_current_user
-from stores import categories
+from stores import categories, insights
 from stores import recommendations as store_recommendations
 from stores.auchan import repository as auchan_repository
 from stores.registry import registry
@@ -44,6 +45,10 @@ def startup_event():
     registry.seed()
     auchan_repository.ensure_indexes()
     categories.ensure_indexes()
+    threading.Thread(target=insights.warm_comparison, daemon=True).start()
+    # Backfill pre-thumbnail mappings once. Later rebuilds run after scraping.
+    if db.get_database()[categories.COLLECTION].find_one({"kind": "category", "image_week": {"$exists": False}}):
+        threading.Thread(target=categories.rebuild_safely, daemon=True).start()
 
 @app.get("/health")
 @app.get("/api/v1/health")

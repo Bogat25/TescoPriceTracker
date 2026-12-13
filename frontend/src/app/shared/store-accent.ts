@@ -5,5 +5,9 @@ const ACCENTS: Record<string, string> = {
 };
 
 export function storeAccent(storeId: string): string {
+  if (document.documentElement.dataset['theme'] === 'dark') {
+    if (storeId === 'tesco') return '#99c6ff';
+    if (storeId === 'auchan') return '#ff99c9';
+  }
   return ACCENTS[storeId] ?? '#64748b';
 }

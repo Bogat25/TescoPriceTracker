@@ -13,7 +13,7 @@
         [attr.aria-expanded]="open()"
         [attr.aria-controls]="open() ? listId() : null"
         [attr.aria-activedescendant]="open() && active() >= 0 ? listId() + '-' + active() : null"
-        [placeholder]="(open() ? 'categories.search' : 'categories.all') | translate"
+        [placeholder]="'categories.search' | translate"
         [value]="open() ? term() : current()"
         (focus)="start()"
         (click)="start()"
@@ -64,6 +64,9 @@
                 [class.active]="active() === i + 1"
                 (click)="choose(category.id)"
               >
+                @if (category.image_url; as photo) {
+                  <img class="category-photo" [storeImage]="photo" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                }
                 <span>{{ category.name }}</span
                 ><small>{{ category.products }}</small>
               </li>

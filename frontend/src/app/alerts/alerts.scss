@@ -1,4 +1,4 @@
-.al-page { max-width:1100px; margin:auto; }
+.al-page {  margin:auto; }
 
 /* ── Email notification toggle ───────────────── */
 .al-email-toggle-row {
@@ -109,7 +109,7 @@
   transition: border-color 180ms, background 180ms;
 
   &.enabled  { border-color: color-mix(in srgb, var(--brand) 25%, transparent); }
-  &.disabled { opacity: 0.65; }
+
   &:hover    { border-color: color-mix(in srgb, var(--brand) 45%, transparent); background: var(--hover-bg); }
 }
 .al-row-top {
@@ -134,21 +134,21 @@
   overflow: hidden;
   background: var(--surface-card-alt);
   border: 1px solid var(--border-color);
-  pt-product-image { width:100%; height:100%; padding:3px; }
+  a,img { object-fit:contain; background:white; width:100%; height:100%; padding:3px; }
 }
 .al-row-info {
   flex: 1;
   min-width: 0;
 }
 .al-product-link {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--brand);
   text-decoration: none;
   &:hover { text-decoration: underline; }
 }
 .al-row-desc {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--text-secondary);
   margin-top: 2px;
   white-space: nowrap;
@@ -252,7 +252,7 @@
   &:hover { border-color: var(--brand); color: var(--brand); }
 }
 .al-row.triggered { border-color: rgba(0,138,0,.35); background: rgba(0,138,0,.02); }
-.al-row.disabled  { opacity: 0.6; }
+.al-row.disabled { background:var(--surface-card-alt); }
 
 /* ── Divider between enabled/disabled ───────── */
 .al-divider {
@@ -328,3 +328,15 @@
   &:hover { opacity: 0.88; }
 }
 .al-toggle input:checked { color:var(--brand); }
+
+.metric-grid button { cursor:pointer; text-align:left; border-radius:10px; }
+.metric-grid button:hover { outline:1px solid var(--brand); }
+.metric-grid button[aria-pressed=true] { outline:2px solid var(--brand); }
+.metric-grid app-hex-kpi { height:100%; }
+.al-row { min-width:0; }
+.al-row-bottom { flex-wrap:wrap; }
+@container page (min-width:1120px) {
+  .al-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  .al-divider { grid-column:1/-1; }
+  .al-row { justify-content:space-between; padding:18px; }
+}

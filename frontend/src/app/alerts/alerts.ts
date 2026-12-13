@@ -10,11 +10,11 @@ import { TranslatePipe } from '../shared/translate.pipe';
 import { HexIcon } from '../shared/hex-icon/hex-icon';
 import { HexKpi }  from '../shared/hex-kpi/hex-kpi';
 import { SecLabel } from '../shared/sec-label/sec-label';
-import { ProductImage } from '../shared/store-image/product-image';
+import { StoreImage } from '../shared/store-image/store-image';
 
 @Component({
   selector: 'app-alerts',
-  imports: [CommonModule, RouterLink, HexIcon, HexKpi, SecLabel, TranslatePipe, ProductImage],
+  imports: [CommonModule, RouterLink, HexIcon, HexKpi, SecLabel, TranslatePipe, StoreImage],
   templateUrl: './alerts.html',
   styleUrl: './alerts.scss',
 })
@@ -38,9 +38,24 @@ export class Alerts implements OnInit {
   readonly enabledCount  = computed(() => this.alerts().filter(a => a.enabled).length);
   readonly disabledCount = computed(() => this.alerts().filter(a => !a.enabled).length);
 
+  readonly filter = signal<'total' | 'enabled' | 'disabled' | 'triggered'>('total');
+  readonly tiles = computed(() => [
+    {key:'total', count:this.totalCount(), color:'var(--hex1)'},
+    {key:'enabled', count:this.enabledCount(), color:'var(--hex5)'},
+    {key:'disabled', count:this.disabledCount(), color:'var(--hex2)'},
+    {key:'triggered', count:this.triggeredCount(), color:'var(--hex3)'},
+  ] as const);
+
   /** Alerts sorted: enabled first, then disabled at the bottom. */
   readonly sortedAlerts = computed(() =>
-    [...this.alerts()].sort((a, b) => {
+    this.alerts().filter(a => {
+      switch (this.filter()) {
+        case 'triggered': return this.isTriggered(a);
+        case 'enabled': return a.enabled;
+        case 'disabled': return !a.enabled;
+        default: return true;
+      }
+    }).sort((a, b) => {
       if (a.enabled === b.enabled) return 0;
       return a.enabled ? -1 : 1;
     })

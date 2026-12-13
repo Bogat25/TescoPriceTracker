@@ -15,11 +15,11 @@ import { StoreSelector } from '../shared/store-selector/store-selector';
 import { CategoryFilter } from '../shared/category-filter/category-filter';
 import { ProductRowCard } from '../shared/product-row-card/product-row-card';
 import { TranslatePipe } from '../shared/translate.pipe';
-import { ProductImage } from '../shared/store-image/product-image';
+import { StoreImage } from '../shared/store-image/store-image';
 
 @Component({
   selector: 'app-search',
-  imports: [CommonModule, FormsModule, RouterLink, StoreSelector, CategoryFilter, ProductRowCard, TranslatePipe, ProductImage],
+  imports: [CommonModule, FormsModule, RouterLink, StoreSelector, CategoryFilter, ProductRowCard, TranslatePipe, StoreImage],
   templateUrl: './search.html',
   styleUrl: './search.scss',
 })
@@ -73,12 +73,12 @@ export class Search implements OnInit, OnDestroy {
 
   @HostListener('window:resize')
   onResize(): void {
-    this.pageSize.set(this._calcPageSize());
+    if (!this.searched()) this.pageSize.set(this._calcPageSize());
   }
 
   private _calcPageSize(): number {
-    const h = window.innerHeight ?? 800;
-    return Math.max(64, Math.min(94, Math.floor((h - 280) / 72)));
+    // Stable during pagination. A larger page on wide screens still fits the 1000-row API window.
+    return window.innerWidth >= 1800 ? 100 : 64;
   }
 
   constructor() {
@@ -96,7 +96,7 @@ export class Search implements OnInit, OnDestroy {
           }
           this.suggesting.set(true);
           return this.catalog
-            .search(term, this.stores.storesParam(), 0, 6, 'text')
+            .search(this.catalogQuery(term), this.stores.storesParam(), 0, 6, 'text')
             .pipe(catchError(() => of({ results: [] as ProductRow[], total: 0 })));
         }),
         takeUntilDestroyed(),
@@ -169,6 +169,12 @@ export class Search implements OnInit, OnDestroy {
     });
   }
 
+  // The retailer catalogue is in Hungarian. Keep the shopper's words in the URL.
+  private catalogQuery(query:string): string {
+    const examples = new Map([['milk','tej'],['apple','alma'],['bread','kenyér'],['coffee','kávé']]);
+    return examples.get(query.toLowerCase()) ?? query;
+  }
+
   onInput(value: string): void {
     this.query = value;
     this._suppressSuggestions = false; // user is typing again — re-enable suggestions
@@ -232,7 +238,7 @@ export class Search implements OnInit, OnDestroy {
     const skip = page * this.pageSize();
     const limit = this.pageSize();
     this.searchSub?.unsubscribe();
-    this.searchSub = this.catalog.search(q, this.stores.storesParam(), skip, limit, 'hybrid', this.categories.categoryParam()).subscribe({
+    this.searchSub = this.catalog.search(this.catalogQuery(q), this.stores.storesParam(), skip, limit, 'hybrid', this.categories.categoryParam()).subscribe({
       next: (response) => {
         this.allResults.set(response?.results ?? []);
         this.totalResults.set(response?.total ?? 0);

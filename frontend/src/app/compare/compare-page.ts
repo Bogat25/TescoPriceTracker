@@ -1,15 +1,13 @@
-import { Component, ElementRef, OnDestroy, OnInit, afterRenderEffect, viewChild, computed, inject, signal } from '@angular/core';
+import { ProductHistoryPanel } from '../shared/history/product-history';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SeoService } from '../services/seo.service';
 import { productStructuredData } from '../services/product-structured-data';
-import {
-  CategoryScale, Chart, Legend, LineController, LineElement, LinearScale, PointElement, Tooltip,
-} from 'chart.js';
 import { Observable, Subscription, forkJoin, map, of, switchMap } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import {
-  CatalogService, GroupHistory, HistoryRow, Offer, ProductRow, bestPriceKind,
+  CatalogService, GroupHistory, Offer, ProductRow, bestPriceKind,
 } from '../services/catalog.service';
 import { StoresService } from '../services/stores.service';
 import { categoryLink } from '../services/categories.service';
@@ -20,44 +18,15 @@ import { TranslatePipe } from '../shared/translate.pipe';
 import { storeAccent } from '../shared/store-accent';
 import { ProductImage } from '../shared/store-image/product-image';
 
-Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Legend, Tooltip);
-
 type OfferWithText = Offer & { description?: string | null; ingredients?: string | null };
-type Range = 30 | 90 | 0;
-
-/** Lowest price of a history day: regular, promo or card. */
-export function bestOfDay(row: HistoryRow): number | null {
-  const values = [row.regular, row.promo, row.loyalty].filter((v): v is number => v !== null && v !== undefined);
-  return values.length ? Math.min(...values) : null;
-}
-
-/** Chart labels (every date of any series) and one aligned value list per series. */
-export function alignSeries(
-  series: GroupHistory['series'],
-  range: Range,
-  today = new Date(),
-): { labels: string[]; values: Record<string, (number | null)[]> } {
-  const cutoff = range ? new Date(today.getTime() - range * 864e5).toISOString().slice(0, 10) : '';
-  const labels = [...new Set(series.flatMap((s) => s.history.map((h) => h.date)))]
-    .filter((date) => date >= cutoff)
-    .sort();
-  const values: Record<string, (number | null)[]> = {};
-  for (const s of series) {
-    const byDate = new Map(s.history.map((h) => [h.date, bestOfDay(h)]));
-    values[s.ref] = labels.map((date) => byDate.get(date) ?? null);
-  }
-  return { labels, values };
-}
-
 /** Product page for a barcode group (/p/:groupId) or a single store offer (/o/:ref). */
 @Component({
   selector: 'app-compare-page',
-  imports: [DecimalPipe, RouterLink, StoreSelector, StoreAlertForm, ProductRowCard, TranslatePipe, ProductImage],
+  imports: [ProductHistoryPanel, DecimalPipe, RouterLink, StoreSelector, StoreAlertForm, ProductRowCard, TranslatePipe, ProductImage],
   templateUrl: './compare-page.html',
   styleUrl: './compare-page.scss',
 })
 export class ComparePage implements OnInit, OnDestroy {
-  private readonly historyChart = viewChild<ElementRef<HTMLCanvasElement>>('historyChart');
   private requests = new Subscription();
   private related?: Subscription;
 
@@ -87,23 +56,15 @@ export class ComparePage implements OnInit, OnDestroy {
   readonly notFound = signal(false);
   /** The product could not be loaded (not a 404): offer to try again. */
   readonly loadFailed = signal(false);
-  readonly range = signal<Range>(90);
   private readonly history = signal<GroupHistory | null>(null);
-  readonly timeline = computed(() => {
+  readonly series = computed(() => {
     const visible = new Set(this.row()?.offers.map(o => o.ref));
-    const series = this.history()?.series.filter(s => visible.has(s.ref)) ?? [];
-    const {labels, values} = alignSeries(series, this.range());
-    const priced = series.filter(s => values[s.ref].some(price => price != null));
-    return {labels, values, series: priced};
+    return this.history()?.series.filter(s => visible.has(s.ref)) ?? [];
   });
-  private chart?: Chart;
   private groupId: string | null = null;
   private ref: string | null = null;
   readonly alertTarget = signal('');
 
-  constructor() {
-    afterRenderEffect(() => this.renderChart());
-  }
   readonly description = computed(() => this.texts().find((o) => o.description)?.description ?? null);
   readonly ingredients = computed(() => this.texts().find((o) => o.ingredients)?.ingredients ?? null);
   readonly categoryPath = computed(() => this.row()?.offers.find((o) => o.category_path.length)?.category_path ?? []);
@@ -123,7 +84,6 @@ export class ComparePage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.chart?.destroy();
     this.requests.unsubscribe();
     this.related?.unsubscribe();
   }
@@ -247,10 +207,6 @@ export class ComparePage implements OnInit, OnDestroy {
       .subscribe((res) => this.similar.set(res.results ?? []));
   }
 
-  setRange(range: Range): void {
-    this.range.set(range);
-  }
-
   cheapestNames(row: ProductRow): string {
     return row.cheapest_stores.map((id) => this.stores.name(id)).join(', ');
   }
@@ -268,44 +224,6 @@ export class ComparePage implements OnInit, OnDestroy {
     return !!r && r.offers.length > 1 && offer.effective_price !== null && offer.effective_price === r.best_price;
   }
 
-  private renderChart(): void {
-    const canvas = this.historyChart()?.nativeElement;
-    this.chart?.destroy();
-    this.chart = undefined;
-    if (!canvas) return;
-    const { labels, values, series } = this.timeline();
-    const datasets = series.map((s) => ({
-      label: this.stores.name(s.store),
-      data: values[s.ref],
-      borderColor: storeAccent(s.store),
-      backgroundColor: storeAccent(s.store),
-      tension: 0,
-      pointRadius: labels.length > 60 ? 0 : 2,
-      borderWidth: 2,
-      spanGaps: true,
-    }));
-    this.chart = new Chart(canvas, {
-      type: 'line',
-      data: { labels, datasets },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        scales: {
-          x: { grid: { display: false }, ticks: { maxTicksLimit: 10, autoSkip: true } },
-          y: { beginAtZero: false, ticks: { callback: (v) => `${v} Ft` } },
-        },
-        plugins: {
-          legend: { position: 'bottom' },
-          tooltip: {
-            callbacks: {
-              label: (ctx) => ctx.parsed.y === null ? `${ctx.dataset.label}: —` : `${ctx.dataset.label}: ${Math.round(ctx.parsed.y)} Ft`,
-            },
-          },
-        },
-      },
-    });
-  }
 }
 
 /** null for a 404 (the product does not exist), 'failed' for any other error. */

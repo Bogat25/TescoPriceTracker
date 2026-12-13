@@ -53,7 +53,7 @@
   <div>
     <pt-icon name="percent" />
     <div>
-      {{ 'home.biggest' | translate }}
+      {{ (promotions() ? 'home.bestOffer' : 'home.biggest') | translate }}
       <strong>{{ drops().length ? (drops()[0].drop_pct | number: '1.0-1') + '%' : '—' }}</strong>
     </div>
   </div>
@@ -61,7 +61,7 @@
 
 <section class="drops">
   <div class="heading">
-    <h2>{{ 'home.drops' | translate }}</h2>
+    <h2>{{ (promotions() ? 'home.offers' : 'home.drops') | translate }}</h2>
     <div class="filters">
       @if (stores.showSelector()) {
         <div class="segments" role="group" [attr.aria-label]="'stores.label' | translate">
@@ -93,6 +93,9 @@
         <a routerLink="/products">{{ 'nav.catalogue' | translate }} →</a>
       </p>
     }
+    @if (promotions()) {
+      <p class="message">{{ 'home.noCuts' | translate }}</p>
+    }
     @if (visible().length) {
       <table>
         <thead>
@@ -100,8 +103,10 @@
             <th>{{ 'home.product' | translate }}</th>
             <th class="store">{{ 'home.store' | translate }}</th>
             <th class="trend">{{ 'home.month' | translate }}</th>
-            <th class="previous">{{ 'home.yesterday' | translate }}</th>
-            <th>{{ 'home.today' | translate }}</th>
+            <th class="previous">
+              {{ (promotions() ? 'price.regular' : 'home.yesterday') | translate }}
+            </th>
+            <th>{{ (promotions() ? 'home.offer' : 'home.today') | translate }}</th>
             <th>{{ 'home.change' | translate }}</th>
             <th>
               <span class="sr-only">{{ 'alertform.title' | translate }}</span>
@@ -135,6 +140,9 @@
               <td class="previous">{{ d.yesterday_price | number: '1.0-0' }} Ft</td>
               <td>
                 <b>{{ d.today_price | number: '1.0-0' }} Ft</b>
+                @if (d.cardOnly) {
+                  <div class="card-note">{{ 'price.loyalty' | translate }}</div>
+                }
               </td>
               <td class="fall">↘ {{ d.drop_pct | number: '1.0-1' }}%</td>
               <td>
@@ -168,10 +176,10 @@
   }
 </dialog>
 <div class="panels">
-  @if (featured(); as item) {
+  @if (trends().lines.length) {
     <section class="panel">
       <div class="heading">
-        <h2>{{ 'home.history' | translate }}</h2>
+        <h2>{{ 'home.index' | translate }}</h2>
         <div class="segments">
           @for (n of periods; track n) {
             <button [attr.aria-pressed]="period() === n" (click)="period.set(n)">
@@ -180,45 +188,29 @@
           }
         </div>
       </div>
-      <select
-        #pick
-        [attr.aria-label]="'home.product' | translate"
-        (change)="selectedRef.set(pick.value)"
-      >
-        @for (d of visible(); track d.tpnc) {
-          <option [value]="d.tpnc" [selected]="d.tpnc === item.tpnc">
-            {{ stores.name(d.tpnc.split(':')[0]) }} · {{ d.name }}
-          </option>
-        }
-      </select>
-      @if (histories().get(item.tpnc) | async; as history) {
-        @let points = history[period()];
-        @if (points && points.prices.length > 1) {
-          <div class="price-range">
-            {{ points.low | number }} Ft − {{ points.high | number }} Ft
-          </div>
-          <app-sparkline
-            class="history"
-            [data]="points.prices"
-            [width]="440"
-            [height]="94"
-            color="var(--brand)"
-          />
-          <div class="dates">
-            <span>{{ points.first }}</span
-            ><span>{{ points.last }}</span>
-          </div>
-        } @else {
-          <p class="message">{{ 'home.noHistory' | translate }}</p>
-        }
-      }
-      <a [routerLink]="offerLink(item.tpnc)">{{ 'home.details' | translate }} →</a>
+      <p class="basis">{{ 'home.indexBasis' | translate }}</p>
+      <pt-trend-chart [data]="trends()" unit="" [title]="'home.index' | translate" />
+      <a routerLink="/statistics">{{ 'analytics.title' | translate }} →</a>
     </section>
   }
   <section class="panel">
     <h2>{{ 'categories.browse' | translate }}</h2>
     @for (c of popular(); track c.id) {
-      <a class="entry" [routerLink]="categoryLink(c.id)">{{ c.name }}<pt-icon name="next" /></a>
+      <a class="entry" [routerLink]="categoryLink(c.id)">
+        @if (c.image_url; as photo) {
+          <img
+            class="category-photo"
+            [storeImage]="photo"
+            alt=""
+            width="38"
+            height="38"
+            loading="lazy"
+            referrerpolicy="no-referrer"
+          />
+        }
+        <span>{{ c.name }}</span
+        ><pt-icon name="next"
+      /></a>
     }
     <a routerLink="/categories">{{ 'categories.all' | translate }} →</a>
   </section>
@@ -251,12 +243,16 @@
 <section class="panel extension" id="extension">
   <pt-icon name="browser" />
   <div>
-    <h2><a routerLink="/extension">{{ 'home.extension' | translate }} →</a></h2>
+    <h2>
+      <a routerLink="/extension">{{ 'home.extension' | translate }} →</a>
+    </h2>
     <p>{{ 'home.extText' | translate }}</p>
   </div>
   <div class="browsers">
     @for (browser of browsers; track browser.name) {
-      <a [href]="browser.href" target="_blank" rel="noopener noreferrer">{{ browser.name }} <pt-icon name="next"/></a>
+      <a [href]="browser.href" target="_blank" rel="noopener noreferrer"
+        >{{ browser.name }} <pt-icon name="next"
+      /></a>
     }
   </div>
 </section>

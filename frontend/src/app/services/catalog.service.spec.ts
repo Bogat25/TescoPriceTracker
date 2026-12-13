@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { CatalogService, Offer, PriceSet, ProductRow, bestPriceKind, rowLink } from './catalog.service';
-import { alignSeries, bestOfDay } from '../compare/compare-page';
+import { priceLines } from '../shared/history/product-history';
 import { offerLink } from './platform-stats.service';
 
 function prices(values: Partial<PriceSet>): PriceSet {
@@ -45,20 +45,16 @@ describe('catalogue helpers', () => {
     expect(offerLink('auchan:678170')).toEqual(['/o', 'auchan:678170']);
   });
 
-  it('aligns store histories on shared dates using each day\'s best price', () => {
-    const history = (date: string, regular: number, promo: number | null = null) =>
-      ({ date, availability: null, ...prices({ regular, promo }) });
-    expect(bestOfDay(history('2026-09-17', 400, 300))).toBe(300);
-
-    const aligned = alignSeries([
-      { store: 'tesco', ref: 'tesco:1', history: [history('2026-06-01', 420), history('2026-09-16', 410), history('2026-09-17', 400, 350)] },
-      { store: 'auchan', ref: 'auchan:2', history: [history('2026-09-17', 390)] },
-    ], 30, new Date('2026-09-17T12:00:00Z'));
-
-    expect(aligned.labels).toEqual(['2026-09-16', '2026-09-17']);
-    expect(aligned.values['tesco:1']).toEqual([410, 350]);
-    expect(aligned.values['auchan:2']).toEqual([null, 390]);
-    expect(alignSeries([], 0).labels).toEqual([]);
+  it('aligns the regular, promo and loyalty lines, preserving missing days and the exact range', () => {
+    const history = (date: string, regular: number, promo: number | null = null, loyalty: number | null = null) =>
+      ({ date, regular, promo, loyalty });
+    const data = priceLines([
+      {store:'tesco', history:[history('2026-09-10', 420), history('2026-09-11',410), history('2026-09-17',400,350)]},
+      {store:'auchan', history:[history('2026-09-17',390,null,320)]},
+    ],7,s=>s,s=>s);
+    expect(data.dates).toEqual(['2026-09-11', '2026-09-17']);
+    expect(data.lines.map(line=>line.values)).toEqual([[410,400],[null,350],[null,390],[null,320]]);
+    expect(priceLines([],0,s=>s,s=>s)).toEqual({dates:[],lines:[]});
   });
 });
 

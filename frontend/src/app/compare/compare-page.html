@@ -55,6 +55,10 @@
     </header>
 
     @if (r.offers.length) {
+      <div class="history-layout">
+        <pt-product-history [series]="series()"/>
+        <app-store-alert-form [target]="alertTarget()" [offers]="r.offers"/>
+      </div>
       <section class="cp-card">
         <h2 class="cp-h2">{{ 'compare.table.title' | translate }}</h2>
         <div class="cp-table-wrap">
@@ -111,24 +115,6 @@
         <p class="cp-note">{{ 'compare.note.loyalty' | translate }}</p>
       </section>
 
-      <app-store-alert-form [target]="alertTarget()" [offers]="r.offers"/>
-
-      <section class="cp-card">
-        <div class="cp-chart-head">
-          <h2 class="cp-h2">{{ 'compare.history.title' | translate }}</h2>
-          <div class="cp-range">
-            <button type="button" [class.active]="range() === 30" (click)="setRange(30)">30d</button>
-            <button type="button" [class.active]="range() === 90" (click)="setRange(90)">90d</button>
-            <button type="button" [class.active]="range() === 0" (click)="setRange(0)">{{ 'compare.range.all' | translate }}</button>
-          </div>
-        </div>
-        <p class="cp-note">{{ 'compare.history.sub' | translate }}</p>
-        @if (timeline().series.length) {
-          <div class="cp-chart"><canvas #historyChart></canvas></div>
-        } @else {
-          <p class="cp-note">{{ 'compare.noHistory' | translate }}</p>
-        }
-      </section>
     }
 
     @if (similar().length) {

@@ -1,4 +1,6 @@
-import { Component } from '@angular/core';
+import { ThemeService } from '../services/theme.service';
+import { TranslationService } from '../services/translation.service';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '../shared/translate.pipe';
 import { Icon } from '../shared/icon';
@@ -34,13 +36,42 @@ export const browsers = [
       </div>
     </section>
     <section>
-      <h2>{{ 'extension.use' | translate }}</h2>
-      <ol>
-        <li>{{ 'extension.step1' | translate }}</li>
-        <li>{{ 'extension.step2' | translate }}</li>
-        <li>{{ 'extension.step3' | translate }}</li>
-      </ol>
+      <h2>{{ 'extension.guide' | translate }}</h2>
+      <p class="sample">{{ 'extension.sample' | translate }}</p>
+      <div class="guide">
+        @for (step of steps; track step.id; let i = $index) {
+          <article [class]="step.id">
+            <h3>
+              <b>{{ i + 1 }}</b
+              >{{ 'extension.' + step.id | translate }}
+            </h3>
+            <p>{{ 'extension.' + step.body | translate }}</p>
+            <button
+              type="button"
+              class="example"
+              [attr.aria-label]="
+                ('extension.zoom' | translate) + ' · ' + ('extension.' + step.id | translate)
+              "
+              (click)="selected.set(step.id); viewer.showModal()"
+            >
+              <img
+                loading="lazy"
+                [src]="source(step.id)"
+                [alt]="'extension.' + step.id | translate"
+              />
+            </button>
+          </article>
+        }
+      </div>
       <a routerLink="/privacy">{{ 'footer.privacy' | translate }} →</a>
+      <dialog #viewer [attr.aria-label]="'extension.guide' | translate" (click)="viewer.close()">
+        <button type="button" autofocus [attr.aria-label]="'nav.close' | translate">
+          <pt-icon name="close" />
+        </button>
+        @if (selected(); as id) {
+          <img [src]="source(id)" [alt]="'extension.' + id | translate" />
+        }
+      </dialog>
     </section>
   `,
   styles: [
@@ -80,24 +111,116 @@ export const browsers = [
       span {
         margin-left: auto;
       }
-      ol {
-        list-style: decimal;
-        padding-left: 22px;
-        color: var(--text-secondary);
-        line-height: 1.6;
-        margin-bottom: 18px;
+      .guide {
+        display: grid;
+        grid-template-columns: minmax(310px, 1fr) minmax(0, 1.8fr);
+        gap: 20px;
+        margin: 18px 0;
       }
-      li {
-        margin-bottom: 10px;
-        padding-left: 5px;
+      article {
+        padding: clamp(14px, 1.5cqw, 26px);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background: var(--surface-card);
       }
-      li::marker {
-        color: var(--accent);
+      h3 {
+        display: flex;
+        align-items: center;
+        font-size: 18px;
         font-weight: 650;
+        gap: 12px;
+      }
+      b {
+        display: grid;
+        place-items: center;
+        min-width: 30px;
+        height: 30px;
+        color: var(--brand);
+        background: var(--hover-bg);
+        border-radius: 50%;
+      }
+      p {
+        color: var(--text-secondary);
+        font-size: 15px;
+        margin: 10px 0 18px;
+        line-height: 1.55;
+      }
+      @container page (min-width:941px) {
+        .alert {
+          grid-column: 1/-1;
+          display: grid;
+          grid-template-columns: 1fr 1.8fr;
+          column-gap: 24px;
+          align-content: center;
+        }
+        .alert h3 {
+          align-self: end;
+        }
+        .alert button {
+          grid-column: 2;
+          grid-row: 1/3;
+        }
+      }
+      .example {
+        display: block;
+        width: 100%;
+        margin: auto;
+        border-radius: 10px;
+        overflow: hidden;
+        cursor: zoom-in;
+        border: 1px solid var(--border-color);
+      }
+      .popup .example {
+        max-width: 348px;
+      }
+      img {
+        width: 100%;
+        display: block;
+      }
+      dialog {
+        margin: auto;
+        background: var(--surface-card);
+        color: var(--text-primary);
+        border-radius: 12px;
+        max-width: 96vw;
+        padding: 10px;
+      }
+      dialog img {
+        max-height: 82dvh;
+        width: auto;
+        object-fit: contain;
+      }
+      dialog button {
+        margin-left: auto;
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        cursor: pointer;
+      }
+      dialog::backdrop {
+        background: #020a17cf;
+      }
+      @container page (max-width:940px) {
+        .guide {
+          display: flex;
+          flex-direction: column;
+        }
       }
     `,
   ],
 })
 export class ExtensionPage {
   readonly browsers = browsers;
+  private readonly tl = inject(TranslationService);
+  private readonly theme = inject(ThemeService);
+  readonly selected = signal('');
+  readonly steps = [
+    { id: 'popup', body: 'step2' },
+    { id: 'chart', body: 'step3' },
+    { id: 'alert', body: 'alertHelp' },
+  ];
+  source(id: string) {
+    return '/extension-guide/' + id + '-' + this.tl.lang() + '-' + this.theme.theme() + '.png';
+  }
 }

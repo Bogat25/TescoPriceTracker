@@ -24,19 +24,6 @@
     </div>
   }
 
-  <!-- Tab navigation -->
-  <div class="st-tabs">
-    <button type="button" class="st-tab" [class.active]="activeTab() === 'overview'"  (click)="switchTab('overview')">
-      {{ 'stats.overview' | translate }}
-    </button>
-    <button type="button" class="st-tab" [class.active]="activeTab() === 'product'"  (click)="switchTab('product')">
-      {{ 'stats.product' | translate }}
-    </button>
-  </div>
-
-  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-       TAB 1: PLATFORM OVERVIEW
-  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   @if (activeTab() === 'compare') {
     @if (comparisonLoading()) {
       <div class="st-loading"><span class="loading loading-spinner loading-lg"></span></div>
@@ -47,7 +34,7 @@
     @if (comparison(); as cmp) {
       <div class="st-card">
         <app-sec-label [text]="'stats.compare.title' | translate"/>
-        <p class="st-card-sub">{{ 'stats.compare.sub' | translate }} ({{ cmp.linked_products | number }})</p>
+        <p class="st-card-sub">{{ 'stats.compare.sub' | translate }} ({{ cmp.linked_products | number }}) · {{cmp.date}}</p>
         <div class="st-compare-table">
           <table>
             <thead>
@@ -73,7 +60,7 @@
               </tr>
               @if (cmp.basket.length) {
                 <tr>
-                  <td>{{ 'stats.compare.basket' | translate }} ({{ cmp.basket[cmp.basket.length - 1].items | number }})</td>
+                  <td>{{ 'stats.compare.basket' | translate }} · {{cmp.basket.at(-1)?.date}} ({{ cmp.basket[cmp.basket.length - 1].items | number }})</td>
                   @for (id of cmp.stores; track id) { <td class="font-mono-prices num">{{ basketTotal(id) | number:'1.0-0' }} Ft</td> }
                 </tr>
               }
@@ -117,7 +104,7 @@
     @if (platformLoading()) {
       <div class="st-loading">
         <span class="loading loading-spinner loading-lg"></span>
-        <span>Loading platform statistics…</span>
+        <span>{{ 'catalogue.loading' | translate }}</span>
       </div>
     }
 
@@ -296,274 +283,4 @@
       }
     }
   }
-
-  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-       TAB 2: PRODUCT ANALYSIS
-  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
-  @if (activeTab() === 'product') {
-
-    <!-- Product picker -->
-    <div class="st-card">
-      <app-sec-label [text]="'analysis.pick' | translate"/>
-      <div style="position:relative">
-        <input type="search" class="st-search-input"
-               placeholder="Search by name or TPNC (min. 2 chars)…"
-               [value]="query()"
-               (input)="onSearchInput($any($event.target).value)"
-               autocomplete="off"/>
-        @if (searching()) {
-          <span class="loading loading-spinner loading-sm" style="position:absolute;right:14px;top:50%;transform:translateY(-50%)"></span>
-        }
-        @if (suggestions().length) {
-          <ul class="st-suggestions">
-            @for (s of suggestions(); track s.tpnc) {
-              <li>
-                @if (s.imageUrl) {
-                  <pt-product-image class="st-suggestion-img" [url]="s.imageUrl" [name]="s.name || s.tpnc"/>
-                }
-                <button type="button" class="st-suggestion-btn" (click)="pick(s)">
-                  @if (!s.imageUrl) {
-                    <app-hex-icon [letter]="(s.name || s.tpnc).charAt(0).toUpperCase()" accent="var(--brand)" [size]="32"/>
-                  }
-                  <div style="flex:1;min-width:0">
-                    <div style="font-size:13px;font-weight:600;color:var(--text-primary)">{{ s.name || s.tpnc }}</div>
-                    <div style="font-size:11px;color:var(--text-muted)">TPNC {{ s.tpnc }}</div>
-                  </div>
-                  @if (s.currentPrice !== undefined) {
-                    <div class="font-mono-prices" style="font-size:13px;font-weight:700;flex-shrink:0">{{ s.currentPrice | number:'1.2-2' }} Ft</div>
-                  }
-                </button>
-              </li>
-            }
-          </ul>
-        }
-      </div>
-    </div>
-
-    @if (error()) {
-      <div class="st-error-banner">{{ error() }}</div>
-    }
-    @if (loading()) {
-      <div class="st-loading">
-        <span class="loading loading-spinner loading-lg"></span>
-        <span>Crunching the numbers…</span>
-      </div>
-    }
-
-    @if (!loading() && !selected()) {
-      <div class="st-grid-3">
-        <div class="st-promo-card">
-          <svg width="28" height="32" viewBox="0 0 28 32" style="margin-bottom:8px;opacity:.6">
-            <polygon points="14,0 28,8 28,24 14,32 0,24 0,8" fill="none" stroke="var(--brand)" stroke-width="1.5"/>
-          </svg>
-          <div style="font-size:14px;font-weight:700;color:var(--text-primary)">Price trends</div>
-          <p style="font-size:12px;color:var(--text-muted);margin-top:4px;line-height:1.5">Normal, discount and Clubcard lines over the full tracked period.</p>
-        </div>
-        <div class="st-promo-card">
-          <svg width="28" height="32" viewBox="0 0 28 32" style="margin-bottom:8px;opacity:.6">
-            <polygon points="14,0 28,8 28,24 14,32 0,24 0,8" fill="none" stroke="var(--hex2)" stroke-width="1.5"/>
-          </svg>
-          <div style="font-size:14px;font-weight:700;color:var(--text-primary)">Smart insights</div>
-          <p style="font-size:12px;color:var(--text-muted);margin-top:4px;line-height:1.5">Volatility score, best buying month, trend direction.</p>
-        </div>
-        <div class="st-promo-card">
-          <svg width="28" height="32" viewBox="0 0 28 32" style="margin-bottom:8px;opacity:.6">
-            <polygon points="14,0 28,8 28,24 14,32 0,24 0,8" fill="none" stroke="var(--hex2)" stroke-width="1.5"/>
-          </svg>
-          <div style="font-size:14px;font-weight:700;color:var(--text-primary)">Clubcard savings</div>
-          <p style="font-size:12px;color:var(--text-muted);margin-top:4px;line-height:1.5">Cumulative savings versus paying the normal price.</p>
-        </div>
-      </div>
-    }
-
-    @if (selectedSummary(); as p) {
-
-      <!-- Product header -->
-      <div class="st-card st-product-header-card">
-        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-          @if (p.imageUrl) {
-            <pt-product-image class="st-product-img" [url]="p.imageUrl" [name]="p.name || p.tpnc"/>
-          } @else {
-            <app-hex-icon [letter]="(p.name || p.tpnc).charAt(0).toUpperCase()" accent="var(--brand)" [size]="52"/>
-          }
-          <div style="flex:1;min-width:0">
-            <h2 class="st-product-name">{{ p.name || p.tpnc }}</h2>
-            <div class="st-product-meta">
-              <span>TPNC {{ p.tpnc }}</span>
-              @if (p.packSize) { <span>· {{ p.packSize }}</span> }
-              @if (p.unit) { <span>· {{ p.unit }}</span> }
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
-              <span class="st-insight-chip" [class.green]="trendClass(kpi().trendPct).includes('success')" [class.red]="trendClass(kpi().trendPct).includes('error')">
-                30d: {{ trendLabel(kpi().trendPct) }}
-              </span>
-              <span class="st-insight-chip" [class.green]="buySignalClass(kpi()).includes('success')" [class.amber]="buySignalClass(kpi()).includes('warning')">
-                {{ buySignalLabel(kpi()) }}
-              </span>
-              <span class="st-insight-chip">Volatility: {{ volatilityLabel(kpi().volatility) }}</span>
-            </div>
-          </div>
-          <a [routerLink]="['/products', p.tpnc]" class="st-open-btn">Open detail â†’</a>
-        </div>
-      </div>
-
-      <!-- KPI tiles row 1 -->
-      <div class="metric-grid">
-        <app-hex-kpi [value]="kpi().current !== undefined ? (kpi().current | number:'1.2-2') + ' Ft' : '—'" [label]="'analysis.current' | translate"        accent="var(--hex1)"/>
-        <app-hex-kpi [value]="kpi().min !== undefined ? (kpi().min | number:'1.2-2') + ' Ft' : '—'"     [label]="'analysis.low' | translate"   accent="var(--hex5)"/>
-        <app-hex-kpi [value]="kpi().max !== undefined ? (kpi().max | number:'1.2-2') + ' Ft' : '—'"     [label]="'analysis.high' | translate"  accent="var(--hex3)"/>
-        <app-hex-kpi [value]="kpi().avg !== undefined ? (kpi().avg | number:'1.2-2') + ' Ft' : '—'"     [label]="'analysis.average' | translate" accent="var(--hex4)"/>
-        <app-hex-kpi [value]="kpi().clubcardMin !== undefined ? (kpi().clubcardMin | number:'1.2-2') + ' Ft' : '—'" [label]="'analysis.card' | translate" accent="var(--hex2)"/>
-        <app-hex-kpi [value]="kpi().savingsPct !== undefined ? (kpi().savingsPct | number:'1.0-1') + '%' : '—'" [label]="'analysis.max' | translate" accent="var(--brand)"/>
-      </div>
-
-      <!-- KPI tiles row 2 -->
-      <div class="metric-grid">
-        <app-hex-kpi [value]="volatilityLabel(kpi().volatility)"         [label]="'analysis.volatility' | translate"     [accent]="volatilityClass(kpi().volatility).includes('success') ? 'var(--hex5)' : volatilityClass(kpi().volatility).includes('error') ? 'var(--hex3)' : 'var(--hex2)'"/>
-        <app-hex-kpi [value]="trendLabel(kpi().trendPct)"                [label]="'analysis.trend' | translate"      [accent]="trendClass(kpi().trendPct).includes('success') ? 'var(--hex5)' : 'var(--hex3)'"/>
-        <app-hex-kpi [value]="kpi().bestMonth || '—'"                    [label]="'analysis.month' | translate"     accent="var(--hex5)"/>
-        <app-hex-kpi [value]="kpi().promoFreqPct !== undefined ? (kpi().promoFreqPct | number:'1.0-1') + '%' : '—'" [label]="'analysis.rate' | translate" accent="var(--hex2)"/>
-        <app-hex-kpi [value]="kpi().priceChanges ?? '—'"                 [label]="'analysis.changes' | translate"  accent="var(--hex4)"/>
-        <app-hex-kpi [value]="kpi().daysTracked ?? '—'"                  [label]="'analysis.days' | translate"   accent="var(--hex1)"/>
-      </div>
-
-      <!-- Secondary metrics row -->
-      <div class="st-meta-grid">
-        <div class="st-meta-tile"><div class="st-meta-label">Total data points</div><div class="st-meta-value font-mono-prices">{{ kpi().entryCount }}</div></div>
-        <div class="st-meta-tile"><div class="st-meta-label">Promo records</div><div class="st-meta-value font-mono-prices">{{ kpi().promoCount }}</div></div>
-        <div class="st-meta-tile"><div class="st-meta-label">Tracking since</div><div class="st-meta-value">{{ kpi().firstSeen ? (kpi().firstSeen | date:'mediumDate') : '—' }}</div></div>
-        <div class="st-meta-tile"><div class="st-meta-label">Last observation</div><div class="st-meta-value">{{ kpi().lastSeen ? (kpi().lastSeen | date:'mediumDate') : '—' }}</div></div>
-      </div>
-
-      <!-- Clubcard savings callout -->
-      @if (kpi().clubcardTotalSavings !== undefined) {
-        <div class="st-clubcard-banner">
-          <svg width="24" height="27" viewBox="0 0 24 27" style="flex-shrink:0">
-            <polygon points="12,0 24,6.75 24,20.25 12,27 0,20.25 0,6.75" fill="rgba(245,166,35,.3)" stroke="var(--hex2)" stroke-width="1.5"/>
-          </svg>
-          <div>
-            <div style="font-weight:700;color:var(--hex2);font-size:13px">Clubcard total savings</div>
-            <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;line-height:1.5">
-              Across all tracked entries, Clubcard members would have saved
-              <strong style="color:var(--hex2)" class="font-mono-prices">{{ kpi().clubcardTotalSavings | number:'1.2-2' }} Ft</strong>
-              vs the normal price.
-            </div>
-          </div>
-        </div>
-      }
-
-      <!-- Smart insights panel -->
-      @if (insights().length) {
-        <div class="st-card">
-          <app-sec-label [text]="'analysis.insights' | translate"/>
-          <ul class="st-insights-list">
-            @for (insight of insights(); track insight) {
-              <li class="st-insight-row">
-                <svg width="10" height="11" viewBox="0 0 10 11" style="flex-shrink:0;margin-top:2px">
-                  <polygon points="5,0 10,2.75 10,8.25 5,11 0,8.25 0,2.75" fill="var(--hex2)" opacity="0.7"/>
-                </svg>
-                <span>{{ insight }}</span>
-              </li>
-            }
-          </ul>
-        </div>
-      }
-
-      <!-- Server-computed stats -->
-      @if (serverStats(); as s) {
-        <div class="st-card">
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-            <app-sec-label [text]="'analysis.server' | translate"/>
-            <span style="font-size:11px;color:var(--text-muted);margin-left:auto">from /stats API</span>
-          </div>
-          <div class="st-meta-grid">
-            @if (s['min'] !== undefined) {
-              <div class="st-meta-tile"><div class="st-meta-label">Min</div><div class="st-meta-value font-mono-prices" style="color:var(--hex5)">{{ s['min'] | number:'1.2-2' }} Ft</div></div>
-            }
-            @if (s['max'] !== undefined) {
-              <div class="st-meta-tile"><div class="st-meta-label">Max</div><div class="st-meta-value font-mono-prices" style="color:var(--hex3)">{{ s['max'] | number:'1.2-2' }} Ft</div></div>
-            }
-            @if (s['avg'] !== undefined) {
-              <div class="st-meta-tile"><div class="st-meta-label">Avg</div><div class="st-meta-value font-mono-prices">{{ s['avg'] | number:'1.2-2' }} Ft</div></div>
-            }
-            @if (s['current'] !== undefined) {
-              <div class="st-meta-tile"><div class="st-meta-label">Current</div><div class="st-meta-value font-mono-prices">{{ s['current'] | number:'1.2-2' }} Ft</div></div>
-            }
-            @if (s['pointCount'] !== undefined) {
-              <div class="st-meta-tile"><div class="st-meta-label">Points</div><div class="st-meta-value font-mono-prices">{{ s['pointCount'] }}</div></div>
-            }
-          </div>
-        </div>
-      }
-
-      <!-- Charts row 1: price history only -->
-      <div class="st-card">
-        <div class="st-card-header" style="margin-bottom:12px">
-          <app-sec-label [text]="'analysis.history' | translate"/>
-          <span style="font-size:11px;color:var(--text-muted)">Normal · Discount · Clubcard</span>
-        </div>
-        <div class="st-chart-area st-chart-lg">
-          <canvas #lineChart></canvas>
-        </div>
-      </div>
-
-      <!-- Charts row 2: promo doughnut + monthly avg -->
-      <div class="st-grid-2 st-grid-1-2">
-        <div class="st-card">
-          <app-sec-label [text]="'analysis.promo' | translate"/>
-          <div class="st-chart-area st-chart-md">
-            <canvas #promoDoughnut></canvas>
-          </div>
-        </div>
-        <div class="st-card">
-          <app-sec-label [text]="'analysis.monthly' | translate"/>
-          <div class="st-chart-area st-chart-md">
-            <canvas #monthlyBar></canvas>
-          </div>
-        </div>
-      </div>
-
-      <!-- Charts row 3: clubcard savings only -->
-      <div class="st-card">
-        <app-sec-label [text]="'analysis.cardSavings' | translate"/>
-        <div class="st-chart-area st-chart-md">
-          <canvas #savingsBar></canvas>
-        </div>
-      </div>
-
-      <!-- Chart: price distribution -->
-      <div class="st-card">
-        <app-sec-label [text]="'analysis.histogram' | translate"/>
-        <div class="st-chart-area st-chart-md">
-          <canvas #distributionBar></canvas>
-        </div>
-      </div>
-
-      <!-- Charts row 4: year-over-year + month-over-month -->
-      <div class="st-grid-2">
-        <div class="st-card">
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
-            <app-sec-label [text]="'analysis.year' | translate"/>
-            <span style="font-size:11px;color:var(--text-muted)">min / avg / max per year</span>
-          </div>
-          <div class="st-chart-area st-chart-md">
-            <canvas #yoyBar></canvas>
-          </div>
-        </div>
-        <div class="st-card">
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
-            <app-sec-label [text]="'analysis.delta' | translate"/>
-            <span style="font-size:11px;color:var(--text-muted);margin-left:auto">green = cheaper, red = more expensive</span>
-          </div>
-          <div class="st-chart-area st-chart-md">
-            <canvas #deltaBar></canvas>
-          </div>
-        </div>
-      </div>
-
-
-    }
-  } <!-- end activeTab === 'product' -->
-
 </div>
-

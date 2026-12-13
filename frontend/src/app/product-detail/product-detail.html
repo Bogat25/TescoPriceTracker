@@ -85,7 +85,7 @@
         </div>
         @if (ek.discountCurrent !== null) {
           <div class="pd-kpi-tile">
-            <div class="pd-kpi-label">Current discount</div>
+            <div class="pd-kpi-label">{{ 'price.promo' | translate }}</div>
             <div class="pd-kpi-value font-mono-prices" style="color:var(--text-up)">{{ ek.discountCurrent }} Ft</div>
           </div>
         }
@@ -117,129 +117,11 @@
       </div>
     }
 
-    <!-- Main 2-column: chart + insights -->
-    <div class="pd-main-grid">
-      <!-- Price chart -->
-      <div class="pd-card">
-        <div class="pd-card-header">
-          <app-sec-label [text]="'analysis.channels' | translate"/>
-          <div class="pd-range-btns">
-            @for (r of [7, 30, 90]; track r) {
-              <button type="button" class="pd-range-btn"
-                      [class.active]="chartRange() === r"
-                      (click)="setRange(r === 7 ? 7 : r === 30 ? 30 : 90)">
-                {{ r }}d
-              </button>
-            }
-          </div>
-        </div>
-        <div class="pd-chart-wrap">
-          <canvas #chartCanvas></canvas>
-          @if (!hasChannelData()) {
-            <p class="pd-no-data">No price history available yet.</p>
-          }
-        </div>
-      </div>
-
-      <!-- Smart insights + alert form -->
-      <div class="pd-side-col">
-        <!-- Smart insights -->
-        <div class="pd-card pd-card-amber">
-          <app-sec-label [text]="'analysis.insights' | translate"/>
-          @if (stats(); as s) {
-            <div class="pd-insights-list">
-              <div class="pd-insight-row">
-                <svg width="20" height="23" viewBox="0 0 20 23">
-                  <polygon points="10,0 20,5.75 20,17.25 10,23 0,17.25 0,5.75"
-                           [attr.fill]="buySignal() === 'good' ? 'rgba(0,138,0,.33)' : 'rgba(245,166,35,.33)'"
-                           [attr.stroke]="buySignal() === 'good' ? 'var(--hex5)' : 'var(--hex2)'"
-                           stroke-width="1"/>
-                </svg>
-                <span class="pd-insight-text">
-                  @if (buySignal() === 'good') {
-                    <strong style="color:var(--hex5)">Good time to buy</strong> — at or below average
-                  } @else if (buySignal() === 'above') {
-                    <strong style="color:var(--hex2)">Above average</strong> — consider waiting
-                  } @else { No avg data available }
-                </span>
-              </div>
-              <div class="pd-insight-row">
-                <svg width="20" height="23" viewBox="0 0 20 23">
-                  <polygon points="10,0 20,5.75 20,17.25 10,23 0,17.25 0,5.75"
-                           [attr.fill]="trendPct() !== null && trendPct()! < 0 ? 'rgba(0,138,0,.22)' : 'rgba(238,28,37,.22)'"
-                           [attr.stroke]="trendPct() !== null && trendPct()! < 0 ? 'var(--hex5)' : 'var(--hex3)'"
-                           stroke-width="1"/>
-                </svg>
-                <span class="pd-insight-text">
-                  Trend:
-                  <strong [style.color]="trendPct() !== null && trendPct()! < 0 ? 'var(--hex5)' : 'var(--hex3)'">
-                    @if (trendPct() !== null && trendPct()! > 0) { &uarr; +{{ trendPct() }}% }
-                    @else if (trendPct() !== null) { &darr; {{ trendPct() }}% }
-                    @else { Unknown }
-                  </strong>
-                </span>
-              </div>
-              <div class="pd-insight-row">
-                <svg width="20" height="23" viewBox="0 0 20 23">
-                  <polygon points="10,0 20,5.75 20,17.25 10,23 0,17.25 0,5.75"
-                           fill="rgba(0,83,159,.22)" stroke="var(--brand)" stroke-width="1"/>
-                </svg>
-                <span class="pd-insight-text">
-                  Range: <strong>{{ effectiveKpi()?.min ?? '?' }} Ft</strong> - <strong>{{ effectiveKpi()?.max ?? '?' }} Ft</strong>
-                </span>
-              </div>
-            </div>
-          } @else {
-            <p style="font-size:12px;color:var(--text-muted)">Stats unavailable.</p>
-          }
-        </div>
-
-        <!-- Price alert form -->
-        <div class="pd-card pd-card-blue">
-          <app-sec-label [text]="'analysis.trigger' | translate"/>
-          @if (auth.authenticated()) {
-            <div class="pd-alert-type-btns">
-              <button type="button" class="pd-type-btn" [class.active]="alertType === 'TARGET_PRICE'"
-                      (click)="alertType = 'TARGET_PRICE'">Flat price (Ft)</button>
-              <button type="button" class="pd-type-btn" [class.active]="alertType === 'PERCENTAGE_DROP'"
-                      (click)="alertType = 'PERCENTAGE_DROP'">% drop</button>
-            </div>
-            @if (alertType === 'TARGET_PRICE') {
-              <div class="pd-alert-input-row">
-                <input type="number" step="0.01" min="0.01" class="pd-input"
-                       placeholder="Target (Ft)" [(ngModel)]="alertTargetPrice" name="targetPrice"/>
-                <button type="button" class="pd-save-btn" (click)="saveAlert()" [disabled]="alertSaving()">
-                  @if (alertSaving()) { <span class="loading loading-spinner loading-xs"></span> }
-                  @else { Set trigger }
-                </button>
-              </div>
-              @if (currentPrice !== null) {
-                <p class="pd-hint">Current: {{ currentPrice }} Ft — triggers at or below target</p>
-              }
-            } @else {
-              <div class="pd-alert-input-row">
-                <input type="number" step="1" min="1" max="100" class="pd-input"
-                       placeholder="e.g. 10 (%)" [(ngModel)]="alertDropPercentage" name="dropPercentage"/>
-                <button type="button" class="pd-save-btn" (click)="saveAlert()" [disabled]="alertSaving()">
-                  @if (alertSaving()) { <span class="loading loading-spinner loading-xs"></span> }
-                  @else { Set trigger }
-                </button>
-              </div>
-              @if (currentPrice !== null) {
-                <p class="pd-hint">Base: {{ currentPrice }} Ft — notified on this % drop</p>
-              }
-            }
-            @if (alertMessage()) {
-              <p class="pd-alert-msg">{{ alertMessage() }}</p>
-            }
-          } @else {
-            <p class="pd-hint">
-              <button type="button" class="pd-login-link" (click)="auth.login()">Log in</button>
-              to save price alerts for this product.
-            </p>
-          }
-        </div>
-      </div>
+    <div class="history-layout">
+      <pt-product-history [series]="series()"/>
+      @if (storeOffer(); as offer) {
+        <app-store-alert-form [target]="offer.ref" [offers]="[offer]"/>
+      }
     </div>
 
     <!-- Product details + extra info -->

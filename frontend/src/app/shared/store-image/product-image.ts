@@ -12,7 +12,7 @@ import { NavigationStart, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Icon } from '../icon';
 import { TranslatePipe } from '../translate.pipe';
-import { StoreImage } from './store-image';
+import { StoreImage, localImageUrl, fullImageUrl } from './store-image';
 
 @Injectable({ providedIn: 'root' })
 class ImagePreview {
@@ -64,10 +64,10 @@ export class ProductImage {
   readonly name = input.required<string>();
 }
 
-/** One native dialog for every thumbnail on the page, including paginated lists. */
+/** One native dialog for enlarged product photos. */
 @Component({
   selector: 'pt-image-viewer',
-  imports: [StoreImage, Icon, TranslatePipe],
+  imports: [Icon, TranslatePipe],
   template: `
     <dialog
       #viewer
@@ -87,7 +87,13 @@ export class ProductImage {
             <pt-icon name="close" />
           </button>
         </div>
-        <img [storeImage]="photo.url" [alt]="photo.name" referrerpolicy="no-referrer" />
+        <img
+          [src]="large(photo.url)"
+          [alt]="photo.name"
+          referrerpolicy="no-referrer"
+          (error)="fallback($event, photo.url)"
+          (load)="checkSize($event, photo.url)"
+        />
       }
     </dialog>
   `,
@@ -153,6 +159,19 @@ export class ImageViewer {
       .subscribe((event) => {
         if (event instanceof NavigationStart) this.viewer()?.nativeElement.close();
       });
+  }
+
+  readonly large = fullImageUrl;
+
+  checkSize(event: Event, url: string) {
+    // The proxy represents a missing rendition as a transparent pixel.
+    if ((event.target as HTMLImageElement).naturalWidth <= 1) this.fallback(event, url);
+  }
+
+  fallback(event: Event, url: string) {
+    const img = event.target as HTMLImageElement;
+    const original = localImageUrl(url);
+    if (img.getAttribute('src') !== original) img.src = original;
   }
 
   closeOnBackdrop(event: MouseEvent) {

@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { StoreImage, localImageUrl } from './store-image';
+import { StoreImage, localImageUrl, fullImageUrl } from './store-image';
 
 const TESCO = 'https://digitalcontent.api.tesco.com/v2/media/ghs/a/b_1.jpeg?h=225&w=225';
 const AUCHAN = 'https://ahuazurewebblob0-d2geauehc9ekc7ey.z01.azurefd.net/auchan/cache/product_medium/product/1/x.png';
@@ -44,5 +44,14 @@ describe('StoreImage', () => {
     fixture.detectChanges();
     expect(img.getAttribute('src')).toBe(localImageUrl(AUCHAN));
     expect(img.style.visibility).toBe('');
+  });
+});
+
+describe('full image requests',()=>{
+  it('uses the cache for larger photos and keeps thumbnails unchanged',()=>{
+    expect(fullImageUrl(TESCO)).toContain('?h=1000&w=1000');
+    expect(fullImageUrl(AUCHAN)).toBe('/img/auchan/auchan/cache/product_large/product/1/x.png');
+    expect(localImageUrl(TESCO)).toContain('?h=225&w=225');
+    expect(fullImageUrl('https://example.com/p.png')).toBe('https://example.com/p.png');
   });
 });

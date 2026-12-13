@@ -201,7 +201,7 @@ server {
         types { }
         default_type image/svg+xml;
         add_header Cache-Control "public, max-age=3600" always;
-        return 200 '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>';
+        return 200 '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" viewBox="0 0 1 1"/>';
     }
 
     # ── Requests back to the gateway ─────────────────────────────────────────
