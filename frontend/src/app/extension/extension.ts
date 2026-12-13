@@ -139,7 +139,8 @@ export const browsers = [
         background: var(--hover-bg);
         border-radius: 50%;
       }
-      p {
+      /* Only the page body: the header keeps its light text on the dark band. */
+      section p {
         color: var(--text-secondary);
         font-size: 15px;
         margin: 10px 0 18px;
@@ -169,6 +170,10 @@ export const browsers = [
         overflow: hidden;
         cursor: zoom-in;
         border: 1px solid var(--border-color);
+      }
+      /* Wide screens: the screenshots stop growing well before full size. */
+      .example {
+        max-width: 1000px;
       }
       .popup .example {
         max-width: 348px;

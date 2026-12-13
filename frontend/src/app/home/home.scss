@@ -347,6 +347,35 @@ dialog {
     text-decoration: underline;
   }
 }
+/* Wide screens: the price table and the categories side by side, eight rows
+   each, and the price trend chart across the full width below them. The
+   1900px matches WIDE_PAGE in home.ts, which switches both lists to eight. */
+@container page (min-width:1900px) {
+  .main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(360px, 1fr);
+    column-gap: 22px;
+    align-items: start;
+  }
+  .panels {
+    display: contents;
+  }
+  .drops {
+    grid-column: 1;
+    grid-row: 1;
+    margin-bottom: 0;
+  }
+  .categories-panel {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 30px;
+  }
+  .trends-panel {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: 22px;
+  }
+}
 @container page (max-width:920px) {
   .metrics pt-icon,
   .trend {

@@ -153,6 +153,8 @@
       }
 
 
+      <!-- On wide screens the charts below sit in columns (statistics.scss). -->
+      <div class="st-charts">
       <!-- Price Index chart (full-width, hero) -->
       @if (priceIndex().length) {
         <div class="st-card st-card-full">
@@ -265,6 +267,7 @@
           </div>
         </div>
       }
+      </div>
 
       <!-- Discount events by weekday tile grid -->
       @if (discountByWeekday().length) {

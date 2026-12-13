@@ -207,3 +207,22 @@
   td { padding: 8px 10px; border-bottom: 1px solid var(--border-color); color: var(--text-primary); }
   .num { text-align: right; white-space: nowrap; }
 }
+
+/* ── Wide screens: the charts in three columns ── */
+@container page (min-width:1900px) {
+  .st-charts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
+    > .st-card { margin-bottom: 0; }
+  }
+  /* The price index, the biggest discounts and today's drops keep the full width. */
+  .st-charts > .st-card-full,
+  .st-charts > .st-card:has(.st-chart-lg),
+  .st-charts > .st-card:has(.st-drops-table) { grid-column: 1 / -1; }
+  /* Price tiers, discount by weekday and volatility share one row. */
+  .st-charts > .st-grid-2 { display: contents; }
+  .st-charts .st-chart-sm,
+  .st-charts .st-chart-md { height: 280px; }
+}

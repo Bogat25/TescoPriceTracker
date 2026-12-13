@@ -340,3 +340,6 @@
   .al-divider { grid-column:1/-1; }
   .al-row { justify-content:space-between; padding:18px; }
 }
+@container page (min-width:1800px) {
+  .al-list { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}

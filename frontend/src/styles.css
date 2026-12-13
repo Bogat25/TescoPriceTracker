@@ -62,7 +62,7 @@
   --shadow-sm: none;
   --shadow-md: 0 6px 20px #06192f12;
   --page-pad: clamp(20px, 2.4vw, 48px);
-  --page-width: 1860px;
+  --page-width: 2560px;
 }
 [data-theme='dark'] {
   color-scheme: dark;

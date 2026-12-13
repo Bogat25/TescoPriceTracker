@@ -57,7 +57,7 @@
       <p>{{ 'catalogue.sort.relevance' | translate }}</p>
     }
     @if (!searching()) {
-      <div class="pl-mobile-sort">
+      <div class="pl-mobile-sort" [class.pl-sort-shown]="cards()">
         @for (column of columns; track column.field) {
           <button type="button" [class.selected]="sortField() === column.field" (click)="setSort(column.field)">
             {{ column.label | translate }} {{ sortIcon(column.field) }}
@@ -65,6 +65,14 @@
         }
       </div>
     }
+    @if (cards()) {
+      <!-- Wide screens: the same product cards as search, many per row. -->
+      <ul class="pl-grid">
+        @for (row of rows(); track $index) {
+          <li><app-product-row-card [row]="row"/></li>
+        }
+      </ul>
+    } @else {
     <div class="pl-table-wrap">
       <table class="pl-table">
         <thead>
@@ -133,6 +141,7 @@
         </tbody>
       </table>
     </div>
+    }
 
     @if (hasMore()) {
       <div class="pl-load-more">
