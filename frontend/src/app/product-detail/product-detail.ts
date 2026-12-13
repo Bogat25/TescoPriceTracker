@@ -14,6 +14,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { TranslationService } from '../services/translation.service';
 import { TranslatePipe } from '../shared/translate.pipe';
+import { ProductImage } from '../shared/store-image/product-image';
 import { HexIcon }    from '../shared/hex-icon/hex-icon';
 import { HexKpi }     from '../shared/hex-kpi/hex-kpi';
 import { SecLabel }   from '../shared/sec-label/sec-label';
@@ -104,7 +105,7 @@ interface KpiAgg {
 
 @Component({
   selector: 'app-product-detail',
-  imports: [CommonModule, FormsModule, RouterLink, HexIcon, HexKpi, SecLabel, TranslatePipe],
+  imports: [CommonModule, FormsModule, RouterLink, ProductImage, HexIcon, HexKpi, SecLabel, TranslatePipe],
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.scss',
 })
@@ -389,7 +390,7 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
         borderColor: col.border,
         backgroundColor: ch === 'normal' ? col.bg : 'transparent',
         fill: ch === 'normal',
-        tension: 0.25,
+        tension: 0,
         pointRadius: 2,
         borderWidth: 2,
         spanGaps: true,
@@ -726,7 +727,7 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
       const byTs = new Map(series.map((d) => [d.x, d.y]));
       const data = timeline.map((t) => byTs.has(t) ? (byTs.get(t) as number) : null);
       const col = CHANNEL_COLOURS[ch];
-      return { label: ch.charAt(0).toUpperCase() + ch.slice(1), data, borderColor: col.border, backgroundColor: col.bg, fill: ch === 'normal', tension: 0.3, pointRadius: 2, borderWidth: 2, spanGaps: true };
+      return { label: ch.charAt(0).toUpperCase() + ch.slice(1), data, borderColor: col.border, backgroundColor: col.bg, fill: ch === 'normal', tension: 0, pointRadius: 2, borderWidth: 2, spanGaps: true };
     }).filter((d): d is NonNullable<typeof d> => d !== null);
     if (!datasets.length) return;
     this.analyticsCharts.push(new Chart(canvas, {

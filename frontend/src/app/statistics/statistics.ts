@@ -62,7 +62,7 @@ import {
   StoreComparison,
   offerLink,
 } from '../services/platform-stats.service';
-import { StoreImage } from '../shared/store-image/store-image';
+import { ProductImage } from '../shared/store-image/product-image';
 
 Chart.register(
   LineController,
@@ -116,7 +116,7 @@ interface KpiAgg {
 
 @Component({
   selector: 'app-statistics',
-  imports: [CommonModule, FormsModule, RouterLink, HexIcon, HexKpi, SecLabel, TranslatePipe, StoreImage],
+  imports: [CommonModule, FormsModule, RouterLink, HexIcon, HexKpi, SecLabel, TranslatePipe, ProductImage],
   templateUrl: './statistics.html',
   styleUrl: './statistics.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -350,7 +350,7 @@ export class Statistics implements AfterViewInit, OnDestroy {
             borderColor: 'rgb(59, 130, 246)',
             backgroundColor: 'rgba(59, 130, 246, 0.1)',
             fill: true,
-            tension: 0.3,
+            tension: 0,
             pointRadius: 0,
             pointHoverRadius: 4,
             borderWidth: 2,
@@ -860,7 +860,7 @@ export class Statistics implements AfterViewInit, OnDestroy {
           borderColor: col.border,
           backgroundColor: col.bg,
           fill: channel === 'normal',
-          tension: 0.3,
+          tension: 0,
           pointRadius: 2,
           pointHoverRadius: 5,
           borderWidth: 2,
@@ -1327,7 +1327,7 @@ export class Statistics implements AfterViewInit, OnDestroy {
               borderColor: CHANNEL_COLOURS.clubcard.border,
               backgroundColor: CHANNEL_COLOURS.clubcard.bg,
               fill: true,
-              tension: 0.4,
+              tension: 0,
               pointRadius: 1,
               pointHoverRadius: 4,
               borderWidth: 2,

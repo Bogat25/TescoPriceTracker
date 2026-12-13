@@ -11,6 +11,8 @@
 .pd-back-link { color: var(--brand); font-size: 13px; text-decoration: underline; }
 
 /* ── Header ─────────────────────────────────── */
+.pd-header pt-product-image { width:82px; height:82px; padding:4px; border-radius:8px; }
+.pd-header > div { flex:1 1 160px; min-width:0; }
 .pd-header {
   padding:20px; background:var(--surface-card); border:1px solid var(--border-color); border-radius:10px; flex-wrap:wrap; overflow-wrap:anywhere;
   display: flex;

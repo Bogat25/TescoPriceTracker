@@ -1,6 +1,7 @@
-import { Component, OnInit, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { switchMap } from 'rxjs';
 import { CategoriesService, CategoryInfo, categoryLink } from '../services/categories.service';
 import { StoresService } from '../services/stores.service';
@@ -26,10 +27,14 @@ interface CategoryGroup {
         <p>{{ 'categories.sub' | translate }}</p>
       </header>
 
+      @if (categories.available()) {
+        <input type="search" #search [placeholder]="'categories.search' | translate"
+               [attr.aria-label]="'categories.search' | translate" (input)="term.set(search.value)" />
+      }
       @if (!categories.loaded()) {
         <div class="cat-loading"><span class="loading loading-spinner loading-lg"></span></div>
       } @else if (!groups().length) {
-        <p class="cat-sub">{{ 'categories.empty' | translate }}</p>
+        <p class="cat-sub">{{ (categories.available() ? 'categories.noMatch' : 'categories.empty') | translate }}</p>
       } @else {
         <div class="cat-groups">
           @for (group of groups(); track group.name) {
@@ -52,6 +57,10 @@ interface CategoryGroup {
     </div>
   `,
   styles: [`
+    input {
+      width:min(100%,480px); font-size:16px; margin-bottom:20px; padding:10px 14px;
+      border-radius:8px; border:1px solid var(--border-color); background:var(--surface-card);
+    }
     .cat-sub { font-size: 14px; color: var(--text-secondary); margin: 4px 0 20px; }
     .cat-loading { display: flex; justify-content: center; padding: 48px 0; }
     .cat-groups { columns: 300px; column-gap: 24px; }
@@ -71,21 +80,25 @@ interface CategoryGroup {
     .cat-count { color: var(--text-muted); font-variant-numeric: tabular-nums; }
   `],
 })
-export class CategoriesPage implements OnInit {
+export class CategoriesPage {
   readonly categories = inject(CategoriesService);
   private stores = inject(StoresService);
 
+  readonly term = signal('');
   readonly groups = computed<CategoryGroup[]>(() => {
     const groups = new Map<string, CategoryInfo[]>();
-    for (const category of this.categories.categories()) {
+    for (const category of this.categories.matching(this.term())) {
       const name = category.names[0] ?? '';
       groups.set(name, [...(groups.get(name) ?? []), category]);
     }
     return [...groups].map(([name, categories]) => ({ name, categories }));
   });
 
-  ngOnInit(): void {
-    this.stores.load().pipe(switchMap(() => this.categories.load(this.stores.storesParam()))).subscribe();
+  constructor() {
+    this.stores.load().pipe(
+      switchMap(() => this.categories.load(this.stores.storesParam())),
+      takeUntilDestroyed(),
+    ).subscribe();
   }
 
   link(category: CategoryInfo): string[] {

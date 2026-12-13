@@ -318,10 +318,11 @@
           <ul class="st-suggestions">
             @for (s of suggestions(); track s.tpnc) {
               <li>
+                @if (s.imageUrl) {
+                  <pt-product-image class="st-suggestion-img" [url]="s.imageUrl" [name]="s.name || s.tpnc"/>
+                }
                 <button type="button" class="st-suggestion-btn" (click)="pick(s)">
-                  @if (s.imageUrl) {
-                    <img [storeImage]="s.imageUrl" [alt]="s.name || s.tpnc" class="st-suggestion-img" loading="lazy" referrerpolicy="no-referrer"/>
-                  } @else {
+                  @if (!s.imageUrl) {
                     <app-hex-icon [letter]="(s.name || s.tpnc).charAt(0).toUpperCase()" accent="var(--brand)" [size]="32"/>
                   }
                   <div style="flex:1;min-width:0">
@@ -381,8 +382,7 @@
       <div class="st-card st-product-header-card">
         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
           @if (p.imageUrl) {
-            <img [storeImage]="p.imageUrl" [alt]="p.name || p.tpnc"
-                 class="st-product-img" referrerpolicy="no-referrer"/>
+            <pt-product-image class="st-product-img" [url]="p.imageUrl" [name]="p.name || p.tpnc"/>
           } @else {
             <app-hex-icon [letter]="(p.name || p.tpnc).charAt(0).toUpperCase()" accent="var(--brand)" [size]="52"/>
           }

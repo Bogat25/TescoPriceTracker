@@ -292,7 +292,7 @@ server {
         try_files /index.hu.html =404;
     }
 
-    location ~ ^/hu(?:/|/(?:search|products|categories|statistics|privacy)/?)?$ {
+    location ~ ^/hu(?:/|/(?:search|products|categories|statistics|extension|privacy)/?)?$ {
         try_files /index.hu.html =404;
     }
 
@@ -314,7 +314,7 @@ server {
         try_files /index.html =404;
     }
 
-    location ~ ^/(?:search|products|categories|statistics|privacy)/?$ {
+    location ~ ^/(?:search|products|categories|statistics|extension|privacy)/?$ {
         try_files $uri /index.html;
     }
 

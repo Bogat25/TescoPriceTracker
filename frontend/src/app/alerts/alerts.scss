@@ -134,7 +134,7 @@
   overflow: hidden;
   background: var(--surface-card-alt);
   border: 1px solid var(--border-color);
-  img { width: 100%; height: 100%; object-fit: contain; padding: 3px; box-sizing: border-box; }
+  pt-product-image { width:100%; height:100%; padding:3px; }
 }
 .al-row-info {
   flex: 1;

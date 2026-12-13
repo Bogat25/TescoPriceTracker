@@ -42,7 +42,8 @@
   "content_scripts": [
     {
       "matches": [
-        "https://bevasarlas.tesco.hu/shop/*/products/*"
+        "https://bevasarlas.tesco.hu/shop/*/products/*",
+        "https://bevasarlas.tesco.hu/groceries/*/products/*"
       ],
       "js": ["content/chart.umd.min.js", "content/alerts-panel.js", "content/content.js"],
       "css": ["content/content.css"],

@@ -1,0 +1,84 @@
+@if (categories.available()) {
+  <div class="cf-wrap">
+    <label [for]="selectId()">{{ 'categories.label' | translate }}</label>
+    <div class="cf-field">
+      <input
+        #field
+        type="text"
+        role="combobox"
+        autocomplete="off"
+        spellcheck="false"
+        [id]="selectId()"
+        aria-autocomplete="list"
+        [attr.aria-expanded]="open()"
+        [attr.aria-controls]="open() ? listId() : null"
+        [attr.aria-activedescendant]="open() && active() >= 0 ? listId() + '-' + active() : null"
+        [placeholder]="(open() ? 'categories.search' : 'categories.all') | translate"
+        [value]="open() ? term() : current()"
+        (focus)="start()"
+        (click)="start()"
+        (input)="type(field.value)"
+        (blur)="close()"
+        (keydown)="key($event)"
+      />
+      <button
+        type="button"
+        class="cf-toggle"
+        tabindex="-1"
+        [attr.aria-label]="'categories.browse' | translate"
+        (mousedown)="$event.preventDefault()"
+        (click)="toggle()"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M3 6l5 5 5-5" stroke-width="1.5" />
+        </svg>
+      </button>
+      @if (open()) {
+        <div class="cf-popup" (mousedown)="$event.preventDefault()">
+          <ul role="listbox" [id]="listId()" [attr.aria-label]="'categories.label' | translate">
+            @if (!term().trim()) {
+              <li
+                #option
+                role="option"
+                [id]="listId() + '-0'"
+                [attr.aria-selected]="!categories.selected()"
+                [class.active]="active() === 0"
+                (click)="choose('')"
+              >
+                {{ 'categories.all' | translate }}
+              </li>
+            }
+            @for (category of matches(); track category.id; let i = $index) {
+              <li
+                #option
+                role="option"
+                [id]="listId() + '-' + (i + 1)"
+                [attr.aria-selected]="category.id === categories.selected()"
+                [class.active]="active() === i + 1"
+                (click)="choose(category.id)"
+              >
+                <span>{{ category.name }}</span
+                ><small>{{ category.products }}</small>
+              </li>
+            }
+          </ul>
+          @if (!matches().length) {
+            <p role="status">{{ 'categories.noMatch' | translate }}</p>
+          }
+        </div>
+      }
+    </div>
+    @if (categories.selected()) {
+      <button type="button" class="cf-clear" (click)="choose('')">
+        <pt-icon name="close" />{{ 'categories.clear' | translate }}
+      </button>
+    }
+  </div>
+}

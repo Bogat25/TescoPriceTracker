@@ -251,27 +251,12 @@
 <section class="panel extension" id="extension">
   <pt-icon name="browser" />
   <div>
-    <h2>{{ 'home.extension' | translate }}</h2>
+    <h2><a routerLink="/extension">{{ 'home.extension' | translate }} →</a></h2>
     <p>{{ 'home.extText' | translate }}</p>
   </div>
   <div class="browsers">
-    <a
-      href="https://chromewebstore.google.com/detail/tesco-price-tracker/ogplfheldabgaoplofjndmbgfgpgplba?hl=en"
-      target="_blank"
-      rel="noopener noreferrer"
-      >Chrome <pt-icon name="next"
-    /></a>
-    <a
-      href="https://microsoftedge.microsoft.com/addons/detail/tesco-price-tracker/hmackcokbogndgnjhicbkbmefmpmlbin"
-      target="_blank"
-      rel="noopener noreferrer"
-      >Edge <pt-icon name="next"
-    /></a>
-    <a
-      href="https://addons.mozilla.org/en-US/firefox/addon/tesco-price-tracker/"
-      target="_blank"
-      rel="noopener noreferrer"
-      >Firefox <pt-icon name="next"
-    /></a>
+    @for (browser of browsers; track browser.name) {
+      <a [href]="browser.href" target="_blank" rel="noopener noreferrer">{{ browser.name }} <pt-icon name="next"/></a>
+    }
   </div>
 </section>

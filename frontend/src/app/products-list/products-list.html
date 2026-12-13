@@ -90,11 +90,9 @@
           @for (row of rows(); track $index) {
             <tr class="pl-row">
               <td class="pl-td pl-td-icon">
-                <a [routerLink]="link(row)">
-                  @if (row.image_url) {
-                    <img [storeImage]="row.image_url" [alt]="row.name || ''" class="pl-thumb" loading="lazy" referrerpolicy="no-referrer"/>
-                  }
-                </a>
+                @if (row.image_url) {
+                  <pt-product-image [url]="row.image_url" [name]="row.name || ''" class="pl-thumb"/>
+                }
               </td>
               <td class="pl-td pl-td-name">
                 <a [routerLink]="link(row)" class="pl-name">{{ row.name }}</a>

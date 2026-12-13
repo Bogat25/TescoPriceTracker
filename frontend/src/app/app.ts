@@ -1,13 +1,8 @@
 import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  NavigationEnd,
-  NavigationSkipped,
-  Router,
-  RouterLink,
-  RouterLinkActive,
-  RouterOutlet,
-} from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ImageViewer } from './shared/store-image/product-image';
+import { LanguageFlag } from './shared/language-flag';
 import { AuthService } from './services/auth.service';
 import { ThemeService } from './services/theme.service';
 import { TranslationService } from './services/translation.service';
@@ -18,7 +13,17 @@ import { Brand, Icon } from './shared/icon';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Sidebar, Brand, Icon, TranslatePipe],
+  imports: [
+    LanguageFlag,
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    Sidebar,
+    Brand,
+    Icon,
+    TranslatePipe,
+    ImageViewer,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -42,19 +47,14 @@ export class App {
     const router = inject(Router);
     let lastPath = '';
     router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
-      if (event instanceof NavigationSkipped && event.url === '/#extension') this.showExtension();
       if (!(event instanceof NavigationEnd)) return;
       const path = event.urlAfterRedirects.split(/[?#]/)[0];
       if (router.parseUrl(event.urlAfterRedirects).fragment === 'extension' && path === '/') {
-        requestAnimationFrame(() => this.showExtension());
+        void router.navigateByUrl('/extension', { replaceUrl: true });
       } else if (lastPath !== path || path === '/') {
         this.scroll().nativeElement.scrollTop = 0;
       }
       lastPath = path;
     });
-  }
-
-  showExtension() {
-    this.scroll().nativeElement.querySelector('#extension')?.scrollIntoView();
   }
 }

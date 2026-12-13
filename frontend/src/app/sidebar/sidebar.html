@@ -27,8 +27,9 @@
     <pt-icon name="grid" /><span>{{ 'footer.categories' | translate }}</span>
   </a>
   <a
-    routerLink="/"
-    fragment="extension"
+    routerLink="/extension"
+    routerLinkActive="current"
+    ariaCurrentWhenActive="page"
     [title]="'nav.extension' | translate"
     [attr.aria-label]="'nav.extension' | translate"
   >
@@ -47,7 +48,7 @@
     [title]="'lang.' + other | translate"
     [attr.aria-label]="'lang.' + other | translate"
   >
-    <pt-icon name="globe" /><span>{{ 'lang.' + other | translate }}</span>
+    <pt-language-flag [lang]="other" /><span>{{ 'lang.' + other | translate }}</span>
   </button>
   @if (auth.authenticated()) {
     <a

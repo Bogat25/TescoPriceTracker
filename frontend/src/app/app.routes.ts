@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { ExtensionPage } from './extension/extension';
 import { Home } from './home/home';
 import { Search } from './search/search';
 import { ProductDetail } from './product-detail/product-detail';
@@ -19,6 +20,15 @@ export const routes: Routes = [
     data: {
       hu: { title: 'Price Tracker: élelmiszerárak, ártörténet és árfigyelés', description: 'Hasonlítsd össze a magyar áruházak élelmiszerárait, kövesd az ártörténetet és az akciókat, és állíts be ingyenes árcsökkenés-értesítőt.' },
       description: 'Compare grocery prices across Hungarian stores, follow price history and promotions, explore shopping analytics, and create free price-drop alerts.',
+    },
+  },
+  {
+    path: 'extension',
+    component: ExtensionPage,
+    title: 'Tesco browser extension | Price Tracker',
+    data: {
+      hu: { title: 'Tesco böngészőbővítmény | Price Tracker', description: 'Kövesd a normál és Clubcard árak változását közvetlenül a Tesco termékoldalain.' },
+      description: 'See regular and Clubcard price history directly on Tesco Hungary product pages.',
     },
   },
   {
