@@ -59,6 +59,8 @@
   </div>
 </div>
 
+<!-- On wide screens the table and the categories share a row (home.scss). -->
+<div class="main">
 <section class="drops">
   <div class="heading">
     <h2>{{ (promotions() ? 'home.offers' : 'home.drops') | translate }}</h2>
@@ -75,7 +77,7 @@
           }
         </div>
       }
-      @if (drops().length > 4) {
+      @if (drops().length > 4 && !wide()) {
         <button class="more" (click)="expanded.set(!expanded())" [attr.aria-expanded]="expanded()">
           {{ (expanded() ? 'home.less' : 'home.more') | translate }}
         </button>
@@ -177,7 +179,7 @@
 </dialog>
 <div class="panels">
   @if (trends().lines.length) {
-    <section class="panel">
+    <section class="panel trends-panel">
       <div class="heading">
         <h2>{{ 'home.index' | translate }}</h2>
         <div class="segments">
@@ -193,9 +195,9 @@
       <a routerLink="/statistics">{{ 'analytics.title' | translate }} →</a>
     </section>
   }
-  <section class="panel">
+  <section class="panel categories-panel">
     <h2>{{ 'categories.browse' | translate }}</h2>
-    @for (c of popular(); track c.id) {
+    @for (c of shownCategories(); track c.id) {
       <a class="entry" [routerLink]="categoryLink(c.id)">
         @if (c.image_url; as photo) {
           <img
@@ -214,6 +216,7 @@
     }
     <a routerLink="/categories">{{ 'categories.all' | translate }} →</a>
   </section>
+</div>
 </div>
 @if (auth.authenticated()) {
   <section class="panel recent">

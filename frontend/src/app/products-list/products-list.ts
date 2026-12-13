@@ -18,13 +18,15 @@ import { StoreSelector } from '../shared/store-selector/store-selector';
 import { CategoryFilter } from '../shared/category-filter/category-filter';
 import { storeAccent } from '../shared/store-accent';
 import { StoreImage } from '../shared/store-image/store-image';
+import { ProductRowCard } from '../shared/product-row-card/product-row-card';
+import { pageAtLeast } from '../shared/page-width';
 
 const PAGE_SIZE = 50;
 const MAX_WINDOW = 1000; // the API serves at most the first 1000 results
 
 @Component({
   selector: 'app-products-list',
-  imports: [CommonModule, RouterLink, FormsModule, SecLabel, StoreSelector, CategoryFilter, TranslatePipe, StoreImage],
+  imports: [CommonModule, RouterLink, FormsModule, SecLabel, StoreSelector, CategoryFilter, TranslatePipe, StoreImage, ProductRowCard],
   templateUrl: './products-list.html',
   styleUrl: './products-list.scss',
 })
@@ -49,6 +51,8 @@ export class ProductsList implements OnInit {
   readonly category = computed(() => this.categories.find(this.pageCategory()) ?? null);
 
   readonly rows = signal<ProductRow[]>([]);
+  /** From 1600px the catalogue shows product cards, like search, instead of the table. */
+  readonly cards = pageAtLeast(1600);
   readonly loading = signal(true);
   readonly loadingMore = signal(false);
   readonly error = signal('');

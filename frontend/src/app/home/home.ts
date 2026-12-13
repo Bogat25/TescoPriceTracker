@@ -2,6 +2,7 @@ import { TranslationService } from '../services/translation.service';
 import { TrendChart, TrendData } from '../shared/history/trend-chart';
 import { StoreImage } from '../shared/store-image/store-image';
 import { Component, computed, inject, signal } from '@angular/core';
+import { pageAtLeast } from '../shared/page-width';
 import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -19,6 +20,9 @@ import { Sparkline } from '../shared/sparkline/sparkline';
 import { browsers } from '../extension/extension';
 import { Icon } from '../shared/icon';
 import { storeAccent } from '../shared/store-accent';
+
+/** Page width, in CSS pixels, from which the home page uses its wide layout. */
+export const WIDE_PAGE = 1900;
 
 /** Regular prices only, matching the daily drops feed. Anchor on the last report. */
 export function priceWindow(rows: HistoryRow[], days: number) {
@@ -77,6 +81,13 @@ export class Home {
   readonly period = signal<(typeof this.periods)[number]>(30);
   readonly store = signal('');
   readonly expanded = signal(false);
+  /**
+   * True when the page is wide enough (WIDE_PAGE, the same width as the
+   * `@container page (min-width: 1900px)` rules in home.scss) to set the
+   * price table beside the categories. Both then show eight rows, so the two
+   * columns end at about the same height.
+   */
+  readonly wide = pageAtLeast(WIDE_PAGE);
   readonly alertRef = signal('');
   readonly alertOffer = computed(() =>
     this.catalog.offer(this.alertRef()).pipe(
@@ -94,7 +105,7 @@ export class Home {
   readonly popular = toSignal(
     this.stores.load().pipe(
       switchMap(() => this.categories.load(this.stores.storesParam())),
-      map((categories) => [...categories].sort((a, b) => b.products - a.products).slice(0, 4)),
+      map((categories) => [...categories].sort((a, b) => b.products - a.products).slice(0, 8)),
     ),
   );
 
@@ -180,7 +191,8 @@ export class Home {
     return (cuts.length ? cuts : rows).sort((a, b) => b.drop_pct - a.drop_pct).slice(0, 8);
   });
   readonly promotions = computed(() => !!this.drops()[0]?.promotion);
-  readonly visible = computed(() => this.drops().slice(0, this.expanded() ? 8 : 4));
+  readonly visible = computed(() => this.drops().slice(0, this.expanded() || this.wide() ? 8 : 4));
+  readonly shownCategories = computed(() => this.popular()?.slice(0, this.wide() ? 8 : 4));
 
   // Rebase each aggregate index within the chosen period so the stores share a scale.
   readonly trends = computed<TrendData>(() => {

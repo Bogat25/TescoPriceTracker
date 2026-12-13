@@ -208,20 +208,29 @@
   &:disabled { opacity: 0.6; cursor: default; }
 }
 
+/* ── Sort buttons, for when there is no table header to sort by ── */
+.pl-mobile-sort { display:none; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+.pl-mobile-sort button {
+  font-size:13px; padding:8px; border-radius:6px; cursor:pointer;
+  background:var(--surface-card); border:1px solid var(--border-color);
+  &.selected { color:var(--brand); border-color:currentColor; }
+}
+.pl-mobile-sort.pl-sort-shown { display:flex; }
+
+/* ── Wide screens — product cards, as in search ── */
+.pl-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(182px,1fr));
+  gap:12px;
+  list-style:none;
+  padding:0;
+  margin:0;
+  > li { min-width:0; }
+}
+
 /* ── Mobile — collapse table to cards ────────── */
-.pl-mobile-sort { display:none; }
 @container page (max-width:760px) {
-  .pl-mobile-sort {
-    display:flex;
-    flex-wrap:wrap;
-    gap:6px;
-    margin-bottom:12px;
-    button {
-      font-size:13px; padding:8px; border-radius:6px; cursor:pointer;
-      background:var(--surface-card); border:1px solid var(--border-color);
-      &.selected { color:var(--brand); border-color:currentColor; }
-    }
-  }
+  .pl-mobile-sort { display:flex; }
   .pl-table { display:block; }
   .pl-search-wrap { max-width: 100%; }
 
