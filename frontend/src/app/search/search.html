@@ -8,7 +8,7 @@
   </div>
 
   <form (ngSubmit)="submit()" class="sr-form">
-    <div class="sr-input-wrap" style="position:relative">
+    <div class="sr-input-wrap" style="position:relative" (focusout)="closeDropdown($event)">
       <svg class="sr-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
            stroke="currentColor" stroke-width="2" stroke-linecap="round">
         <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
@@ -17,7 +17,6 @@
              [placeholder]="'search.placeholder' | translate"
              [value]="query"
              (input)="onInput($any($event.target).value)"
-             (blur)="closeDropdown()"
              name="q" autocomplete="off"/>
       @if (suggesting()) {
         <span class="loading loading-spinner loading-sm" style="position:absolute;right:12px;top:50%;transform:translateY(-50%)"></span>
@@ -26,13 +25,11 @@
       @if (showDropdown() && suggestions().length) {
         <ul class="sr-dropdown">
           @for (s of suggestions(); track $index) {
-            <li>
-              <button type="button" class="sr-dropdown-item" (mousedown)="pickSuggestion(s)">
-                <div class="sr-dropdown-img">
-                  @if (s.image_url) {
-                    <img [storeImage]="s.image_url" [alt]="s.name || ''" loading="lazy" referrerpolicy="no-referrer"/>
-                  }
-                </div>
+            <li (mousedown)="$event.preventDefault()">
+              @if (s.image_url) {
+                <pt-product-image class="sr-dropdown-img" [url]="s.image_url" [name]="s.name || ''"/>
+              }
+              <button type="button" class="sr-dropdown-item" (click)="pickSuggestion(s)">
                 <div class="sr-dropdown-info">
                   <div class="sr-dropdown-name">{{ s.name }}</div>
                   <div class="sr-dropdown-meta">

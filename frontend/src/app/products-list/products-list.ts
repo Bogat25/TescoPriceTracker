@@ -2,7 +2,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, NavigationEnd, ParamMap, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { Subject, of } from 'rxjs';
+import { EMPTY, Subject, of, startWith, switchMap } from 'rxjs';
 import { debounceTime, distinctUntilChanged, catchError, filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -17,14 +17,14 @@ import { SecLabel } from '../shared/sec-label/sec-label';
 import { StoreSelector } from '../shared/store-selector/store-selector';
 import { CategoryFilter } from '../shared/category-filter/category-filter';
 import { storeAccent } from '../shared/store-accent';
-import { StoreImage } from '../shared/store-image/store-image';
+import { ProductImage } from '../shared/store-image/product-image';
 
 const PAGE_SIZE = 50;
 const MAX_WINDOW = 1000; // the API serves at most the first 1000 results
 
 @Component({
   selector: 'app-products-list',
-  imports: [CommonModule, RouterLink, FormsModule, SecLabel, StoreSelector, CategoryFilter, TranslatePipe, StoreImage],
+  imports: [CommonModule, RouterLink, FormsModule, SecLabel, StoreSelector, CategoryFilter, TranslatePipe, ProductImage],
   templateUrl: './products-list.html',
   styleUrl: './products-list.scss',
 })
@@ -34,6 +34,7 @@ export class ProductsList implements OnInit {
     { field: 'price', label: 'catalogue.col.price' },
     { field: 'discount', label: 'catalogue.col.discount' },
   ] as const;
+  private readonly storeChange = new Subject<void>();
   private catalog = inject(CatalogService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -86,13 +87,21 @@ export class ProductsList implements OnInit {
     if (sort === 'name' || sort === 'price' || sort === 'discount') this.sortField.set(sort);
     if (dir === 'asc' || dir === 'desc') this.sortDir.set(dir);
     this.query.set(params.get('q') ?? '');
-    this.stores.load().subscribe(() => {
-      this.categories.load(this.stores.storesParam()).subscribe(() => {
-        // The same component shows every category page, so moving from one
-        // category to another only changes the parameters.
-        this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((p) => this.open(p));
-      });
-    });
+    this.stores.load().pipe(
+      switchMap(() => this.storeChange.pipe(startWith(undefined))),
+      // A slow response for an earlier store selection must never replace
+      // the current categories, even when changing stores during initial load.
+      switchMap((_, index) => this.categories.load(this.stores.storesParam()).pipe(
+        switchMap(() => {
+          if (index && this.pageCategory() && !this.categories.selected()) {
+            this.goTo('');
+            return EMPTY;
+          }
+          return this.route.paramMap;
+        }),
+      )),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(params => this.open(params));
   }
 
   private open(params: ParamMap): void {
@@ -159,15 +168,8 @@ export class ProductsList implements OnInit {
 
   /** The store selection changed: the category list depends on it. */
   storesChanged(): void {
-    this.categories.load(this.stores.storesParam()).subscribe(() => {
-      // The selected stores have nothing in this category: show every product.
-      if (this.pageCategory() && !this.categories.selected()) {
-        this.goTo('');
-        return;
-      }
-      this.pushUrlParams();
-      this.reload();
-    });
+    this.pushUrlParams();
+    this.storeChange.next();
   }
 
   categoryChanged(): void {

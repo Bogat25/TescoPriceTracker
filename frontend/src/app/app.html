@@ -7,7 +7,7 @@
       <a routerLink="/" aria-label="Price Tracker"><pt-brand /></a>
       @let other = tl.lang() === 'hu' ? 'en' : 'hu';
       <button (click)="tl.setLang(other)" [attr.aria-label]="'lang.' + other | translate">
-        {{ other }}
+        <pt-language-flag [lang]="other" />
       </button>
       @let night = theme.theme() === 'dark';
       <button
@@ -21,6 +21,7 @@
       <router-outlet />
       <footer>
         <a routerLink="/categories">{{ 'footer.categories' | translate }}</a>
+        <a routerLink="/extension">{{ 'nav.extension' | translate }}</a>
         <a routerLink="/privacy">{{ 'footer.privacy' | translate }}</a>
         <a href="https://gavaller.com/privacy">{{ 'footer.platformPrivacy' | translate }}</a>
         <a href="https://gavaller.com/terms">{{ 'footer.terms' | translate }}</a>
@@ -49,3 +50,4 @@
     </nav>
   </div>
 </div>
+<pt-image-viewer />

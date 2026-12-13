@@ -1,8 +1,9 @@
-import { Component, OnInit, inject, signal, computed, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, computed, HostListener } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, catchError } from 'rxjs/operators';
 import { defer, of } from 'rxjs';
@@ -14,15 +15,15 @@ import { StoreSelector } from '../shared/store-selector/store-selector';
 import { CategoryFilter } from '../shared/category-filter/category-filter';
 import { ProductRowCard } from '../shared/product-row-card/product-row-card';
 import { TranslatePipe } from '../shared/translate.pipe';
-import { StoreImage } from '../shared/store-image/store-image';
+import { ProductImage } from '../shared/store-image/product-image';
 
 @Component({
   selector: 'app-search',
-  imports: [CommonModule, FormsModule, RouterLink, StoreSelector, CategoryFilter, ProductRowCard, TranslatePipe, StoreImage],
+  imports: [CommonModule, FormsModule, RouterLink, StoreSelector, CategoryFilter, ProductRowCard, TranslatePipe, ProductImage],
   templateUrl: './search.html',
   styleUrl: './search.scss',
 })
-export class Search implements OnInit {
+export class Search implements OnInit, OnDestroy {
   private catalog = inject(CatalogService);
   readonly stores = inject(StoresService);
   readonly categories = inject(CategoriesService);
@@ -48,6 +49,14 @@ export class Search implements OnInit {
   /** The category the shown recommendations were asked for ('' = every category). */
   readonly recsCategory       = signal('');
   private recsSub?: Subscription;
+  private searchSub?: Subscription;
+  private categorySub?: Subscription;
+
+  ngOnDestroy(): void {
+    this.recsSub?.unsubscribe();
+    this.searchSub?.unsubscribe();
+    this.categorySub?.unsubscribe();
+  }
 
   /** Pagination state */
   readonly pageSize    = signal(this._calcPageSize());
@@ -57,8 +66,8 @@ export class Search implements OnInit {
   readonly pageNumbers = computed(() => Array.from({ length: this.totalPages() }, (_, i) => i));
 
   private _lastQuery = '';
-  /** True once the user has pressed Enter — suppresses any in-flight suggestion results. */
-  private _submitting = false;
+  /** Discard late suggestions once the search has been submitted or lost focus. */
+  private _suppressSuggestions = false;
 
   private suggest$ = new Subject<string>();
 
@@ -90,10 +99,11 @@ export class Search implements OnInit {
             .search(term, this.stores.storesParam(), 0, 6, 'text')
             .pipe(catchError(() => of({ results: [] as ProductRow[], total: 0 })));
         }),
+        takeUntilDestroyed(),
       )
       .subscribe((res) => {
         this.suggesting.set(false);
-        if (this._submitting) return; // user already pressed Enter — discard suggestions
+        if (this._suppressSuggestions) return; // user already pressed Enter — discard suggestions
         const items = res?.results ?? [];
         this.suggestions.set(items.slice(0, 6));
         this.showDropdown.set(items.length > 0);
@@ -108,10 +118,9 @@ export class Search implements OnInit {
       this.query = q;
       this._lastQuery = q;
       // The remembered store selection is only known once the store list loaded.
-      this.stores.load().subscribe(() => {
-        this.categories.load(this.stores.storesParam()).subscribe();
-        this._doSearch(q, page);
-      });
+      this.categorySub = this.stores.load().pipe(
+        switchMap(() => this.categories.load(this.stores.storesParam())),
+      ).subscribe(() => this._doSearch(this._lastQuery, page));
     } else {
       // Load recommendations when user hasn't searched yet
       this._loadRecommendations();
@@ -162,7 +171,7 @@ export class Search implements OnInit {
 
   onInput(value: string): void {
     this.query = value;
-    this._submitting = false; // user is typing again — re-enable suggestions
+    this._suppressSuggestions = false; // user is typing again — re-enable suggestions
     this.suggest$.next(value);
   }
 
@@ -174,7 +183,10 @@ export class Search implements OnInit {
 
   /** Store chips changed: the category list depends on the stores, so reload both. */
   onStoresChanged(): void {
-    this.categories.load(this.stores.storesParam()).subscribe(() => this.onCategoryChanged());
+    this.categorySub?.unsubscribe();
+    this.searchSub?.unsubscribe();
+    if (!this._lastQuery) return this._loadRecommendations();
+    this.categorySub = this.categories.load(this.stores.storesParam()).subscribe(() => this.onCategoryChanged());
   }
 
   onCategoryChanged(): void {
@@ -182,13 +194,14 @@ export class Search implements OnInit {
     else this._loadRecommendations();
   }
 
-  closeDropdown(): void {
-    // Small delay so click events on items fire first
-    setTimeout(() => this.showDropdown.set(false), 150);
+  closeDropdown(event: FocusEvent): void {
+    if ((event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) return;
+    this.showDropdown.set(false);
+    this._suppressSuggestions = true;
   }
 
   submit(): void {
-    this._submitting = true;
+    this._suppressSuggestions = true;
     this.showDropdown.set(false);
     this.suggestions.set([]);
     const q = this.query.trim();
@@ -218,7 +231,8 @@ export class Search implements OnInit {
     this.searched.set(true);
     const skip = page * this.pageSize();
     const limit = this.pageSize();
-    this.catalog.search(q, this.stores.storesParam(), skip, limit, 'hybrid', this.categories.categoryParam()).subscribe({
+    this.searchSub?.unsubscribe();
+    this.searchSub = this.catalog.search(q, this.stores.storesParam(), skip, limit, 'hybrid', this.categories.categoryParam()).subscribe({
       next: (response) => {
         this.allResults.set(response?.results ?? []);
         this.totalResults.set(response?.total ?? 0);
@@ -226,6 +240,7 @@ export class Search implements OnInit {
         this.loading.set(false);
       },
       error: (err) => {
+        this.allResults.set([]);
         this.error.set(err?.error?.detail || 'Search failed.');
         this.loading.set(false);
       },

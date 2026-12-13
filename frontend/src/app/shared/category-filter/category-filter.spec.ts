@@ -6,8 +6,20 @@ import { CategoryFilter } from './category-filter';
 import { CategoriesService } from '../../services/categories.service';
 
 const CATEGORIES = [
-  { id: 'alapveto-elelmiszerek/tejtermekek', names: ['Alapvető élelmiszerek', 'Tejtermékek'], name: 'Tejtermékek', counts: { tesco: 120, auchan: 60 }, products: 180 },
-  { id: 'italok/uditok', names: ['Italok', 'Üdítők'], name: 'Üdítők', counts: { tesco: 80, auchan: 0 }, products: 80 },
+  {
+    id: 'alapveto-elelmiszerek/tejtermekek',
+    names: ['Alapvető élelmiszerek', 'Tejtermékek'],
+    name: 'Tejtermékek',
+    counts: { tesco: 120, auchan: 60 },
+    products: 180,
+  },
+  {
+    id: 'italok/uditok',
+    names: ['Italok', 'Üdítők'],
+    name: 'Üdítők',
+    counts: { tesco: 80, auchan: 0 },
+    products: 80,
+  },
 ];
 
 function setup(categories = CATEGORIES) {
@@ -17,33 +29,79 @@ function setup(categories = CATEGORIES) {
   TestBed.inject(HttpTestingController).expectOne('/api/prices/categories').flush({ categories });
   const fixture = TestBed.createComponent(CategoryFilter);
   fixture.detectChanges();
-  return { fixture, component: fixture.componentInstance, service, element: fixture.nativeElement as HTMLElement };
+  return {
+    fixture,
+    component: fixture.componentInstance,
+    service,
+    element: fixture.nativeElement as HTMLElement,
+  };
 }
 
 describe('CategoryFilter', () => {
   it('offers every category plus an "all" option, with product counts', () => {
-    const { element } = setup();
-    const options = Array.from(element.querySelectorAll('option')).map((o) => o.textContent?.trim());
-    expect(options).toEqual(['All categories', 'Tejtermékek (180)', 'Üdítők (80)']);
+    const { element, fixture } = setup();
+    element.querySelector('input')!.focus();
+    fixture.detectChanges();
+    const options = Array.from(element.querySelectorAll('[role=option]'));
+    expect(
+      options.map((o) => o.querySelector('span')?.textContent ?? o.textContent?.trim()),
+    ).toEqual(['All categories', 'Tejtermékek', 'Üdítők']);
+    expect(options[2].querySelector('small')?.textContent).toBe('80');
   });
 
   it('hides itself when the mapping has nothing to offer', () => {
-    const { element } = setup([]);
-    expect(element.querySelector('select')).toBeNull();
+    expect(setup([]).element.querySelector('input')).toBeNull();
   });
 
-  it('applies a choice and tells the page to reload', () => {
-    const { component, service, element, fixture } = setup();
+  it('matches an unaccented partial path, then applies the highlighted option on Enter', () => {
+    const { component, fixture, element, service } = setup();
     const changed = vi.fn();
     component.changed.subscribe(changed);
-
-    const select = element.querySelector('select')!;
-    select.value = CATEGORIES[1].id;
-    select.dispatchEvent(new Event('change'));
+    const field = element.querySelector('input')!;
+    field.focus();
+    field.value = 'ITAL udi';
+    field.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-
+    expect(element.querySelectorAll('[role=option]')).toHaveLength(1);
+    expect(element.querySelector('[role=option]')?.textContent).toContain('Üdítők');
+    expect(changed).not.toHaveBeenCalled();
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+    expect(field.value).toBe('Üdítők');
+    expect(field.getAttribute('aria-expanded')).toBe('false');
     expect(service.categoryParam()).toBe(CATEGORIES[1].id);
     expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it('restores a committed category on Escape or blur, including after an empty search', () => {
+    const { component, fixture, element } = setup();
+    component.choose(CATEGORIES[0].id);
+    const field = element.querySelector('input')!;
+    field.focus();
+    component.type('zzz');
+    fixture.detectChanges();
+    expect(element.querySelector('[role=status]')).not.toBeNull();
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(field.value).toBe(CATEGORIES[0].name);
+    component.type('udi');
+    field.blur();
+    fixture.detectChanges();
+    expect(field.value).toBe(CATEGORIES[0].name);
+  });
+
+  it('can select with a click and move through options with the keyboard', () => {
+    const { fixture, element, service } = setup();
+    const field = element.querySelector('input')!;
+    field.focus();
+    fixture.detectChanges();
+    element.querySelectorAll<HTMLElement>('[role=option]')[1].click();
+    expect(service.categoryParam()).toBe(CATEGORIES[0].id);
+    field.focus();
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(service.categoryParam()).toBe(CATEGORIES[1].id);
   });
 
   it('offers a way back to everything', () => {

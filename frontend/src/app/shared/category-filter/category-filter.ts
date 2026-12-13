@@ -1,61 +1,103 @@
-import { Component, inject, input, output } from '@angular/core';
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+  viewChildren,
+} from '@angular/core';
 import { CategoriesService } from '../../services/categories.service';
 import { TranslatePipe } from '../translate.pipe';
+import { Icon } from '../icon';
 
-/**
- * Filter by the shared category vocabulary.
- *
- * Hidden when there is nothing to choose from: the categories are learned from
- * the products the stores share, so an empty list is a normal state (before the
- * first mapping is built) rather than an error to report.
- */
 @Component({
   selector: 'app-category-filter',
-  imports: [TranslatePipe],
-  template: `
-    @if (categories.available()) {
-      <div class="cf-wrap">
-        <label class="cf-label" [attr.for]="selectId()">{{ 'categories.label' | translate }}</label>
-        <select class="cf-select" [id]="selectId()"
-                [value]="categories.selected()"
-                (change)="choose($any($event.target).value)">
-          <option value="">{{ 'categories.all' | translate }}</option>
-          @for (category of categories.categories(); track category.id) {
-            <option [value]="category.id">{{ category.name }} ({{ category.products }})</option>
-          }
-        </select>
-        @if (categories.selected()) {
-          <button type="button" class="cf-clear" (click)="choose('')">
-            {{ 'categories.clear' | translate }}
-          </button>
-        }
-      </div>
-    }
-  `,
-  styles: [`
-    .cf-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    .cf-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
-    .cf-select {
-      padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-color);
-      background: var(--surface-card); color: var(--text-secondary);
-      font-size: 13px; font-weight: 600; cursor: pointer; max-width: min(320px,100%);
-    }
-    .cf-select:hover { background: var(--hover-bg); }
-    .cf-clear { background: none; border: 0; padding: 4px 6px; cursor: pointer; font-size: 12px; color: var(--text-muted); text-decoration: underline; }
-    .cf-clear:hover { color: var(--text-primary); }
-  `],
+  imports: [TranslatePipe, Icon],
+  templateUrl: './category-filter.html',
+  styleUrl: './category-filter.scss',
 })
 export class CategoryFilter {
   readonly categories = inject(CategoriesService);
-  /**
-   * Id of the select, distinct so a page may hold more than one of these. Not
-   * named `id`: that attribute would also land on the host element, and the
-   * page would have the same id twice.
-   */
   readonly selectId = input('category-filter');
   readonly changed = output<void>();
+  readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
+  private readonly options = viewChildren<ElementRef<HTMLElement>>('option');
+  readonly open = signal(false);
+  readonly term = signal('');
+  readonly active = signal(-1);
+  readonly current = computed(() => this.categories.name(this.categories.selected()));
+  readonly matches = computed(() => this.categories.matching(this.term()));
+  readonly listId = computed(() => this.selectId() + '-options');
+
+  start(): void {
+    if (this.open()) return;
+    this.open.set(true);
+    this.term.set('');
+    const index = this.matches().findIndex((c) => c.id === this.categories.selected());
+    this.highlight(index + 1);
+  }
+
+  type(text: string): void {
+    this.open.set(true);
+    this.term.set(text);
+    this.highlight(text.trim() ? (this.matches().length ? 1 : -1) : 0);
+  }
+
+  close(): void {
+    this.open.set(false);
+    this.term.set('');
+    this.active.set(-1);
+  }
+
+  toggle(): void {
+    if (this.open()) this.close();
+    else {
+      this.field()?.nativeElement.focus();
+      this.start();
+    }
+  }
+
+  private highlight(index: number): void {
+    this.active.set(index);
+    // The matching list is rendered on the next change detection pass.
+    requestAnimationFrame(() => {
+      if (!this.open() || this.active() !== index) return;
+      this.options()
+        .find((item) => item.nativeElement.id === this.listId() + '-' + index)
+        ?.nativeElement.scrollIntoView?.({ block: 'nearest' });
+    });
+  }
+
+  key(event: KeyboardEvent): void {
+    if (event.isComposing) return;
+    // Typing after Escape should replace the restored selection.
+    if (!this.open() && event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
+      this.field()?.nativeElement.select();
+    }
+    if (event.key === 'Escape' && this.open()) {
+      event.preventDefault();
+      this.close();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!this.open()) return this.start();
+      const last = this.matches().length;
+      const first = this.term().trim() ? 1 : 0;
+      if (first > last) return;
+      const next = this.active() + (event.key === 'ArrowDown' ? 1 : -1);
+      this.highlight(next < first ? last : next > last ? first : next);
+    } else if (event.key === 'Enter' && this.open()) {
+      event.preventDefault();
+      const id = this.active() === 0 ? '' : this.matches()[this.active() - 1]?.id;
+      if (id !== undefined) this.choose(id);
+    }
+  }
 
   choose(id: string): void {
+    this.close();
+    this.field()?.nativeElement.blur();
     if (id === this.categories.selected()) return;
     this.categories.select(id);
     this.changed.emit();

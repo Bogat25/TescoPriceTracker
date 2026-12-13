@@ -56,10 +56,10 @@ const TRANSLATIONS = {
 
 /**
  * Detect language from the URL path.
- * URL pattern: /shop/hu-HU/... or /shop/en-HU/...
+ * URL examples: /shop/hu-HU/... and /groceries/en-HU/...
  */
 function detectLanguage() {
-  const match = window.location.pathname.match(/\/shop\/(\w{2})-\w{2}\//);
+  const match = window.location.pathname.match(/\/(?:shop|groceries)\/(\w{2})-\w{2}\//);
   if (match) {
     const lang = match[1].toLowerCase();
     if (TRANSLATIONS[lang]) return lang;
@@ -1052,7 +1052,7 @@ function renderChart(canvas, labels, prices, discountPrices, clubcardPrices, sta
           pointRadius: 3,
           pointHoverRadius: 6,
           fill: true,
-          tension: 0.3,
+          tension: 0,
           spanGaps: true // Normal price is always present; connect across any gaps
         },
         {
@@ -1068,7 +1068,7 @@ function renderChart(canvas, labels, prices, discountPrices, clubcardPrices, sta
           pointRadius: 3,
           pointHoverRadius: 6,
           fill: false,
-          tension: 0.3,
+          tension: 0,
           spanGaps: false
         },
         {
@@ -1084,7 +1084,7 @@ function renderChart(canvas, labels, prices, discountPrices, clubcardPrices, sta
           pointRadius: 3,
           pointHoverRadius: 6,
           fill: false,
-          tension: 0.3,
+          tension: 0,
           spanGaps: false
         },
       ],

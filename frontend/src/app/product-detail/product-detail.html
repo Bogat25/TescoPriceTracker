@@ -16,7 +16,11 @@
 
     <!-- Back + Header -->
     <div class="pd-header">
-      <app-hex-icon [letter]="categoryLetter()" accent="var(--brand)" [size]="36"/>
+      @if (p.imageUrl) {
+        <pt-product-image [url]="p.imageUrl" [name]="p.name || p.tpnc"/>
+      } @else {
+        <app-hex-icon [letter]="categoryLetter()" accent="var(--brand)" [size]="36"/>
+      }
       <div>
         <h1 class="pd-title">{{ p.name || p.tpnc }}</h1>
         <div class="pd-meta">

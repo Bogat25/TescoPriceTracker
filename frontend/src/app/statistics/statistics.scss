@@ -225,7 +225,9 @@
   padding: 4px 0;
   margin-left: 0;
 }
+.st-suggestions li { display:flex; align-items:center; }
 .st-suggestion-btn {
+  min-width:0; flex:1;
   width: 100%;
   display: flex;
   align-items: center;

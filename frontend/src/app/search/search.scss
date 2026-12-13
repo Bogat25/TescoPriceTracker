@@ -21,7 +21,9 @@
   margin: 0;
   overflow: hidden;
 }
+.sr-dropdown li { display:flex; align-items:center; gap:4px; }
 .sr-dropdown-item {
+  min-width:0; flex:1;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -45,7 +47,7 @@
   background: var(--surface-card-alt);
   border-radius: 6px;
   overflow: hidden;
-  img { width: 100%; height: 100%; object-fit: contain; padding: 3px; box-sizing: border-box; }
+  padding:3px;
 }
 .sr-dropdown-info { flex: 1; min-width: 0; }
 .sr-dropdown-name {

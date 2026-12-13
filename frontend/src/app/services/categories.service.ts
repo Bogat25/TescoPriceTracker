@@ -66,6 +66,17 @@ export class CategoriesService {
       );
   }
 
+  /** Match parts of the department or its parent, with or without Hungarian accents. */
+  matching(query: string): CategoryInfo[] {
+    const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    const words = normalize(query).trim().split(/\s+/);
+    if (!words[0]) return this.categories();
+    return this.categories().filter(category => {
+      const path = normalize(category.names.join(' '));
+      return words.every(word => path.includes(word));
+    });
+  }
+
   select(id: string): void {
     this.selected.set(this.categories().some((c) => c.id === id) ? id : '');
   }

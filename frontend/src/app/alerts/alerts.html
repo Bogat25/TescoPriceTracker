@@ -82,8 +82,8 @@
           <div class="al-row-top">
             <!-- Product image -->
             <div class="al-product-img">
-              @if (productImage(a)) {
-                <img [storeImage]="productImage(a)" [alt]="productName(a)" loading="lazy" referrerpolicy="no-referrer"/>
+              @if (productImage(a); as image) {
+                <pt-product-image [url]="image" [name]="productName(a)"/>
               } @else {
                 <app-hex-icon
                   [letter]="productName(a).charAt(0).toUpperCase()"

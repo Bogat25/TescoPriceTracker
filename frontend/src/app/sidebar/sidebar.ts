@@ -1,5 +1,6 @@
 import { Component, inject, model } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { LanguageFlag } from '../shared/language-flag';
 import { AuthService } from '../services/auth.service';
 import { ThemeService } from '../services/theme.service';
 import { TranslationService } from '../services/translation.service';
@@ -11,7 +12,7 @@ import { map, of, switchMap } from 'rxjs';
 
 @Component({
   selector: 'app-sidebar',
-  imports: [RouterLink, RouterLinkActive, TranslatePipe, Brand, Icon],
+  imports: [LanguageFlag, RouterLink, RouterLinkActive, TranslatePipe, Brand, Icon],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.scss',
 })

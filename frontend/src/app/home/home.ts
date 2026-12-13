@@ -13,6 +13,7 @@ import { StoresService } from '../services/stores.service';
 import { TranslatePipe } from '../shared/translate.pipe';
 import { StoreAlertForm } from '../shared/store-alert-form/store-alert-form';
 import { Sparkline } from '../shared/sparkline/sparkline';
+import { browsers } from '../extension/extension';
 import { Icon } from '../shared/icon';
 import { storeAccent } from '../shared/store-accent';
 
@@ -42,6 +43,7 @@ export function priceWindow(rows: HistoryRow[], days: number) {
   styleUrl: './home.scss',
 })
 export class Home {
+  readonly browsers = browsers;
   readonly auth = inject(AuthService);
   readonly stores = inject(StoresService);
   private readonly categories = inject(CategoriesService);

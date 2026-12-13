@@ -5,23 +5,21 @@ import { Offer, ProductRow, bestPriceKind, rowLink } from '../../services/catalo
 import { StoresService } from '../../services/stores.service';
 import { TranslatePipe } from '../translate.pipe';
 import { storeAccent } from '../store-accent';
-import { StoreImage } from '../store-image/store-image';
+import { ProductImage } from '../store-image/product-image';
 
 /** A product card with one price line per store, cheapest first. */
 @Component({
   selector: 'app-product-row-card',
-  imports: [DecimalPipe, RouterLink, TranslatePipe, StoreImage],
+  imports: [DecimalPipe, RouterLink, TranslatePipe, ProductImage],
   template: `
     @let r = row();
-    <a [routerLink]="link()" class="rc-card">
-      <div class="rc-img">
-        @if (r.image_url) {
-          <img [storeImage]="r.image_url" [alt]="r.name || ''" loading="lazy" referrerpolicy="no-referrer"/>
-        } @else {
-          <span class="rc-initial">{{ (r.name || '?').charAt(0).toUpperCase() }}</span>
-        }
-      </div>
-      <div class="rc-body">
+    <article class="rc-card">
+      @if (r.image_url) {
+        <pt-product-image class="rc-img" [url]="r.image_url" [name]="r.name || ''"/>
+      } @else {
+        <div class="rc-img rc-initial">{{ (r.name || '?').charAt(0).toUpperCase() }}</div>
+      }
+      <a [routerLink]="link()" class="rc-body">
         <div class="rc-name">{{ r.name }}</div>
         @if (r.brand) { <div class="rc-brand">{{ r.brand }}</div> }
         <ul class="rc-prices">
@@ -47,8 +45,8 @@ import { StoreImage } from '../store-image/store-image';
             </li>
           }
         </ul>
-      </div>
-    </a>
+      </a>
+    </article>
   `,
   styles: [`
     :host { display: block; height: 100%; }
@@ -58,24 +56,24 @@ import { StoreImage } from '../store-image/store-image';
       overflow: hidden; transition: border-color 150ms;
     }
     .rc-card:hover { border-color: var(--brand); }
-    .rc-img { aspect-ratio: 1.4; display: flex; align-items: center; justify-content: center; background: #fff; }
-    .rc-img img { width: 100%; height: 100%; object-fit: contain; padding: 10px; }
-    .rc-initial { font-size: 28px; font-weight: 800; color: var(--text-muted); }
-    .rc-body { padding: 15px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .rc-img { width:100%; height:clamp(112px, 14cqw, 154px); padding:8px; }
+    .rc-body:focus-visible { outline-offset:-3px; }
+    .rc-initial { display:grid; place-items:center; font-size:28px; font-weight: 800; color: var(--text-muted); }
+    .rc-body { padding: 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
     .rc-name { overflow-wrap:anywhere; font-size: 15px; font-weight: 600; color: var(--text-primary); line-height: 1.3;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .rc-brand { font-size: 13px; color: var(--text-muted); }
-    .rc-prices { list-style: none; margin: auto 0 0; padding: 10px 0 0; display: flex; flex-direction: column; gap: 4px; }
-    .rc-price-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; font-size: 14px; padding: 5px 6px; border-radius: 8px; }
+    .rc-prices { list-style: none; margin: 4px 0 0; padding:0; display: flex; flex-direction: column; gap: 4px; }
+    .rc-price-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; font-size: 14px; padding: 4px 6px; border-radius: 8px; }
     .rc-price-line.cheapest { background: var(--hover-bg); }
     .rc-store::before { content:""; display:inline-block; border-radius:50%; width:7px; height:7px; background:var(--accent); margin-right:5px; }
     .rc-store { font-size: 12px; font-weight: 550; color:var(--text-secondary); min-width: 48px; }
-    .rc-price { font-weight: 700; color: var(--text-primary); }
+    .rc-price { font-weight: 700; white-space:nowrap; color: var(--text-primary); }
     .rc-kind-promo { color: var(--text-down); }
     .rc-kind-loyalty { color: var(--hex2); }
     .rc-regular { text-decoration: line-through; color: var(--text-muted); font-size: 11px; }
     .rc-tag { font-size: 11px; font-weight: 700; color: var(--hex2); }
-    .rc-unit { margin-left: auto; font-size: 11px; color: var(--text-muted); }
+    .rc-unit { overflow-wrap:anywhere; margin-left: auto; font-size: 11px; color: var(--text-muted); }
     .rc-noprice { color: var(--text-muted); }
   `],
 })

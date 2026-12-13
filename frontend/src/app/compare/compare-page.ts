@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, afterRenderEffect, viewChild, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SeoService } from '../services/seo.service';
@@ -6,7 +6,7 @@ import { productStructuredData } from '../services/product-structured-data';
 import {
   CategoryScale, Chart, Legend, LineController, LineElement, LinearScale, PointElement, Tooltip,
 } from 'chart.js';
-import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
+import { Observable, Subscription, forkJoin, map, of, switchMap } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import {
   CatalogService, GroupHistory, HistoryRow, Offer, ProductRow, bestPriceKind,
@@ -18,7 +18,7 @@ import { StoreAlertForm } from '../shared/store-alert-form/store-alert-form';
 import { ProductRowCard } from '../shared/product-row-card/product-row-card';
 import { TranslatePipe } from '../shared/translate.pipe';
 import { storeAccent } from '../shared/store-accent';
-import { StoreImage } from '../shared/store-image/store-image';
+import { ProductImage } from '../shared/store-image/product-image';
 
 Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Legend, Tooltip);
 
@@ -52,19 +52,35 @@ export function alignSeries(
 /** Product page for a barcode group (/p/:groupId) or a single store offer (/o/:ref). */
 @Component({
   selector: 'app-compare-page',
-  imports: [DecimalPipe, RouterLink, StoreSelector, StoreAlertForm, ProductRowCard, TranslatePipe, StoreImage],
+  imports: [DecimalPipe, RouterLink, StoreSelector, StoreAlertForm, ProductRowCard, TranslatePipe, ProductImage],
   templateUrl: './compare-page.html',
   styleUrl: './compare-page.scss',
 })
 export class ComparePage implements OnInit, OnDestroy {
-  @ViewChild('historyChart') historyChart?: ElementRef<HTMLCanvasElement>;
+  private readonly historyChart = viewChild<ElementRef<HTMLCanvasElement>>('historyChart');
+  private requests = new Subscription();
+  private related?: Subscription;
 
   private route = inject(ActivatedRoute);
   private catalog = inject(CatalogService);
   private seo = inject(SeoService);
   readonly stores = inject(StoresService);
 
-  readonly row = signal<ProductRow | null>(null);
+  // A store without this product can legitimately return 404 on a filtered group
+  // request. Fetch the product once, then apply store changes to its offers locally.
+  private readonly product = signal<ProductRow | null>(null);
+  readonly row = computed(() => {
+    const product = this.product();
+    if (!product || !this.stores.storesParam()) return product;
+    const offers = product.offers.filter(o => this.stores.isSelected(o.store));
+    const best = offers.find(o => o.effective_price != null)?.effective_price ?? null;
+    const cheapest = offers.filter(o => best != null && o.effective_price === best);
+    return {
+      ...product, offers, best_price: best,
+      store_count: new Set(offers.map(o => o.store)).size,
+      cheapest_stores: [...new Set(cheapest.map(o => o.store))],
+    };
+  });
   readonly texts = signal<OfferWithText[]>([]);
   readonly similar = signal<ProductRow[]>([]);
   readonly loading = signal(true);
@@ -72,13 +88,22 @@ export class ComparePage implements OnInit, OnDestroy {
   /** The product could not be loaded (not a 404): offer to try again. */
   readonly loadFailed = signal(false);
   readonly range = signal<Range>(90);
-  private history: GroupHistory | null = null;
+  private readonly history = signal<GroupHistory | null>(null);
+  readonly timeline = computed(() => {
+    const visible = new Set(this.row()?.offers.map(o => o.ref));
+    const series = this.history()?.series.filter(s => visible.has(s.ref)) ?? [];
+    const {labels, values} = alignSeries(series, this.range());
+    const priced = series.filter(s => values[s.ref].some(price => price != null));
+    return {labels, values, series: priced};
+  });
   private chart?: Chart;
   private groupId: string | null = null;
   private ref: string | null = null;
   readonly alertTarget = signal('');
 
-  readonly primary = computed(() => this.row()?.offers[0] ?? null);
+  constructor() {
+    afterRenderEffect(() => this.renderChart());
+  }
   readonly description = computed(() => this.texts().find((o) => o.description)?.description ?? null);
   readonly ingredients = computed(() => this.texts().find((o) => o.ingredients)?.ingredients ?? null);
   readonly categoryPath = computed(() => this.row()?.offers.find((o) => o.category_path.length)?.category_path ?? []);
@@ -99,25 +124,31 @@ export class ComparePage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.chart?.destroy();
+    this.requests.unsubscribe();
+    this.related?.unsubscribe();
   }
 
   load(): void {
+    this.requests.unsubscribe();
+    this.requests = new Subscription();
+    this.related?.unsubscribe();
+    this.texts.set([]);
+    this.product.set(null);
+    this.history.set(null);
     this.loading.set(true);
     this.notFound.set(false);
     this.loadFailed.set(false);
-    this.stores
+    this.requests.add(this.stores
       .load()
       .pipe(switchMap(() => this.fetch()))
       .subscribe((result) => {
         this.loading.set(false);
         if (result === 'failed') {
           // Not a missing product: the page stays indexable (see fetch()).
-          this.row.set(null);
           this.loadFailed.set(true);
           return;
         }
         if (!result) {
-          this.row.set(null);
           this.notFound.set(true);
           this.seo.update({
             title: this.seo.lang === 'hu' ? 'A termék nem található | Price Tracker' : 'Product not found | Price Tracker',
@@ -126,13 +157,12 @@ export class ComparePage implements OnInit, OnDestroy {
           });
           return;
         }
-        this.row.set(result.row);
-        this.history = result.history;
+        this.product.set(result.row);
+        this.history.set(result.history);
         this.describe(result.row);
-        setTimeout(() => this.renderChart(), 0);
         this.loadTexts(result.row);
         this.loadSimilar();
-      });
+      }));
   }
 
   /** Title, description and product data for search engines and link previews. */
@@ -171,16 +201,16 @@ export class ComparePage implements OnInit, OnDestroy {
    * for any other error. Only a missing product makes the page noindex.
    */
   private fetch(): Observable<{ row: ProductRow; history: GroupHistory } | null | 'failed'> {
-    const stores = this.stores.storesParam();
     if (this.groupId) {
+      const id = this.groupId;
       return forkJoin({
-        row: this.catalog.group(this.groupId, stores),
-        history: this.catalog.groupHistory(this.groupId, stores),
+        row: this.catalog.group(id, ''),
+        history: this.catalog.groupHistory(id, '').pipe(catchError(() => of({ group_id:id, series:[] }))),
       }).pipe(catchError((err) => of(notFoundOrFailed(err))));
     }
     if (this.ref) {
       const ref = this.ref;
-      return forkJoin({ offer: this.catalog.offer(ref), history: this.catalog.offerHistory(ref) }).pipe(
+      return forkJoin({ offer: this.catalog.offer(ref), history: this.catalog.offerHistory(ref).pipe(catchError(() => of({ref,history:[]}))) }).pipe(
         map(({ offer, history }) => ({
           row: {
             group_id: offer.group_id, gtin: offer.gtin, name: offer.name, brand: offer.brand,
@@ -196,16 +226,22 @@ export class ComparePage implements OnInit, OnDestroy {
   }
 
   private loadTexts(row: ProductRow): void {
-    forkJoin(row.offers.map((o) => this.catalog.offer(o.ref).pipe(catchError(() => of(null))))).subscribe(
+    this.requests.add(forkJoin(row.offers.map((o) => this.catalog.offer(o.ref).pipe(catchError(() => of(null))))).subscribe(
       (offers) => this.texts.set(offers.filter((o): o is OfferWithText => o !== null)),
-    );
+    ));
   }
 
-  private loadSimilar(): void {
+  showAll(): void {
+    this.stores.selectAll();
+    this.loadSimilar();
+  }
+
+  loadSimilar(): void {
+    this.related?.unsubscribe();
     this.similar.set([]);
     const target = this.alertTarget();
-    if (!target) return;
-    this.catalog
+    if (!target || !this.product()) return;
+    this.related = this.catalog
       .similar(target, this.stores.storesParam(), 8)
       .pipe(catchError(() => of({ results: [] as ProductRow[] })))
       .subscribe((res) => this.similar.set(res.results ?? []));
@@ -213,7 +249,6 @@ export class ComparePage implements OnInit, OnDestroy {
 
   setRange(range: Range): void {
     this.range.set(range);
-    this.renderChart();
   }
 
   cheapestNames(row: ProductRow): string {
@@ -234,17 +269,17 @@ export class ComparePage implements OnInit, OnDestroy {
   }
 
   private renderChart(): void {
-    const canvas = this.historyChart?.nativeElement;
-    const history = this.history;
+    const canvas = this.historyChart()?.nativeElement;
     this.chart?.destroy();
-    if (!canvas || !history) return;
-    const { labels, values } = alignSeries(history.series, this.range());
-    const datasets = history.series.map((s) => ({
+    this.chart = undefined;
+    if (!canvas) return;
+    const { labels, values, series } = this.timeline();
+    const datasets = series.map((s) => ({
       label: this.stores.name(s.store),
       data: values[s.ref],
       borderColor: storeAccent(s.store),
       backgroundColor: storeAccent(s.store),
-      tension: 0.2,
+      tension: 0,
       pointRadius: labels.length > 60 ? 0 : 2,
       borderWidth: 2,
       spanGaps: true,
