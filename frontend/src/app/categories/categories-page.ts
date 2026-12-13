@@ -21,8 +21,10 @@ interface CategoryGroup {
   imports: [RouterLink, TranslatePipe, DecimalPipe],
   template: `
     <div class="cat-page hex-slide-in">
-      <h1 class="cat-title">{{ 'categories.title' | translate }}</h1>
-      <p class="cat-sub">{{ 'categories.sub' | translate }}</p>
+      <header class="page-head">
+        <h1>{{ 'categories.title' | translate }}</h1>
+        <p>{{ 'categories.sub' | translate }}</p>
+      </header>
 
       @if (!categories.loaded()) {
         <div class="cat-loading"><span class="loading loading-spinner loading-lg"></span></div>
@@ -50,24 +52,22 @@ interface CategoryGroup {
     </div>
   `,
   styles: [`
-    .cat-page { padding: clamp(16px, 3vw, 36px); max-width: clamp(900px, 90vw, 1400px); position: relative; z-index: 1; }
-    .cat-title { font-size: 22px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.02em; }
     .cat-sub { font-size: 14px; color: var(--text-secondary); margin: 4px 0 20px; }
     .cat-loading { display: flex; justify-content: center; padding: 48px 0; }
     .cat-groups { columns: 300px; column-gap: 24px; }
     .cat-group {
-      break-inside: avoid; margin-bottom: 20px; padding: 14px 16px; border-radius: 12px;
+      break-inside: avoid; margin-bottom: 20px; padding: 18px 20px; border-radius: 10px;
       background: var(--surface-card); border: 1px solid var(--border-color);
     }
-    .cat-group-title { font-size: 15px; font-weight: 800; color: var(--text-primary); margin-bottom: 8px; }
+    .cat-group-title { font-size: 18px; font-weight: 650; color: var(--text-primary); margin-bottom: 8px; }
     .cat-list { list-style: none; margin: 0; padding: 0; }
     .cat-link {
-      display: flex; justify-content: space-between; gap: 12px; padding: 6px 0;
+      display: flex; justify-content: space-between; gap: 12px; padding: 10px 0;
       font-size: 14px; color: var(--text-secondary); text-decoration: none;
       border-top: 1px solid var(--border-color);
     }
     li:first-child .cat-link { border-top: 0; }
-    .cat-link:hover { color: var(--text-primary); text-decoration: underline; }
+    .cat-link:hover { color: var(--brand); text-decoration: underline; }
     .cat-count { color: var(--text-muted); font-variant-numeric: tabular-nums; }
   `],
 })

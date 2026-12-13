@@ -27,12 +27,12 @@ import { storeAccent } from '../store-accent';
     .ss-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
     .ss-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin-right: 4px; }
     .ss-chip {
-      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 7px;
       border: 1px solid var(--border-color); background: var(--surface-card); color: var(--text-secondary);
       font-size: 13px; font-weight: 600; cursor: pointer; transition: background 120ms, border-color 120ms;
     }
     .ss-chip:hover { background: var(--hover-bg); }
-    .ss-chip.active { border-color: var(--accent); color: var(--text-primary); }
+    .ss-chip.active { background:var(--hover-bg); border-color:var(--brand); color: var(--text-primary); }
     .ss-dot { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--accent); }
     .ss-chip.active .ss-dot { background: var(--accent); }
   `],

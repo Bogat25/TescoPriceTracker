@@ -1,20 +1,10 @@
 ﻿<div class="st-page hex-slide-in">
 
   <!-- Page header -->
-  <div class="st-header">
+  <div class="page-head">
     <div>
-      <h1 class="st-title">Analytics</h1>
-      <p class="st-subtitle">Platform-wide statistics and per-product deep-dives.</p>
-    </div>
-    <!-- Decorative hex cluster -->
-    <div style="display:flex;gap:3px;opacity:.18;align-items:center" aria-hidden="true">
-      @for (i of [0,1,2,3,4,5,6]; track i) {
-        <svg width="14" height="16" viewBox="0 0 14 16">
-          <polygon points="7,0 14,4 14,12 7,16 0,12 0,4"
-                   fill="#00539F"
-                   [attr.opacity]="0.4 + i * 0.08"/>
-        </svg>
-      }
+      <h1>{{ 'analytics.title' | translate }}</h1>
+      <p>{{ 'analytics.subtitle' | translate }}</p>
     </div>
   </div>
 
@@ -37,16 +27,10 @@
   <!-- Tab navigation -->
   <div class="st-tabs">
     <button type="button" class="st-tab" [class.active]="activeTab() === 'overview'"  (click)="switchTab('overview')">
-      <svg width="13" height="15" viewBox="0 0 13 15" style="flex-shrink:0">
-        <polygon points="6.5,0 13,3.75 13,11.25 6.5,15 0,11.25 0,3.75" [attr.fill]="activeTab()==='overview'?'#00539F':'var(--text-muted)'" opacity="0.7"/>
-      </svg>
-      Platform Overview
+      {{ 'stats.overview' | translate }}
     </button>
     <button type="button" class="st-tab" [class.active]="activeTab() === 'product'"  (click)="switchTab('product')">
-      <svg width="13" height="15" viewBox="0 0 13 15" style="flex-shrink:0">
-        <polygon points="6.5,0 13,3.75 13,11.25 6.5,15 0,11.25 0,3.75" [attr.fill]="activeTab()==='product'?'#00539F':'var(--text-muted)'" opacity="0.7"/>
-      </svg>
-      Product Analysis
+      {{ 'stats.product' | translate }}
     </button>
   </div>
 
@@ -143,26 +127,26 @@
 
     @if (!platformLoading() && !platformError()) {
 
-      <!-- KPI hex row -->
-      <div class="st-kpi-row">
+      <!-- KPI row -->
+      <div class="metric-grid">
         @if (productVolume(); as vol) {
-          <app-hex-kpi [value]="(vol.total | number) || '—'" label="Products tracked" accent="var(--hex1)"/>
+          <app-hex-kpi [value]="(vol.total | number) || '—'" [label]="'analysis.tracked' | translate" accent="var(--hex1)"/>
         }
         @if (globalAvg(); as ga) {
-          <app-hex-kpi [value]="ga.avg_price != null ? ((ga.avg_price | number:'1.0-0') + ' Ft') : '—'" label="Avg price" accent="var(--hex2)"/>
+          <app-hex-kpi [value]="ga.avg_price != null ? ((ga.avg_price | number:'1.0-0') + ' Ft') : '—'" [label]="'analysis.avg' | translate" accent="var(--hex2)"/>
         }
         @if (inflation30d(); as inf) {
           <app-hex-kpi
             [value]="inf.pct_change !== null ? ((inf.pct_change > 0 ? '+' : '') + (inf.pct_change | number:'1.1-1') + '%') : '—'"
-            label="30d inflation"
+            [label]="'analysis.inflation' | translate"
             [accent]="inf.pct_change !== null && inf.pct_change > 0 ? 'var(--hex3)' : 'var(--hex5)'"/>
         }
         @if (bestShoppingDay(); as bsd) {
-          <app-hex-kpi [value]="bsd.date ?? '—'" label="Best shop day" accent="var(--hex4)"/>
+          <app-hex-kpi [value]="bsd.date ?? '—'" [label]="'analysis.best' | translate" accent="var(--hex4)"/>
         }
         @if (categoryDiff(); as cd) {
           <app-hex-kpi
-            [value]="cd.clubcard_vs_normal_pct !== null ? (cd.clubcard_vs_normal_pct | number:'1.1-1') + '%' : '—'"
+            [value]="cd.clubcard_vs_normal_pct != null ? (cd.clubcard_vs_normal_pct | number:'1.1-1') + '%' : '—'"
             [label]="'stats.kpi.loyalty' | translate" accent="var(--hex2)"/>
         }
       </div>
@@ -186,20 +170,20 @@
       @if (priceIndex().length) {
         <div class="st-card st-card-full">
           <div class="st-card-header">
-            <app-sec-label text="Price Index — inflation tracker" accent="#00539F"/>
+            <app-sec-label [text]="'analysis.index' | translate"/>
             @if (priceIndex().length > 1) {
               <span class="st-badge"
                     [style.background]="priceIndex()[priceIndex().length - 1].index > 100 ? 'rgba(238,28,37,.12)' : 'rgba(0,138,0,.12)'"
                     [style.color]="priceIndex()[priceIndex().length - 1].index > 100 ? 'var(--text-up)' : 'var(--text-down)'">
                 @if (priceIndex()[priceIndex().length - 1].index > 100) {
-                  &#x2191; {{ (priceIndex()[priceIndex().length - 1].index - 100) | number:'1.1-1' }}% since start
+                  &#x2191; {{ (priceIndex()[priceIndex().length - 1].index - 100) | number:'1.1-1' }}% {{ 'stats.since' | translate }}
                 } @else {
-                  &#x2193; {{ (100 - priceIndex()[priceIndex().length - 1].index) | number:'1.1-1' }}% since start
+                  &#x2193; {{ (100 - priceIndex()[priceIndex().length - 1].index) | number:'1.1-1' }}% {{ 'stats.since' | translate }}
                 }
               </span>
             }
           </div>
-          <p class="st-card-sub">Platform avg normal price over time, normalized to 100 at first tracked date</p>
+          <p class="st-card-sub">{{ 'stats.baseline' | translate }}</p>
           <div class="st-chart-area st-chart-lg">
             <canvas #platformIndexChart></canvas>
           </div>
@@ -209,7 +193,7 @@
       <!-- Row: Price tiers -->
       @if (priceTiers().length) {
         <div class="st-card">
-          <app-sec-label text="Product distribution by price tier"/>
+          <app-sec-label [text]="'analysis.tiers' | translate"/>
           <div class="st-chart-area st-chart-md">
             <canvas #platformTiersChart></canvas>
           </div>
@@ -220,8 +204,8 @@
       <div class="st-grid-2">
         @if (discountByWeekday().length) {
           <div class="st-card">
-            <app-sec-label text="Average discount by weekday"/>
-            <p class="st-card-sub">Which day typically has the biggest discounts?</p>
+            <app-sec-label [text]="'analysis.discount' | translate"/>
+            <p class="st-card-sub">{{ 'stats.whichDay' | translate }}</p>
             <div class="st-chart-area st-chart-sm">
               <canvas #platformWeekdayChart></canvas>
             </div>
@@ -229,8 +213,8 @@
         }
         @if (volatilityTiers().length) {
           <div class="st-card">
-            <app-sec-label text="Price volatility by tier"/>
-            <p class="st-card-sub">Avg std-dev of prices over the last 30 days per tier</p>
+            <app-sec-label [text]="'analysis.volatilityTier' | translate"/>
+            <p class="st-card-sub">{{ 'stats.standardDeviation' | translate }}</p>
             <div class="st-chart-area st-chart-sm">
               <canvas #platformVolatilityChart></canvas>
             </div>
@@ -241,8 +225,8 @@
       <!-- Top discounts chart -->
       @if (topDiscounts().length) {
         <div class="st-card">
-          <app-sec-label text="Today's top discount tiers"/>
-          <p class="st-card-sub">Number of products at each discount level</p>
+          <app-sec-label [text]="'analysis.top' | translate"/>
+          <p class="st-card-sub">{{ 'stats.levels' | translate }}</p>
           <div class="st-chart-area st-chart-lg">
             <canvas #platformTopDiscountsChart></canvas>
           </div>
@@ -253,20 +237,20 @@
       @if (priceDropsToday().length) {
         <div class="st-card">
           <div class="st-card-header">
-            <app-sec-label text="Today's price drops" accent="var(--hex5)"/>
+            <app-sec-label [text]="'analysis.drops' | translate"/>
             <span class="st-badge" style="background:rgba(0,138,0,.12);color:var(--text-down)">
               {{ priceDropsToday().length }} drops
             </span>
           </div>
-          <p class="st-card-sub">Products whose normal price dropped versus yesterday</p>
+          <p class="st-card-sub">{{ 'stats.dropped' | translate }}</p>
           <div class="st-drops-table">
             <table>
               <thead>
                 <tr>
-                  <th>Product</th>
-                  <th style="text-align:right">Yesterday</th>
-                  <th style="text-align:right">Today</th>
-                  <th style="text-align:right">Drop</th>
+                  <th>{{ 'home.product' | translate }}</th>
+                  <th style="text-align:right">{{ 'home.yesterday' | translate }}</th>
+                  <th style="text-align:right">{{ 'home.today' | translate }}</th>
+                  <th style="text-align:right">{{ 'home.change' | translate }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -298,13 +282,13 @@
       <!-- Discount events by weekday tile grid -->
       @if (discountByWeekday().length) {
         <div class="st-card">
-          <app-sec-label text="Discount events by weekday"/>
+          <app-sec-label [text]="'analysis.week' | translate"/>
           <div class="st-weekday-grid">
             @for (day of discountByWeekday(); track day.weekday) {
               <div class="st-weekday-tile">
-                <div class="st-weekday-label">{{ day.weekday.substring(0, 3) }}</div>
+                <div class="st-weekday-label">{{ ('day.' + day.weekday | translate).substring(0, 3) }}</div>
                 <div class="st-weekday-pct font-mono-prices">{{ day.avg_pct_off | number:'1.1-1' }}%</div>
-                <div class="st-weekday-events">{{ day.total_events | number }} events</div>
+                <div class="st-weekday-events">{{ day.total_events | number }} {{ 'stats.events' | translate }}</div>
               </div>
             }
           </div>
@@ -320,7 +304,7 @@
 
     <!-- Product picker -->
     <div class="st-card">
-      <app-sec-label text="Pick a product to analyse" accent="#00539F"/>
+      <app-sec-label [text]="'analysis.pick' | translate"/>
       <div style="position:relative">
         <input type="search" class="st-search-input"
                placeholder="Search by name or TPNC (min. 2 chars)…"
@@ -338,7 +322,7 @@
                   @if (s.imageUrl) {
                     <img [storeImage]="s.imageUrl" [alt]="s.name || s.tpnc" class="st-suggestion-img" loading="lazy" referrerpolicy="no-referrer"/>
                   } @else {
-                    <app-hex-icon [letter]="(s.name || s.tpnc).charAt(0).toUpperCase()" accent="#00539F" [size]="32"/>
+                    <app-hex-icon [letter]="(s.name || s.tpnc).charAt(0).toUpperCase()" accent="var(--brand)" [size]="32"/>
                   }
                   <div style="flex:1;min-width:0">
                     <div style="font-size:13px;font-weight:600;color:var(--text-primary)">{{ s.name || s.tpnc }}</div>
@@ -369,7 +353,7 @@
       <div class="st-grid-3">
         <div class="st-promo-card">
           <svg width="28" height="32" viewBox="0 0 28 32" style="margin-bottom:8px;opacity:.6">
-            <polygon points="14,0 28,8 28,24 14,32 0,24 0,8" fill="none" stroke="#00539F" stroke-width="1.5"/>
+            <polygon points="14,0 28,8 28,24 14,32 0,24 0,8" fill="none" stroke="var(--brand)" stroke-width="1.5"/>
           </svg>
           <div style="font-size:14px;font-weight:700;color:var(--text-primary)">Price trends</div>
           <p style="font-size:12px;color:var(--text-muted);margin-top:4px;line-height:1.5">Normal, discount and Clubcard lines over the full tracked period.</p>
@@ -400,7 +384,7 @@
             <img [storeImage]="p.imageUrl" [alt]="p.name || p.tpnc"
                  class="st-product-img" referrerpolicy="no-referrer"/>
           } @else {
-            <app-hex-icon [letter]="(p.name || p.tpnc).charAt(0).toUpperCase()" accent="#00539F" [size]="52"/>
+            <app-hex-icon [letter]="(p.name || p.tpnc).charAt(0).toUpperCase()" accent="var(--brand)" [size]="52"/>
           }
           <div style="flex:1;min-width:0">
             <h2 class="st-product-name">{{ p.name || p.tpnc }}</h2>
@@ -423,24 +407,24 @@
         </div>
       </div>
 
-      <!-- KPI hex tiles row 1 -->
-      <div class="st-kpi-row">
-        <app-hex-kpi [value]="kpi().current !== undefined ? (kpi().current | number:'1.2-2') + ' Ft' : '—'" label="Current"        accent="var(--hex1)"/>
-        <app-hex-kpi [value]="kpi().min !== undefined ? (kpi().min | number:'1.2-2') + ' Ft' : '—'"     label="All-time low"   accent="var(--hex5)"/>
-        <app-hex-kpi [value]="kpi().max !== undefined ? (kpi().max | number:'1.2-2') + ' Ft' : '—'"     label="All-time high"  accent="var(--hex3)"/>
-        <app-hex-kpi [value]="kpi().avg !== undefined ? (kpi().avg | number:'1.2-2') + ' Ft' : '—'"     label="Historical avg" accent="var(--hex4)"/>
-        <app-hex-kpi [value]="kpi().clubcardMin !== undefined ? (kpi().clubcardMin | number:'1.2-2') + ' Ft' : '—'" label="Clubcard low" accent="var(--hex2)"/>
-        <app-hex-kpi [value]="kpi().savingsPct !== undefined ? (kpi().savingsPct | number:'1.0-1') + '%' : '—'" label="Max savings" accent="#00539F"/>
+      <!-- KPI tiles row 1 -->
+      <div class="metric-grid">
+        <app-hex-kpi [value]="kpi().current !== undefined ? (kpi().current | number:'1.2-2') + ' Ft' : '—'" [label]="'analysis.current' | translate"        accent="var(--hex1)"/>
+        <app-hex-kpi [value]="kpi().min !== undefined ? (kpi().min | number:'1.2-2') + ' Ft' : '—'"     [label]="'analysis.low' | translate"   accent="var(--hex5)"/>
+        <app-hex-kpi [value]="kpi().max !== undefined ? (kpi().max | number:'1.2-2') + ' Ft' : '—'"     [label]="'analysis.high' | translate"  accent="var(--hex3)"/>
+        <app-hex-kpi [value]="kpi().avg !== undefined ? (kpi().avg | number:'1.2-2') + ' Ft' : '—'"     [label]="'analysis.average' | translate" accent="var(--hex4)"/>
+        <app-hex-kpi [value]="kpi().clubcardMin !== undefined ? (kpi().clubcardMin | number:'1.2-2') + ' Ft' : '—'" [label]="'analysis.card' | translate" accent="var(--hex2)"/>
+        <app-hex-kpi [value]="kpi().savingsPct !== undefined ? (kpi().savingsPct | number:'1.0-1') + '%' : '—'" [label]="'analysis.max' | translate" accent="var(--brand)"/>
       </div>
 
-      <!-- KPI hex tiles row 2 -->
-      <div class="st-kpi-row">
-        <app-hex-kpi [value]="volatilityLabel(kpi().volatility)"         label="Volatility"     [accent]="volatilityClass(kpi().volatility).includes('success') ? 'var(--hex5)' : volatilityClass(kpi().volatility).includes('error') ? 'var(--hex3)' : 'var(--hex2)'"/>
-        <app-hex-kpi [value]="trendLabel(kpi().trendPct)"                label="30d trend"      [accent]="trendClass(kpi().trendPct).includes('success') ? 'var(--hex5)' : 'var(--hex3)'"/>
-        <app-hex-kpi [value]="kpi().bestMonth || '—'"                    label="Best month"     accent="var(--hex5)"/>
-        <app-hex-kpi [value]="kpi().promoFreqPct !== undefined ? (kpi().promoFreqPct | number:'1.0-1') + '%' : '—'" label="Promo rate" accent="var(--hex2)"/>
-        <app-hex-kpi [value]="kpi().priceChanges ?? '—'"                 label="Price changes"  accent="var(--hex4)"/>
-        <app-hex-kpi [value]="kpi().daysTracked ?? '—'"                  label="Days tracked"   accent="var(--hex1)"/>
+      <!-- KPI tiles row 2 -->
+      <div class="metric-grid">
+        <app-hex-kpi [value]="volatilityLabel(kpi().volatility)"         [label]="'analysis.volatility' | translate"     [accent]="volatilityClass(kpi().volatility).includes('success') ? 'var(--hex5)' : volatilityClass(kpi().volatility).includes('error') ? 'var(--hex3)' : 'var(--hex2)'"/>
+        <app-hex-kpi [value]="trendLabel(kpi().trendPct)"                [label]="'analysis.trend' | translate"      [accent]="trendClass(kpi().trendPct).includes('success') ? 'var(--hex5)' : 'var(--hex3)'"/>
+        <app-hex-kpi [value]="kpi().bestMonth || '—'"                    [label]="'analysis.month' | translate"     accent="var(--hex5)"/>
+        <app-hex-kpi [value]="kpi().promoFreqPct !== undefined ? (kpi().promoFreqPct | number:'1.0-1') + '%' : '—'" [label]="'analysis.rate' | translate" accent="var(--hex2)"/>
+        <app-hex-kpi [value]="kpi().priceChanges ?? '—'"                 [label]="'analysis.changes' | translate"  accent="var(--hex4)"/>
+        <app-hex-kpi [value]="kpi().daysTracked ?? '—'"                  [label]="'analysis.days' | translate"   accent="var(--hex1)"/>
       </div>
 
       <!-- Secondary metrics row -->
@@ -471,7 +455,7 @@
       <!-- Smart insights panel -->
       @if (insights().length) {
         <div class="st-card">
-          <app-sec-label text="Smart insights" accent="var(--hex2)"/>
+          <app-sec-label [text]="'analysis.insights' | translate"/>
           <ul class="st-insights-list">
             @for (insight of insights(); track insight) {
               <li class="st-insight-row">
@@ -489,7 +473,7 @@
       @if (serverStats(); as s) {
         <div class="st-card">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-            <app-sec-label text="Server-computed stats" accent="var(--hex4)"/>
+            <app-sec-label [text]="'analysis.server' | translate"/>
             <span style="font-size:11px;color:var(--text-muted);margin-left:auto">from /stats API</span>
           </div>
           <div class="st-meta-grid">
@@ -515,7 +499,7 @@
       <!-- Charts row 1: price history only -->
       <div class="st-card">
         <div class="st-card-header" style="margin-bottom:12px">
-          <app-sec-label text="Price history"/>
+          <app-sec-label [text]="'analysis.history' | translate"/>
           <span style="font-size:11px;color:var(--text-muted)">Normal · Discount · Clubcard</span>
         </div>
         <div class="st-chart-area st-chart-lg">
@@ -526,13 +510,13 @@
       <!-- Charts row 2: promo doughnut + monthly avg -->
       <div class="st-grid-2 st-grid-1-2">
         <div class="st-card">
-          <app-sec-label text="Promo vs regular"/>
+          <app-sec-label [text]="'analysis.promo' | translate"/>
           <div class="st-chart-area st-chart-md">
             <canvas #promoDoughnut></canvas>
           </div>
         </div>
         <div class="st-card">
-          <app-sec-label text="Average price per month"/>
+          <app-sec-label [text]="'analysis.monthly' | translate"/>
           <div class="st-chart-area st-chart-md">
             <canvas #monthlyBar></canvas>
           </div>
@@ -541,7 +525,7 @@
 
       <!-- Charts row 3: clubcard savings only -->
       <div class="st-card">
-        <app-sec-label text="Clubcard savings vs normal price"/>
+        <app-sec-label [text]="'analysis.cardSavings' | translate"/>
         <div class="st-chart-area st-chart-md">
           <canvas #savingsBar></canvas>
         </div>
@@ -549,7 +533,7 @@
 
       <!-- Chart: price distribution -->
       <div class="st-card">
-        <app-sec-label text="Price distribution — frequency histogram"/>
+        <app-sec-label [text]="'analysis.histogram' | translate"/>
         <div class="st-chart-area st-chart-md">
           <canvas #distributionBar></canvas>
         </div>
@@ -559,7 +543,7 @@
       <div class="st-grid-2">
         <div class="st-card">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
-            <app-sec-label text="Year-over-year comparison"/>
+            <app-sec-label [text]="'analysis.year' | translate"/>
             <span style="font-size:11px;color:var(--text-muted)">min / avg / max per year</span>
           </div>
           <div class="st-chart-area st-chart-md">
@@ -568,7 +552,7 @@
         </div>
         <div class="st-card">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
-            <app-sec-label text="Month-over-month price change"/>
+            <app-sec-label [text]="'analysis.delta' | translate"/>
             <span style="font-size:11px;color:var(--text-muted);margin-left:auto">green = cheaper, red = more expensive</span>
           </div>
           <div class="st-chart-area st-chart-md">

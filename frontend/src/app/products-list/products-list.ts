@@ -29,6 +29,11 @@ const MAX_WINDOW = 1000; // the API serves at most the first 1000 results
   styleUrl: './products-list.scss',
 })
 export class ProductsList implements OnInit {
+  readonly columns = [
+    { field: 'name', label: 'catalogue.col.product' },
+    { field: 'price', label: 'catalogue.col.price' },
+    { field: 'discount', label: 'catalogue.col.discount' },
+  ] as const;
   private catalog = inject(CatalogService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);

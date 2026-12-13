@@ -186,8 +186,8 @@ export class Alerts implements OnInit {
 
   formatAlertDescription(a: PriceAlert): string {
     if (a.alertType === 'TARGET_PRICE') {
-      return `Notify when price drops to or below ${a.targetPrice} Ft`;
+      return this.tl.t('alerts.at').replace('{price}', String(a.targetPrice));
     }
-    return `Notify on ${a.dropPercentage}%+ drop from ${a.basePriceAtCreation} Ft`;
+    return this.tl.t('alerts.percent').replace('{drop}', String(a.dropPercentage)).replace('{price}', String(a.basePriceAtCreation));
   }
 }

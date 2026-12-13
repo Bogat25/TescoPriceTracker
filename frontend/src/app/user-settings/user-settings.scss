@@ -1,1 +1,62 @@
-/* User settings styles. */
+.settings {
+  max-width: 860px;
+  margin: auto;
+}
+.profile,
+a,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.profile,
+a {
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--surface-card);
+  padding: clamp(16px, 2.1cqw, 26px);
+  div {
+    flex: 1 1 200px;
+    overflow-wrap: anywhere;
+  }
+}
+.profile,
+.actions {
+  flex-wrap: wrap;
+}
+h2 {
+  font-size: 17px;
+  font-weight: 650;
+}
+p {
+  font-size: 14px;
+  margin-top: 4px;
+  color: var(--text-secondary);
+}
+pt-icon,
+button {
+  color: var(--brand);
+}
+button {
+  background: var(--surface-card);
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+.profile button {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.actions button:last-child {
+  color: var(--text-up);
+}
+a:hover,
+button:hover {
+  border-color: currentColor;
+  color: var(--brand);
+  background: var(--hover-bg);
+}

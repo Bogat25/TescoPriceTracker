@@ -1,32 +1,4 @@
-.pp-page {
-  padding: clamp(16px, 3vw, 36px) clamp(16px, 3vw, 36px);
-  max-width: clamp(700px, 80vw, 900px);
-  position: relative;
-  z-index: 1;
-}
-
-/* ── Header ──────────────────────────────────── */
-.pp-header {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  margin-bottom: 32px;
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--border-color);
-}
-.pp-title {
-  font-size: clamp(22px, 3vw, 32px);
-  font-weight: 800;
-  color: var(--text-primary);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  margin: 0 0 4px;
-}
-.pp-meta {
-  font-size: 13px;
-  color: var(--text-muted);
-  margin: 0;
-}
+.pp-page { overflow-wrap:anywhere; max-width:860px; margin:auto; }
 
 /* ── Sections ────────────────────────────────── */
 .pp-section {
@@ -45,8 +17,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 16px;
-  font-weight: 800;
+  font-size: 19px;
+  font-weight: 670;
   color: var(--text-primary);
   margin: 0 0 14px;
 }
@@ -57,14 +29,14 @@
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  background: #00539F;
-  color: #fff;
+  background: var(--brand);
+  color: var(--on-brand);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 670;
   flex-shrink: 0;
 }
 .pp-h3 {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--text-primary);
   margin: 0 0 10px;
@@ -73,6 +45,7 @@
 
 /* ── Cards ───────────────────────────────────── */
 .pp-card {
+  overflow-x:auto;
   background: var(--surface-card);
   border: 1px solid var(--border-color);
   border-radius: 12px;
@@ -83,7 +56,7 @@
   p:last-child,
   ul:last-child,
   table:last-child { margin-bottom: 0; }
-  p { font-size: 13px; line-height: 1.7; color: var(--text-secondary); margin-bottom: 10px; }
+  p { font-size: 14px; line-height: 1.7; color: var(--text-secondary); margin-bottom: 10px; }
 
   &--clean {
     background: var(--surface-card-alt);
@@ -96,7 +69,7 @@
   padding-left: 20px;
   margin: 0 0 10px;
   li {
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.65;
     color: var(--text-secondary);
     margin-bottom: 6px;
@@ -112,7 +85,7 @@
         position: absolute;
         left: 0;
         color: var(--hex5);
-        font-weight: 800;
+        font-weight: 670;
         font-size: 11px;
       }
     }
@@ -123,7 +96,8 @@
 .pp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: 13px;
+  min-width: 460px;
   margin-bottom: 10px;
 
   thead tr {
@@ -148,7 +122,7 @@
     &:first-child {
       color: var(--text-primary);
       font-weight: 600;
-      white-space: nowrap;
+      overflow-wrap:anywhere;
     }
   }
   tr:last-child td { border-bottom: none; }
@@ -207,7 +181,7 @@
 
 /* ── Links ───────────────────────────────────── */
 .pp-link {
-  color: #00539F;
+  color: var(--brand);
   text-decoration: none;
   &:hover { text-decoration: underline; }
 }
@@ -228,7 +202,7 @@
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   border-radius: 8px;
   border: 1px solid var(--border-color);
@@ -236,7 +210,7 @@
   color: var(--text-secondary);
   text-decoration: none;
   transition: border-color 150ms, color 150ms;
-  &:hover { border-color: #00539F; color: #00539F; }
+  &:hover { border-color: var(--brand); color: var(--brand); }
 }
 .pp-footer-copy {
   font-size: 11px;

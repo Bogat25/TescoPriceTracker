@@ -1,25 +1,4 @@
-.al-page {
-  padding: clamp(16px, 3vw, 36px) clamp(16px, 3vw, 36px);
-  max-width: clamp(700px, 85vw, 960px);
-  position: relative;
-  z-index: 1;
-}
-.al-title-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 20px;
-}
-.al-title    { font-size: 22px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.02em; }
-.al-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
-
-/* ── KPI row ─────────────────────────────────── */
-.al-kpi-row {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-}
+.al-page { max-width:1100px; margin:auto; }
 
 /* ── Email notification toggle ───────────────── */
 .al-email-toggle-row {
@@ -38,7 +17,7 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  svg { color: #00539F; flex-shrink: 0; }
+  svg { color: var(--brand); flex-shrink: 0; }
 }
 .al-email-label { font-size: 13px; font-weight: 600; color: var(--text-primary); }
 .al-email-desc  { font-size: 11px; color: var(--text-muted); width: 100%; margin-top: 1px; }
@@ -105,7 +84,7 @@
 .al-empty-sub   { font-size: 13px; color: var(--text-muted); margin-top: 6px; max-width: 340px; line-height: 1.5; }
 .al-browse-link {
   margin-top: 16px;
-  color: #00539F;
+  color: var(--brand);
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
@@ -129,9 +108,9 @@
   box-shadow: var(--shadow-sm);
   transition: border-color 180ms, background 180ms;
 
-  &.enabled  { border-color: rgba(0, 83, 159, .25); }
+  &.enabled  { border-color: color-mix(in srgb, var(--brand) 25%, transparent); }
   &.disabled { opacity: 0.65; }
-  &:hover    { border-color: rgba(0, 83, 159, .45); background: var(--hover-bg); }
+  &:hover    { border-color: color-mix(in srgb, var(--brand) 45%, transparent); background: var(--hover-bg); }
 }
 .al-row-top {
   display: flex;
@@ -164,7 +143,7 @@
 .al-product-link {
   font-size: 13px;
   font-weight: 700;
-  color: #00539F;
+  color: var(--brand);
   text-decoration: none;
   &:hover { text-decoration: underline; }
 }
@@ -192,7 +171,7 @@
   white-space: nowrap;
   flex-shrink: 0;
 
-  &.target { background: rgba(0,83,159,.1);  color: #00539F; }
+  &.target { background: color-mix(in srgb, var(--brand) 10%, transparent);  color: var(--brand); }
   &.pct    { background: rgba(168,85,247,.1); color: var(--hex4); }
 }
 .al-status {
@@ -224,7 +203,7 @@
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  color: #b45309;
+  color: var(--hex2);
   background: rgba(245, 158, 11, .15);
 }
 
@@ -242,7 +221,7 @@
   gap: 2px;
 }
 .al-price-label  { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
-.al-price-value  { font-size: 14px; font-weight: 800; color: var(--text-primary); }
+.al-price-value  { font-size: 14px; font-weight: 670; color: var(--text-primary); }
 .al-triggered-badge {
   font-size: 11px;
   font-weight: 700;
@@ -270,7 +249,7 @@
   text-decoration: none;
   flex-shrink: 0;
   transition: border-color 150ms, color 150ms;
-  &:hover { border-color: #00539F; color: #00539F; }
+  &:hover { border-color: var(--brand); color: var(--brand); }
 }
 .al-row.triggered { border-color: rgba(0,138,0,.35); background: rgba(0,138,0,.02); }
 .al-row.disabled  { opacity: 0.6; }
@@ -299,7 +278,7 @@
 
 /* ── Mobile ──────────────────────────────────── */
 @media (max-width: 639px) {
-  .al-title { font-size: 20px; }
+
   .al-row { padding: 10px 12px; }
   .al-row-top { gap: 8px; }
   .al-row-bottom { padding-left: 0; flex-wrap: wrap; }
@@ -317,14 +296,14 @@
   align-items: center;
   text-align: center;
   padding: 48px 24px;
-  border: 1px solid rgba(0,83,159,.2);
-  border-radius: 16px;
-  background: rgba(0,83,159,.03);
+  border: 1px solid color-mix(in srgb, var(--brand) 20%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--brand) 3%, transparent);
 }
-.al-signin-hex { opacity: 0.8; margin-bottom: 16px; }
+
 .al-signin-title {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 670;
   color: var(--text-primary);
   margin-bottom: 10px;
 }
@@ -339,8 +318,8 @@
   display: inline-flex;
   align-items: center;
   padding: 10px 24px;
-  background: #00539F;
-  color: #fff;
+  background: var(--brand);
+  color: var(--on-brand);
   font-size: 14px;
   font-weight: 700;
   border-radius: 8px;
@@ -348,4 +327,4 @@
   transition: opacity 150ms;
   &:hover { opacity: 0.88; }
 }
-
+.al-toggle input:checked { color:var(--brand); }

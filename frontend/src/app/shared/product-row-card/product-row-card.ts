@@ -54,26 +54,27 @@ import { StoreImage } from '../store-image/store-image';
     :host { display: block; height: 100%; }
     .rc-card {
       display: flex; flex-direction: column; height: 100%; text-decoration: none; color: inherit;
-      background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 14px;
-      overflow: hidden; transition: box-shadow 150ms, transform 150ms;
+      background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 10px;
+      overflow: hidden; transition: border-color 150ms;
     }
-    .rc-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
-    .rc-img { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: #fff; }
+    .rc-card:hover { border-color: var(--brand); }
+    .rc-img { aspect-ratio: 1.4; display: flex; align-items: center; justify-content: center; background: #fff; }
     .rc-img img { width: 100%; height: 100%; object-fit: contain; padding: 10px; }
     .rc-initial { font-size: 28px; font-weight: 800; color: var(--text-muted); }
-    .rc-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
-    .rc-name { font-size: 13px; font-weight: 600; color: var(--text-primary); line-height: 1.3;
+    .rc-body { padding: 15px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .rc-name { overflow-wrap:anywhere; font-size: 15px; font-weight: 600; color: var(--text-primary); line-height: 1.3;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .rc-brand { font-size: 11px; color: var(--text-muted); }
-    .rc-prices { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-    .rc-price-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; font-size: 12px; padding: 3px 6px; border-radius: 8px; }
+    .rc-brand { font-size: 13px; color: var(--text-muted); }
+    .rc-prices { list-style: none; margin: auto 0 0; padding: 10px 0 0; display: flex; flex-direction: column; gap: 4px; }
+    .rc-price-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; font-size: 14px; padding: 5px 6px; border-radius: 8px; }
     .rc-price-line.cheapest { background: var(--hover-bg); }
-    .rc-store { font-size: 11px; font-weight: 700; color: var(--accent); min-width: 48px; }
+    .rc-store::before { content:""; display:inline-block; border-radius:50%; width:7px; height:7px; background:var(--accent); margin-right:5px; }
+    .rc-store { font-size: 12px; font-weight: 550; color:var(--text-secondary); min-width: 48px; }
     .rc-price { font-weight: 700; color: var(--text-primary); }
-    .rc-kind-promo { color: #dc2626; }
-    .rc-kind-loyalty { color: #b45309; }
+    .rc-kind-promo { color: var(--text-down); }
+    .rc-kind-loyalty { color: var(--hex2); }
     .rc-regular { text-decoration: line-through; color: var(--text-muted); font-size: 11px; }
-    .rc-tag { font-size: 11px; font-weight: 700; color: #b45309; }
+    .rc-tag { font-size: 11px; font-weight: 700; color: var(--hex2); }
     .rc-unit { margin-left: auto; font-size: 11px; color: var(--text-muted); }
     .rc-noprice { color: var(--text-muted); }
   `],
