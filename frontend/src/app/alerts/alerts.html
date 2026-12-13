@@ -9,10 +9,11 @@
   <!-- Alert counts -->
   @if (!loading() && !error()) {
     <div class="metric-grid">
-      <app-hex-kpi [value]="totalCount()"    [label]="'alerts.kpi.total' | translate" accent="var(--hex1)"/>
-      <app-hex-kpi [value]="enabledCount()"  [label]="'alerts.kpi.enabled' | translate"      accent="var(--hex5)"/>
-      <app-hex-kpi [value]="disabledCount()" [label]="'alerts.kpi.disabled' | translate"     accent="var(--hex2)"/>
-      <app-hex-kpi [value]="triggeredCount()" [label]="'alerts.kpi.triggered' | translate"   accent="var(--hex3)"/>
+      @for (tile of tiles(); track tile.key) {
+        <button type="button" [attr.aria-pressed]="filter() === tile.key" (click)="filter.set(tile.key)">
+          <app-hex-kpi [value]="tile.count" [label]="'alerts.kpi.' + tile.key | translate" [accent]="tile.color"/>
+        </button>
+      }
     </div>
 
     <!-- Email notification toggle -->
@@ -69,9 +70,13 @@
     </div>
   } @else {
     <app-sec-label [text]="'alerts.sec.triggers' | translate"/>
+    @if (!sortedAlerts().length) {
+      <p role="status">{{ 'alerts.noMatches' | translate }}</p>
+      <button class="al-browse-link" type="button" (click)="filter.set('total')">{{ 'alerts.showAll' | translate }}</button>
+    }
     <div class="al-list">
       @for (a of sortedAlerts(); track a.id; let i = $index) {
-        @if (i > 0 && !sortedAlerts()[i-1].enabled === false && !a.enabled && sortedAlerts()[i-1].enabled) {
+        @if (i > 0 && !a.enabled && sortedAlerts()[i-1].enabled) {
           <div class="al-divider">
             <span>{{ 'alerts.divider.disabled' | translate }}</span>
           </div>
@@ -83,7 +88,7 @@
             <!-- Product image -->
             <div class="al-product-img">
               @if (productImage(a); as image) {
-                <pt-product-image [url]="image" [name]="productName(a)"/>
+                <a [routerLink]="link(a)"><img [storeImage]="image" [alt]="productName(a)" loading="lazy" referrerpolicy="no-referrer"/></a>
               } @else {
                 <app-hex-icon
                   [letter]="productName(a).charAt(0).toUpperCase()"

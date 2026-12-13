@@ -1,5 +1,7 @@
 """Two stores end to end: linking, every store combination, switches, categories."""
 
+from datetime import datetime
+
 import pytest
 
 from stores import categories
@@ -171,3 +173,14 @@ def test_per_store_insights_cover_each_catalogue(api, catalogue):
     assert body["stores"] == ["tesco", "auchan"]
     assert body["by_store"]["tesco"]["product_counts"]["total"] == 6
     assert body["by_store"]["auchan"]["product_counts"]["total"] == 5
+
+def test_category_photos_stay_fixed_until_the_next_week(api, catalogue):
+    def photos(day):
+        categories.rebuild(now=datetime(2026, 12, day))
+        return {row["id"]: row["image_url"] for row in api.get("/api/v1/categories?stores=tesco").json()["categories"]}
+
+    first = photos(7)
+    assert first and all(url.startswith("https://img/") for url in first.values())
+    catalogue["products"].update_many({}, {"$set": {"default_image_url": "https://img/new.jpg"}})
+    assert photos(13) == first
+    assert set(photos(14).values()) == {"https://img/new.jpg"}

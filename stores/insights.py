@@ -12,6 +12,7 @@ comparisons report regular prices and best prices separately.
 
 import logging
 import math
+import threading
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from typing import Callable, Optional
@@ -37,7 +38,9 @@ PRICE_TIERS = [
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 LIST_LIMIT = 500
 BASKET_DAYS = 60
-COMPARISON_MAX_AGE = timedelta(hours=1)
+# Refresh after scrapes. Keep the dated snapshot available across midnight.
+COMPARISON_MAX_AGE = timedelta(hours=26)
+_comparison_lock = threading.Lock()
 CACHE_PREFIX = "insights:"
 
 
@@ -332,14 +335,38 @@ def store_insights(store_id: str, today: Optional[date] = None) -> dict:
     return data
 
 
+def _comparison_key(store_ids: list) -> str:
+    return f"{CACHE_PREFIX}compare:{','.join(store_ids)}"
+
+
 def comparison(store_ids: list, today: Optional[date] = None) -> dict:
-    today = today or date.today()
-    key = f"{CACHE_PREFIX}compare:{','.join(store_ids)}:{today.isoformat()}"
+    key = _comparison_key(store_ids)
     data = _read(key, max_age=COMPARISON_MAX_AGE)
-    if data is None:
-        data = compute_comparison(store_ids, today)
-        _write(key, data)
-    return data
+    if data is not None:
+        return data
+    # Coalesce simultaneous cold requests in each API process.
+    with _comparison_lock:
+        data = _read(key, max_age=COMPARISON_MAX_AGE)
+        if data is None:
+            data = compute_comparison(store_ids, today or date.today())
+            _write(key, data)
+        return data
+
+
+def warm_comparison(store_id: Optional[str] = None, today: Optional[date] = None) -> None:
+    """Warm the enabled set on startup and replace it atomically after a scrape."""
+    from stores.registry import registry
+    try:
+        enabled = registry.resolve("")
+        if len(enabled) < 2:
+            return
+        if store_id is None:
+            comparison(enabled, today)
+        elif store_id in enabled:
+            result = compute_comparison(enabled, today or date.today())
+            _write(_comparison_key(enabled), result)
+    except Exception:
+        logger.exception("Could not refresh the store comparison. Keeping the last snapshot.")
 
 
 def rebuild_store(store_id: str, clock: Callable[[], date] = date.today) -> bool:
@@ -347,7 +374,7 @@ def rebuild_store(store_id: str, clock: Callable[[], date] = date.today) -> bool
     today = clock()
     try:
         _write(_store_key(store_id, today), compute_store_insights(store_id, today))
-        _cache().delete_many({"_id": {"$regex": f"^{CACHE_PREFIX}compare:"}})
+        warm_comparison(store_id, today)
     except Exception:
         logger.exception(
             "Rebuilding %s insights failed.", store_id,

@@ -222,9 +222,14 @@ def get_top_discounts(stores: str = Query(default=""), limit: int = Query(defaul
 
 
 @router.get("/insights/price-drops")
-def get_price_drops(stores: str = Query(default=""), limit: int = Query(default=100, ge=1, le=500)):
+def get_price_drops(stores: str = Query(default=""), limit: int = Query(default=100, ge=1, le=500),
+                    with_offers: bool = False):
     """Regular prices lower today than yesterday, biggest drop first."""
-    return _merged_list(stores, "price_drops", "drop_pct", limit)
+    report = _merged_list(stores, "price_drops", "drop_pct", limit)
+    if with_offers and not report["results"]:
+        # Discounts are a separate measurement, never label them as price cuts.
+        report["offers"] = _merged_list(stores, "top_discounts", "pct_off", limit)["results"]
+    return report
 
 
 @router.get("/insights/compare")

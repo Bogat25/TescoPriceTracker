@@ -1,3 +1,4 @@
+import { StoreImage } from '../store-image/store-image';
 import {
   Component,
   computed,
@@ -15,7 +16,7 @@ import { Icon } from '../icon';
 
 @Component({
   selector: 'app-category-filter',
-  imports: [TranslatePipe, Icon],
+  imports: [StoreImage, TranslatePipe, Icon],
   templateUrl: './category-filter.html',
   styleUrl: './category-filter.scss',
 })

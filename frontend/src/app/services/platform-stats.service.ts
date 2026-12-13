@@ -74,6 +74,8 @@ export interface Inflation30d {
 }
 
 export interface PriceDrop {
+  promotion?: boolean;
+  cardOnly?: boolean;
   /** Offer reference (``store:id``); named tpnc for the existing templates. */
   tpnc: string;
   name: string;
@@ -212,12 +214,16 @@ export class PlatformStatsService {
     return this.insights(store).pipe(map((d) => d.inflation_30d));
   }
 
-  priceDropsToday(store?: string, limit = 500): Observable<PriceDrop[]> {
+  priceDropsToday(store?: string, limit = 500, withOffers = false): Observable<PriceDrop[]> {
     return this.storeId(store).pipe(
-      switchMap((id) => this.http.get<{ results: { ref: string; name: string; yesterday: number; today: number; drop_amount: number; drop_pct: number }[] }>(
-        `${this.base}/price-drops`, { params: { stores: id, limit } },
+      switchMap((id) => this.http.get<{ results: { ref: string; name: string; yesterday: number; today: number; drop_amount: number; drop_pct: number }[];
+        offers?: { ref:string; name:string; regular:number; promo:number; promo_price:number|null; pct_off:number }[] }>(
+        `${this.base}/price-drops`, { params: { stores: id, limit, ...(withOffers ? {with_offers:true} : {}) } },
       )),
-      map((res) => res.results.map((d) => ({
+      map((res) => res.offers?.length && !res.results.length ? res.offers.map(d=>({
+        tpnc:d.ref, name:d.name, yesterday_price:d.regular, today_price:d.promo,
+        drop_amount:d.regular-d.promo, drop_pct:d.pct_off, promotion:true, cardOnly:d.promo_price!==d.promo,
+      })) : res.results.map((d) => ({
         tpnc: d.ref, name: d.name, yesterday_price: d.yesterday, today_price: d.today,
         drop_amount: d.drop_amount, drop_pct: d.drop_pct,
       }))),

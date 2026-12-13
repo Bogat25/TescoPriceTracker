@@ -77,8 +77,7 @@
     text-decoration-color: white;
   }
 }
-button,
-select {
+button {
   cursor: pointer;
 }
 .panel,
@@ -283,7 +282,7 @@ dialog {
 }
 .panels {
   display: grid;
-  grid-template-columns: 1.3fr 1fr;
+  grid-template-columns: minmax(0, 1.65fr) minmax(270px, 1fr);
   gap: 22px;
   &:has(> :only-child) {
     grid-template-columns: 1fr;
@@ -297,27 +296,16 @@ dialog {
     margin-top: 18px;
   }
 }
-select {
-  padding: 9px;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  width: 100%;
-  background: var(--surface-card);
-  font-size: 14px;
-  text-overflow: ellipsis;
+.basis {
+  color: var(--text-secondary);
+  font-size: 13px;
+  margin: 4px 0 16px;
 }
-.history {
-  display: block;
-  background: repeating-linear-gradient(transparent 0 24%, var(--border-color) 24% 25%);
-}
-.price-range {
-  margin: 15px 0 8px;
-  font-weight: 600;
-}
-.dates {
-  margin-top: 5px;
+.card-note {
   font-size: 12px;
+  color: var(--hex2);
 }
+
 .entry {
   border-bottom: 1px solid var(--border-color);
   padding: 18px 0;
@@ -462,5 +450,27 @@ select {
   }
   .bell {
     width: 34px;
+  }
+}
+
+:host-context([data-theme='dark']) .comparison-head {
+  form {
+    background: #121f30;
+    border: 1px solid #6d8ca9;
+    color: #c2d5ee;
+    color-scheme: dark;
+  }
+  input {
+    color: #f5f9ff;
+  }
+  input::placeholder {
+    color: #c2d5ee;
+  }
+  .primary {
+    background: var(--brand);
+    color: var(--on-brand);
+  }
+  .primary:hover {
+    background: #bcdbff;
   }
 }

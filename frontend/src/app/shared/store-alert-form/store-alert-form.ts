@@ -78,11 +78,28 @@ export class StoreAlertForm {
 
   constructor() {
     // Every store selling the product starts ticked.
-    effect(() => this.chosen.set(this.offerStores()));
+    effect(() => {
+      this.target();
+      this.chosen.set(this.offerStores());
+      this.value = null;
+      this.message.set('');
+    });
   }
 
   accent(store: string): string {
     return storeAccent(store);
+  }
+
+  selectType(type: AlertType) {
+    if (this.type === type) return;
+    this.type = type;
+    this.value = null;
+    this.message.set('');
+  }
+
+  preset(percent: number) {
+    const current = this.current();
+    return this.type === 'PERCENTAGE_DROP' ? percent : current ? Math.floor(current * (100-percent)/100) : null;
   }
 
   toggleStore(store: string): void {

@@ -5,21 +5,21 @@ import { Offer, ProductRow, bestPriceKind, rowLink } from '../../services/catalo
 import { StoresService } from '../../services/stores.service';
 import { TranslatePipe } from '../translate.pipe';
 import { storeAccent } from '../store-accent';
-import { ProductImage } from '../store-image/product-image';
+import { StoreImage } from '../store-image/store-image';
 
 /** A product card with one price line per store, cheapest first. */
 @Component({
   selector: 'app-product-row-card',
-  imports: [DecimalPipe, RouterLink, TranslatePipe, ProductImage],
+  imports: [DecimalPipe, RouterLink, TranslatePipe, StoreImage],
   template: `
     @let r = row();
-    <article class="rc-card">
+    <a class="rc-card" [routerLink]="link()">
       @if (r.image_url) {
-        <pt-product-image class="rc-img" [url]="r.image_url" [name]="r.name || ''"/>
+        <img class="rc-img" [storeImage]="r.image_url" alt="" loading="lazy" referrerpolicy="no-referrer"/>
       } @else {
         <div class="rc-img rc-initial">{{ (r.name || '?').charAt(0).toUpperCase() }}</div>
       }
-      <a [routerLink]="link()" class="rc-body">
+      <div class="rc-body">
         <div class="rc-name">{{ r.name }}</div>
         @if (r.brand) { <div class="rc-brand">{{ r.brand }}</div> }
         <ul class="rc-prices">
@@ -45,8 +45,8 @@ import { ProductImage } from '../store-image/product-image';
             </li>
           }
         </ul>
-      </a>
-    </article>
+      </div>
+    </a>
   `,
   styles: [`
     :host { display: block; height: 100%; }
@@ -57,7 +57,8 @@ import { ProductImage } from '../store-image/product-image';
     }
     .rc-card:hover { border-color: var(--brand); }
     .rc-img { width:100%; height:clamp(112px, 14cqw, 154px); padding:8px; }
-    .rc-body:focus-visible { outline-offset:-3px; }
+    img.rc-img { object-fit:contain; background:white; }
+    .rc-card:focus-visible { outline-offset:-3px; }
     .rc-initial { display:grid; place-items:center; font-size:28px; font-weight: 800; color: var(--text-muted); }
     .rc-body { padding: 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
     .rc-name { overflow-wrap:anywhere; font-size: 15px; font-weight: 600; color: var(--text-primary); line-height: 1.3;

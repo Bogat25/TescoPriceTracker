@@ -63,17 +63,42 @@ describe('Homepage', () => {
     return fixture;
   }
 
-  function report(id: string, percentages: number[]) {
-    http.expectOne(base + '/insights/price-drops?stores=' + id + '&limit=8').flush({
-      results: percentages.map((drop_pct, i) => ({
-        ref: id + ':' + i,
-        name: id + i,
-        drop_pct,
-        yesterday: 100,
-        today: 100 - drop_pct,
-        drop_amount: drop_pct,
-      })),
+  it('shows card offers as discounts on a day without regular price cuts', () => {
+    const fixture = setup();
+    const page = fixture.componentInstance;
+    http
+      .expectOne((r) => r.url.endsWith('/price-drops') && r.params.get('stores') === 'tesco')
+      .flush({
+        results: [],
+        offers: [
+          { ref: 'tesco:1', name: 'Tea', regular: 500, promo: 400, promo_price: null, pct_off: 20 },
+        ],
+      });
+    report('auchan', [5]);
+    expect(page.promotions()).toBe(false);
+    page.store.set('tesco');
+    expect(page.promotions()).toBe(true);
+    expect(page.visible()[0]).toMatchObject({
+      cardOnly: true,
+      today_price: 400,
+      yesterday_price: 500,
+      drop_pct: 20,
     });
+  });
+
+  function report(id: string, percentages: number[]) {
+    http
+      .expectOne(base + '/insights/price-drops?stores=' + id + '&limit=8&with_offers=true')
+      .flush({
+        results: percentages.map((drop_pct, i) => ({
+          ref: id + ':' + i,
+          name: id + i,
+          drop_pct,
+          yesterday: 100,
+          today: 100 - drop_pct,
+          drop_amount: drop_pct,
+        })),
+      });
   }
 
   it('ranks both stores, shares the chart request and fetches extra history only after expanding', () => {
@@ -91,12 +116,10 @@ describe('Homepage', () => {
     const more = http.match((r) => r.url.endsWith('/history'));
     expect(more).toHaveLength(2);
     for (const req of more) req.flush({ history: [] });
-    page.selectedRef.set('tesco:0');
     page.store.set('auchan');
     fixture.detectChanges();
     expect(page.visible().map((d) => d.drop_pct)).toEqual([25, 16, 11]);
-    expect(page.featured()?.tpnc).toBe('auchan:0');
-    expect(page.summary()).toEqual({ id: 'auchan', trend: 2, weekday: 'Friday' });
+    expect(page.summary()).toMatchObject({ id: 'auchan', trend: 2, weekday: 'Friday' });
     expect(TestBed.inject(StoresService).storesParam()).toBe('');
   });
 

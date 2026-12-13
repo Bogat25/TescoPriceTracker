@@ -19,6 +19,7 @@ fall back to "no categories" when the collection is unavailable, so a database
 hiccup costs a filter rather than the catalogue.
 """
 
+import hashlib
 import logging
 import re
 import threading
@@ -121,16 +122,27 @@ def build_mapping(pairs: Iterable, *, min_support: int = MIN_SUPPORT,
     return entries
 
 
-def _pairs_for_store(adapter, canonical_by_gtin: dict):
+def _pick(images, key, week, url):
+    """Choose one product photo per path independent of Mongo cursor order."""
+    if not isinstance(url, str) or not url.startswith("https://"):
+        return
+    rank = hashlib.sha256(f"{week}:{url}".encode()).digest()
+    if key not in images or rank < images[key][0]:
+        images[key] = (rank, url)
+
+
+def _pairs_for_store(adapter, canonical_by_gtin: dict, week: str):
     """``(path, canonical_id)`` per product, plus how many products each path holds."""
     pairs = []
     path_counts = Counter()
-    for gtin_norm, category_path in adapter.iter_categories():
+    images = {}
+    for gtin_norm, category_path, image in adapter.iter_categories():
         path = tuple(str(part).strip() for part in category_path or () if part and str(part).strip())
         if path:
             path_counts[path] += 1
+            _pick(images, path, week, image)
         pairs.append((path, canonical_by_gtin.get(gtin_norm) if gtin_norm else None))
-    return pairs, path_counts
+    return pairs, path_counts, images
 
 
 def _coverage(entries: list, path_counts: Counter) -> dict:
@@ -169,19 +181,26 @@ def rebuild(store_ids: Optional[list] = None, now: Optional[datetime] = None) ->
     from stores import queries
     from stores.registry import registry
 
-    now = (now or datetime.now()).isoformat()
+    now = now or datetime.now()
+    week = now.strftime("%G-W%V")
+    now = now.isoformat()
+    # Freeze each store's winner until the next ISO week, even as the range changes.
+    saved = {item["category"]: item.get("images", {}) for item in
+             _collection().find({"kind": "category", "image_week": week})}
+    photos = defaultdict(dict)
     store_ids = store_ids or [store.id for store in registry.all()]
     canonical_adapter = queries.adapter_for(CANONICAL_STORE)
 
     canonical_by_gtin = {}
     names_by_id = {}
     counts = defaultdict(Counter)
-    for gtin_norm, category_path in canonical_adapter.iter_categories():
+    for gtin_norm, category_path, image in canonical_adapter.iter_categories():
         category = canonical_id(category_path)
         if not category:
             continue
         names_by_id.setdefault(category, list(canonical_names(category_path)))
         counts[category][CANONICAL_STORE] += 1
+        _pick(photos[category], CANONICAL_STORE, week, image)
         if gtin_norm:
             canonical_by_gtin[gtin_norm] = category
 
@@ -190,10 +209,13 @@ def rebuild(store_ids: Optional[list] = None, now: Optional[datetime] = None) ->
     for store_id in store_ids:
         if store_id == CANONICAL_STORE:
             continue
-        pairs, path_counts = _pairs_for_store(queries.adapter_for(store_id), canonical_by_gtin)
+        pairs, path_counts, images = _pairs_for_store(queries.adapter_for(store_id), canonical_by_gtin, week)
         entries = build_mapping(pairs)
         for entry in entries:
-            counts[entry["category"]][store_id] += path_counts.get(tuple(entry["path"]), 0)
+            path = tuple(entry["path"])
+            counts[entry["category"]][store_id] += path_counts.get(path, 0)
+            if path in images:
+                _pick(photos[entry["category"]], store_id, week, images[path][1])
             documents.append(ReplaceOne(
                 {"_id": _map_id(store_id, entry["path"])},
                 {"_id": _map_id(store_id, entry["path"]), "kind": "map", "store": store_id,
@@ -203,9 +225,12 @@ def rebuild(store_ids: Optional[list] = None, now: Optional[datetime] = None) ->
         report["stores"][store_id] = _coverage(entries, path_counts)
 
     for category, names in sorted(names_by_id.items()):
+        images = {store: url for store, (_, url) in photos[category].items()}
+        images.update(saved.get(category, {}))
         documents.append(ReplaceOne(
             {"_id": f"category:{category}"},
             {"_id": f"category:{category}", "kind": "category", "store": CANONICAL_STORE,
+             "images": images, "image_week": week,
              "category": category, "names": names, "counts": dict(counts[category]), "built_at": now},
             upsert=True,
         ))
@@ -213,7 +238,7 @@ def rebuild(store_ids: Optional[list] = None, now: Optional[datetime] = None) ->
     collection = _collection()
     if documents:
         collection.bulk_write(documents, ordered=False)
-    collection.delete_many({"built_at": {"$ne": now}})
+    collection.delete_many({"built_at": {"$lt": now}})
     _cache.invalidate()
     logger.info(
         "Category mapping rebuilt.",
@@ -267,7 +292,9 @@ class Mapping:
                 counts = {store_id: counts.get(store_id, 0) for store_id in store_ids}
                 if not any(counts.values()):
                     continue
-            rows.append({"id": category, "names": list(entry["names"]),
+            images = entry.get("images", {})
+            image = next((images[s] for s in counts if counts[s] and images.get(s)), None)
+            rows.append({"id": category, "image_url": image, "names": list(entry["names"]),
                          "name": entry["names"][-1] if entry["names"] else category,
                          "counts": counts, "products": sum(counts.values())})
         rows.sort(key=lambda row: (row["names"], row["id"]))
@@ -314,6 +341,7 @@ def _load() -> Mapping:
     for document in documents:
         if document.get("kind") == "category":
             categories[document["category"]] = {"names": document.get("names") or [],
+                                                "images": document.get("images", {}),
                                                 "counts": document.get("counts") or {}}
         elif document.get("kind") == "map" and document.get("store"):
             paths_by_store[document["store"]][tuple(document.get("path") or ())] = document["category"]

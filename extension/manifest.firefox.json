@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tesco Price Tracker",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "Tracks price history, syncs alerts with your account, and displays charts on Tesco product pages.",
   "author": "Gavallér Bogát Bendegúz",
 

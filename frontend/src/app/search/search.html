@@ -26,10 +26,10 @@
         <ul class="sr-dropdown">
           @for (s of suggestions(); track $index) {
             <li (mousedown)="$event.preventDefault()">
-              @if (s.image_url) {
-                <pt-product-image class="sr-dropdown-img" [url]="s.image_url" [name]="s.name || ''"/>
-              }
               <button type="button" class="sr-dropdown-item" (click)="pickSuggestion(s)">
+                @if (s.image_url) {
+                  <img class="sr-dropdown-img" [storeImage]="s.image_url" alt="" referrerpolicy="no-referrer"/>
+                }
                 <div class="sr-dropdown-info">
                   <div class="sr-dropdown-name">{{ s.name }}</div>
                   <div class="sr-dropdown-meta">

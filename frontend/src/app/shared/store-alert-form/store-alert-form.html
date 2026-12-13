@@ -1,6 +1,5 @@
 <section class="af-card">
   <h2 class="af-title">{{ 'alertform.title' | translate }}</h2>
-  @if (auth.authenticated()) {
     @if (isGroup() && offerStores().length > 1) {
       <div class="af-stores" role="group" [attr.aria-label]="'alertform.stores' | translate">
         <span class="af-label">{{ 'alertform.stores' | translate }}</span>
@@ -15,10 +14,21 @@
         }
       </div>
     }
+    @if (current() !== null) {
+      <p class="af-hint">{{ 'alertform.current' | translate }}: <span class="font-mono-prices">{{ current() }} Ft</span></p>
+    }
     <div class="af-types">
-      <button type="button" [class.active]="type === 'TARGET_PRICE'" (click)="type = 'TARGET_PRICE'">{{ 'alertform.type.target' | translate }}</button>
-      <button type="button" [class.active]="type === 'PERCENTAGE_DROP'" (click)="type = 'PERCENTAGE_DROP'">{{ 'alertform.type.pct' | translate }}</button>
+      <button type="button" [class.active]="type === 'TARGET_PRICE'" [attr.aria-pressed]="type === 'TARGET_PRICE'" (click)="selectType('TARGET_PRICE')">{{ 'alertform.type.target' | translate }}</button>
+      <button type="button" [class.active]="type === 'PERCENTAGE_DROP'" [attr.aria-pressed]="type === 'PERCENTAGE_DROP'" (click)="selectType('PERCENTAGE_DROP')">{{ 'alertform.type.pct' | translate }}</button>
     </div>
+    @if (current()) {
+      <div class="af-presets">
+        @for (pct of [5,10,20]; track pct) {
+          <button type="button" [attr.aria-pressed]="value === preset(pct)"
+             (click)="value = preset(pct); message.set('')">−{{pct}}%</button>
+        }
+      </div>
+    }
     <div class="af-row">
       @if (type === 'TARGET_PRICE') {
         <input type="number" step="1" min="1" class="af-input" name="targetPrice"
@@ -29,20 +39,16 @@
                [attr.aria-label]="'alertform.type.pct' | translate"
                [placeholder]="'alertform.placeholder.pct' | translate" [(ngModel)]="value"/>
       }
-      <button type="button" class="af-save" (click)="save()" [disabled]="saving()">
-        @if (saving()) { <span class="loading loading-spinner loading-xs"></span> }
-        @else { {{ 'alertform.save' | translate }} }
-      </button>
+      @if (auth.authenticated()) {
+        <button type="button" class="af-save" (click)="save()" [disabled]="saving()">
+          @if (saving()) { <span class="loading loading-spinner loading-xs"></span> }
+          @else { {{ 'alertform.save' | translate }} }
+        </button>
+      } @else {
+        <button type="button" class="af-save" (click)="auth.login()">{{ 'alertform.login' | translate }}</button>
+      }
     </div>
-    @if (current() !== null) {
-      <p class="af-hint">{{ 'alertform.current' | translate }}: <span class="font-mono-prices">{{ current() }} Ft</span></p>
-    }
     @if (message()) {
       <p class="af-msg" role="status" [class.ok]="saved()">{{ message() }}</p>
     }
-  } @else {
-    <p class="af-hint">
-      <button type="button" class="af-login" (click)="auth.login()">{{ 'alertform.login' | translate }}</button>
-    </p>
-  }
 </section>

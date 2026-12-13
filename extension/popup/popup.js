@@ -23,7 +23,7 @@ const STRINGS = {
     couldNotLoad:     "Could not load alerts",
     loading:          "Loading…",
     openWebsite:      "Open Price Tracker Website",
-    footer:           "Price history charts & alerts sync with your account.",
+    footer:           "Your alerts also appear in your website account.",
     moreAlerts:       (n) => `+${n} more — open website to manage`,
   },
   hu: {
@@ -37,8 +37,8 @@ const STRINGS = {
     noAlerts:         "Nincs beállított riasztás",
     couldNotLoad:     "Nem sikerült betölteni a riasztásokat",
     loading:          "Betöltés…",
-    openWebsite:      "Ár Figyelő Megnyitása",
-    footer:           "Árelőzmény grafikonok és riasztások szinkronizálva fiókjával.",
+    openWebsite:      "Price Tracker megnyitása",
+    footer:           "A riasztások a weboldalon is megjelennek a fiókodban.",
     moreAlerts:       (n) => `+${n} további — nyisd meg a webhelyet`,
   },
 };

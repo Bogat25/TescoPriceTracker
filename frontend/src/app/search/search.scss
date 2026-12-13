@@ -233,3 +233,9 @@
   color: var(--text-muted);
   font-size: 13px;
 }
+
+:host { --page-width: 2560px; }
+img.sr-dropdown-img { object-fit:contain; background:white; }
+@container page (min-width:1400px) {
+  .sr-grid {grid-template-columns:repeat(auto-fill,minmax(182px,1fr)); gap:12px;}
+}

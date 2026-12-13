@@ -141,19 +141,27 @@ def test_comparison_cache_expires(monkeypatch, cache):
     monkeypatch.setattr(insights, "compute_comparison", lambda stores, day: calls.append(1) or {"n": len(calls)})
     assert insights.comparison(["tesco", "auchan"], TODAY) == {"n": 1}
     assert insights.comparison(["tesco", "auchan"], TODAY) == {"n": 1}
-    key = "insights:compare:tesco,auchan:2026-09-17"
+    key = "insights:compare:tesco,auchan"
     cache.docs[key]["computed_at"] = (datetime.now() - timedelta(hours=2)).isoformat()
+    assert insights.comparison(["tesco", "auchan"], TODAY + timedelta(days=1)) == {"n": 1}
+    cache.docs[key]["computed_at"] = (datetime.now() - timedelta(hours=27)).isoformat()
     assert insights.comparison(["tesco", "auchan"], TODAY) == {"n": 2}
 
 
 @pytest.mark.real_insight_rebuild
-def test_rebuild_refreshes_store_and_drops_comparisons(monkeypatch, cache):
+def test_rebuild_refreshes_store_and_replaces_comparison(monkeypatch, cache):
     monkeypatch.setattr(insights, "compute_store_insights", lambda store, day: {"store": store, "day": day.isoformat()})
-    cache.docs["insights:compare:tesco,auchan:2026-09-17"] = {"data": {}, "computed_at": datetime.now().isoformat()}
+    from stores.registry import registry
+    monkeypatch.setattr(registry, "resolve", lambda _: ["tesco", "auchan"])
+    monkeypatch.setattr(insights, "compute_comparison", lambda stores, day: {"linked_products": 20})
+    cache.docs["insights:compare:tesco,auchan"] = {"data": {}, "computed_at": datetime.now().isoformat()}
 
     assert insights.rebuild_store("auchan", clock=lambda: TODAY) is True
     assert cache.docs["insights:store:auchan:2026-09-17"]["data"] == {"store": "auchan", "day": "2026-09-17"}
-    assert not any(key.startswith("insights:compare:") for key in cache.docs)
+    assert cache.docs["insights:compare:tesco,auchan"]["data"] == {"linked_products": 20}
+    monkeypatch.setattr(insights, "compute_comparison", lambda stores, day: 1 / 0)
+    insights.warm_comparison("tesco", TODAY)
+    assert insights.comparison(["tesco", "auchan"], TODAY) == {"linked_products": 20}
 
     monkeypatch.setattr(insights, "compute_store_insights", lambda store, day: 1 / 0)
     assert insights.rebuild_store("auchan", clock=lambda: TODAY) is False

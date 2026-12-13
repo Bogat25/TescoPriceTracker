@@ -34,3 +34,14 @@
 .af-hint { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
 .af-msg { font-size: 13px; color: var(--text-up); margin-top: 8px; &.ok { color: var(--text-down); } }
 .af-login { background: none; border: none; padding: 0; color: var(--brand); font-weight: 600; cursor: pointer; text-decoration: underline; }
+
+.af-types, .af-presets {display:flex;gap:6px;margin:12px 0;}
+.af-types button,.af-presets button {flex:1; padding:10px 6px; font-size:13px; border-radius:7px; cursor:pointer;}
+.af-presets button {border:1px solid var(--border-color); font-weight:600;}
+button[aria-pressed=true]:not(.af-chip),.af-presets button:hover {color:var(--brand);background:var(--hover-bg);border-color:var(--brand);}
+.af-hint span {font-weight:700;color:var(--text-primary);}
+.af-save {flex:auto;min-height:42px}
+.af-input {font-size:16px; background:var(--input-bg);}
+.af-row { flex-direction:column; }
+.af-row .af-input {flex:auto; width:100%; min-height:44px;}
+.af-card {padding:clamp(14px,1.6cqw,26px);}

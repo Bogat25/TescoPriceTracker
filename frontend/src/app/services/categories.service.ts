@@ -12,6 +12,7 @@ export interface CategoryInfo {
   name: string;
   counts: Record<string, number>;
   products: number;
+  image_url?: string | null;
 }
 
 /** Router link of a category's own page: /categories/<group>/<department>. */

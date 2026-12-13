@@ -1,3 +1,4 @@
+import { StoreImage } from '../shared/store-image/store-image';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -19,7 +20,7 @@ interface CategoryGroup {
  */
 @Component({
   selector: 'app-categories-page',
-  imports: [RouterLink, TranslatePipe, DecimalPipe],
+  imports: [StoreImage, RouterLink, TranslatePipe, DecimalPipe],
   template: `
     <div class="cat-page hex-slide-in">
       <header class="page-head">
@@ -44,7 +45,7 @@ interface CategoryGroup {
                 @for (category of group.categories; track category.id) {
                   <li>
                     <a class="cat-link" [routerLink]="link(category)">
-                      <span>{{ category.name }}</span>
+                      @if (category.image_url; as photo) { <img class="category-photo" [storeImage]="photo" alt="" width="38" height="38" loading="lazy" referrerpolicy="no-referrer"/> }<span>{{ category.name }}</span>
                       <span class="cat-count">{{ category.products | number }}</span>
                     </a>
                   </li>

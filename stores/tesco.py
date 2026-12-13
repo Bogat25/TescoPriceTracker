@@ -174,7 +174,8 @@ def browse(limit: int, sort_by: str, sort_dir: str, category_query: Optional[dic
 
 
 def iter_categories():
-    """Yield ``(gtin_norm, category_path)`` for every product, for the category mapping."""
-    projection = {"gtin_norm": 1, "super_department_name": 1, "department_name": 1}
+    """Yield ``(gtin_norm, category_path, image_url)`` for every product, for the category mapping."""
+    projection = {"gtin_norm": 1, "super_department_name": 1, "department_name": 1, "default_image_url": 1}
     for doc in _collection().find({}, projection, batch_size=1000):
-        yield doc.get("gtin_norm"), [doc.get("super_department_name"), doc.get("department_name")]
+        path = [doc.get("super_department_name"), doc.get("department_name")]
+        yield doc.get("gtin_norm"), path, doc.get("default_image_url")

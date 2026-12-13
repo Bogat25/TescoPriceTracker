@@ -23,6 +23,23 @@ export function localImageUrl(url: string | null | undefined): string {
   }
 }
 
+/** Request a separate cached rendition only when someone enlarges a photo. */
+export function fullImageUrl(url: string): string {
+  const local = localImageUrl(url);
+  if (local.startsWith('/img/tesco/')) {
+    const source = new URL(url, document.baseURI);
+    for (const key of ['w', 'h']) {
+      if (source.searchParams.has(key) && Number(source.searchParams.get(key)) < 1000) {
+        source.searchParams.set(key, '1000');
+      }
+    }
+    return localImageUrl(source.toString());
+  }
+  if (local.startsWith('/img/auchan/'))
+    return local.replace(/\/product_(medium|list)\//, '/product_large/');
+  return local;
+}
+
 /**
  * `<img [storeImage]="offer.image_url">` loads a store's product image
  * through this site.
@@ -34,7 +51,11 @@ export function localImageUrl(url: string | null | undefined): string {
  */
 @Directive({
   selector: 'img[storeImage]',
-  host: { '[src]': 'src()', '[style.visibility]': 'failed() ? "hidden" : null', '(error)': 'failed.set(true)' },
+  host: {
+    '[src]': 'src()',
+    '[style.visibility]': 'failed() ? "hidden" : null',
+    '(error)': 'failed.set(true)',
+  },
 })
 export class StoreImage {
   readonly storeImage = input<string | null | undefined>();

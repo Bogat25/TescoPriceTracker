@@ -262,3 +262,17 @@ def test_comparison_needs_two_enabled_stores(api):
     assert client.get("/api/v1/insights/compare", params={"stores": "tesco"}).status_code == 400
     client, _ = api([{"_id": "tesco", "enabled": False}])
     assert client.get("/api/v1/insights/compare").status_code == 400
+
+
+def test_home_offers_are_opt_in_and_respect_selected_store(api, monkeypatch):
+    client, _ = api()
+    path = "/api/v1/insights/price-drops"
+    params = {"stores": "tesco", "with_offers": True}
+    assert "offers" not in client.get(path, params=params).json()
+    monkeypatch.setattr(Insights, "store_insights", lambda self, store_id: {
+        "price_drops": [], "top_discounts": [{"ref": f"{store_id}:1", "pct_off": 20}],
+    })
+    assert "offers" not in client.get(path).json()
+    result = client.get(path, params=params).json()
+    assert result["results"] == []
+    assert result["offers"] == [{"store": "tesco", "ref": "tesco:1", "pct_off": 20}]

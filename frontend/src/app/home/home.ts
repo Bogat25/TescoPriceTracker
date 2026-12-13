@@ -1,3 +1,6 @@
+import { TranslationService } from '../services/translation.service';
+import { TrendChart, TrendData } from '../shared/history/trend-chart';
+import { StoreImage } from '../shared/store-image/store-image';
 import { Component, computed, inject, signal } from '@angular/core';
 import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -38,7 +41,17 @@ export function priceWindow(rows: HistoryRow[], days: number) {
 
 @Component({
   selector: 'app-home',
-  imports: [AsyncPipe, DecimalPipe, RouterLink, TranslatePipe, Icon, Sparkline, StoreAlertForm],
+  imports: [
+    TrendChart,
+    StoreImage,
+    AsyncPipe,
+    DecimalPipe,
+    RouterLink,
+    TranslatePipe,
+    Icon,
+    Sparkline,
+    StoreAlertForm,
+  ],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
@@ -55,12 +68,15 @@ export class Home {
   readonly offerLink = offerLink;
   readonly categoryLink = categoryLink;
   readonly accent = storeAccent;
-  readonly suggestions = ['tej', 'alma', 'kenyér', 'kávé'];
+  readonly tl = inject(TranslationService);
+  readonly suggestions =
+    this.tl.lang() === 'en'
+      ? ['milk', 'apple', 'bread', 'coffee']
+      : ['tej', 'alma', 'kenyér', 'kávé'];
   readonly periods = [7, 30, 90] as const;
   readonly period = signal<(typeof this.periods)[number]>(30);
   readonly store = signal('');
   readonly expanded = signal(false);
-  readonly selectedRef = signal('');
   readonly alertRef = signal('');
   readonly alertOffer = computed(() =>
     this.catalog.offer(this.alertRef()).pipe(
@@ -123,6 +139,7 @@ export class Home {
   readonly summaries = this.perStore((id) =>
     forkJoin({
       id: of(id),
+      index: this.stats.priceIndex(id).pipe(catchError(() => of([]))),
       trend: this.stats.inflation30d(id).pipe(
         map((d) => d.pct_change),
         catchError(() => of(null)),
@@ -148,7 +165,7 @@ export class Home {
   });
 
   readonly reports = this.perStore((id) =>
-    this.stats.priceDropsToday(id, 8).pipe(
+    this.stats.priceDropsToday(id, 8, true).pipe(
       map((rows) => ({ id, rows, failed: false })),
       catchError(() => of({ id, rows: [], failed: true })),
     ),
@@ -157,18 +174,37 @@ export class Home {
     this.reports()?.filter((r) => !this.store() || r.id === this.store()),
   );
   readonly incomplete = computed(() => this.selectedReports()?.some((r) => r.failed));
-  readonly drops = computed(() =>
-    (this.selectedReports() ?? [])
-      .flatMap((report) => report.rows)
-      .sort((a, b) => b.drop_pct - a.drop_pct)
-      .slice(0, 8),
-  );
+  readonly drops = computed(() => {
+    const rows = (this.selectedReports() ?? []).flatMap((report) => report.rows);
+    const cuts = rows.filter((row) => !row.promotion);
+    return (cuts.length ? cuts : rows).sort((a, b) => b.drop_pct - a.drop_pct).slice(0, 8);
+  });
+  readonly promotions = computed(() => !!this.drops()[0]?.promotion);
   readonly visible = computed(() => this.drops().slice(0, this.expanded() ? 8 : 4));
-  readonly featured = computed(
-    () => this.visible().find((d) => d.tpnc === this.selectedRef()) ?? this.visible()[0],
-  );
 
-  // Only visible offers request history. The chart and the row share one response.
+  // Rebase each aggregate index within the chosen period so the stores share a scale.
+  readonly trends = computed<TrendData>(() => {
+    const reports = (this.summaries() ?? []).filter((r) => !this.store() || this.store() === r.id);
+    const all = [...new Set(reports.flatMap((r) => (r.index ?? []).map((p) => p.date)))].sort();
+    const cutoff = Date.parse(all.at(-1) ?? '') - (this.period() - 1) * 86400000;
+    const dates = all.filter((d) => Date.parse(d) >= cutoff);
+    const lines = reports.flatMap((report) => {
+      const index = new Map((report.index ?? []).map((p) => [p.date, p.index]));
+      const base = dates.map((d) => index.get(d)).find((v) => v != null && v > 0);
+      if (!base) return [];
+      return [
+        {
+          label: this.stores.name(report.id),
+          color: report.id === 'auchan' ? 3 : 0,
+          values: dates.map((d) =>
+            index.has(d) ? Math.round((index.get(d)! / base) * 10000) / 100 : null,
+          ),
+        },
+      ];
+    });
+    return { dates, lines };
+  });
+
   private history(ref: string) {
     return this.catalog.offerHistory(ref).pipe(
       map((res) => ({

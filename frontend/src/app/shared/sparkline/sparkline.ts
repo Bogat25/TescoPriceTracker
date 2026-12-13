@@ -28,6 +28,11 @@ import { Component, input, computed } from '@angular/core';
           stroke-linejoin="round"
           stroke-linecap="round"
         />
+        @for (v of data(); track $index) {
+          <circle [attr.cx]="xs()[$index]" [attr.cy]="ys()[$index]" [attr.fill]="color()" r="1.55">
+            <title>{{v}} Ft</title>
+          </circle>
+        }
       </svg>
     }
   `,
@@ -40,14 +45,12 @@ export class Sparkline {
 
   readonly gradId = `spk${Math.random().toString(36).slice(2, 8)}`;
 
-  linePoints = computed(() => {
-    const d = this.data(), w = this.width(), h = this.height();
-    if (d.length < 2) return '';
-    const min = Math.min(...d), max = Math.max(...d), rng = max - min || 1;
-    return d.map((v, i) =>
-      `${(i / (d.length - 1)) * w},${h - ((v - min) / rng) * (h - 2) - 1}`
-    ).join(' ');
+  xs = computed(()=>this.data().map((_,i)=>2+i*(this.width()-4)/Math.max(1,this.data().length-1)));
+  ys = computed(()=>{
+    const d=this.data(), min=Math.min(...d), range=Math.max(...d)-min;
+    return d.map(v=>range ? this.height()-2-(v-min)/range*(this.height()-4) : this.height()/2);
   });
+  linePoints = computed(()=>this.xs().map((x,i)=>[x,this.ys()[i]].join(',')).join(' '));
 
   areaPath = computed(() => {
     const pts = this.linePoints();
