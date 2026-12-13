@@ -28,11 +28,6 @@ import { Component, input, computed } from '@angular/core';
           stroke-linejoin="round"
           stroke-linecap="round"
         />
-        @for (v of data(); track $index) {
-          <circle [attr.cx]="xs()[$index]" [attr.cy]="ys()[$index]" [attr.fill]="color()" r="1.55">
-            <title>{{v}} Ft</title>
-          </circle>
-        }
       </svg>
     }
   `,
