@@ -18,8 +18,9 @@ import { AuthService } from '../services/auth.service';
  *       bounces straight back, SPA reloads, 401 again, login again…
  *
  * So we just propagate the error and let the caller render a "couldn't load"
- * state. We refresh AuthService's cache so a stale "authenticated" signal
- * gets re-checked on the next interaction.
+ * state. We re-check the session at once, so a stale "authenticated" signal
+ * (and the sidebar that shows it) flips to signed out when the gateway has
+ * dropped the session.
  */
 export const alertsAuthInterceptor: HttpInterceptorFn = (request, next) => {
   const requiresIdentity =
@@ -46,7 +47,7 @@ export const alertsAuthInterceptor: HttpInterceptorFn = (request, next) => {
     catchError((err) => {
       if (err?.status === 401) {
         tokenService.clear();
-        authService.invalidateSession();
+        authService.checkSession(true).subscribe();
       }
       return throwError(() => err);
     }),

@@ -69,6 +69,9 @@ export class StoreAlertForm {
   readonly saving = signal(false);
   readonly message = signal('');
   readonly saved = signal(false);
+  /** The gateway refused the session, so the form offers a login button. */
+  readonly needsLogin = signal(false);
+  readonly canSave = computed(() => this.auth.authenticated() && !this.needsLogin());
 
   readonly isGroup = computed(() => this.target().startsWith('g:'));
   readonly offerStores = computed(() => [...new Set(this.offers().map((o) => o.store))]);
@@ -83,6 +86,7 @@ export class StoreAlertForm {
       this.chosen.set(this.offerStores());
       this.value = null;
       this.message.set('');
+      this.needsLogin.set(false);
     });
   }
 
@@ -104,6 +108,10 @@ export class StoreAlertForm {
 
   toggleStore(store: string): void {
     this.chosen.update((list) => (list.includes(store) ? list.filter((s) => s !== store) : [...list, store]));
+  }
+
+  login(): void {
+    this.auth.login();
   }
 
   save(): void {
@@ -129,6 +137,11 @@ export class StoreAlertForm {
           this.saving.set(false);
           const unauthorized = err?.status === 401 || err?.status === 403;
           this.message.set(unauthorized ? this.tl.t('alertform.err.login') : err?.error?.detail || this.tl.t('alertform.err.save'));
+          if (unauthorized) {
+            this.needsLogin.set(true);
+            // Refresh the shared signed-in state so the sidebar matches.
+            this.auth.checkSession(true).subscribe();
+          }
         },
       });
   }
