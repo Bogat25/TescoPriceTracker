@@ -243,7 +243,8 @@
   "alerts.error.toggle": "Nem sikerült frissíteni a riasztást. Kérjük, próbáld újra.",
 
   "product.btn.back":      "Vissza",
-  "product.btn.tesco":     "Megnyit a Tescón",
+  "product.btn.tesco":     "Megnyitás a Tescóban",
+  "product.btn.auchan":    "Megnyitás az Auchanban",
   "product.sec.history":   "Árelőzmény",
   "product.sec.insights":  "Okos betekintések",
   "product.sec.trigger":   "Árkiváltó",

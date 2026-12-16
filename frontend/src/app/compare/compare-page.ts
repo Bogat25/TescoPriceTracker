@@ -1,3 +1,4 @@
+import { StoreLinks } from '../shared/store-links';
 import { ProductHistoryPanel } from '../shared/history/product-history';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
@@ -22,7 +23,7 @@ type OfferWithText = Offer & { description?: string | null; ingredients?: string
 /** Product page for a barcode group (/p/:groupId) or a single store offer (/o/:ref). */
 @Component({
   selector: 'app-compare-page',
-  imports: [ProductHistoryPanel, DecimalPipe, RouterLink, StoreSelector, StoreAlertForm, ProductRowCard, TranslatePipe, ProductImage],
+  imports: [StoreLinks, ProductHistoryPanel, DecimalPipe, RouterLink, StoreSelector, StoreAlertForm, ProductRowCard, TranslatePipe, ProductImage],
   templateUrl: './compare-page.html',
   styleUrl: './compare-page.scss',
 })
