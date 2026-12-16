@@ -265,9 +265,20 @@ Products with nothing more than a very short name are skipped.
 `mode=semantic` skips the text index; `mode=text` is the old behaviour (used
 by the search box's live suggestions, where every keystroke must be fast).
 
-**Fallback:** if the embedding service or Qdrant fails, the request is
-answered with text search, `mode: "text"`, and `search.semantic_unavailable` is
-logged. Search never fails because of the semantic path.
+Hybrid search reads the text index and the selected stores’ vector results
+in parallel. Concurrent requests for the same normalized query share one
+embedding. Each API worker allows 12 outstanding vector jobs. If the pool is
+full, a service fails, or vector retrieval takes longer than 750 ms, the API
+uses the text results and records `search.semantic_unavailable`. The budget applies
+only to vector retrieval in hybrid mode. Running jobs retain their slot
+until they finish.
+
+When the text index returns no hits, a background snapshot of product names
+can rule out a literal substring before MongoDB scans the catalogue. It
+refreshes on demand after 30 seconds and expires after 60 seconds. A new
+title can take up to 75 seconds to appear in substring results including the
+15-second ranking cache. Cold, expired and failed snapshots use MongoDB.
+Numeric queries bypass this check. Prices and stock still come from MongoDB.
 
 ### 4.4 Similar products
 
@@ -377,6 +388,7 @@ No new secrets. Qdrant is reached with the existing `QDRANT_API_KEY`.
 | `vectorize.store_synced` | vectorizer | per store: embedded, unchanged, without text, removed, duration |
 | `vectorize.completed` / `vectorize.failed` | vectorizer | pass outcome |
 | `search.semantic_unavailable` | backend-api | a search fell back to text |
+| `api.latency` | backend-api | p95 and p99 time to response headers in ms for each batch of 500 successful requests per route and API worker, excluding network time |
 
 Grafana rules (Observability repo, `semantic-search-rules.yaml`):
 `vectorizer-failing` (three failed passes in a row), `vectorizer-stale` (no

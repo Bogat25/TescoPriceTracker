@@ -1,6 +1,8 @@
 """Store-neutral API routes and the Tesco switch for legacy endpoints."""
 
 import importlib.util
+import logging
+from collections import defaultdict
 from pathlib import Path
 
 import pytest
@@ -310,3 +312,27 @@ def test_home_highlights_share_the_index_response(api, monkeypatch):
     assert home["highlights"]["offers"] == []
     assert home["highlights"]["trends"]["tesco:0"] == [300, 240]
     assert client.get(path).json()["by_store"]["tesco"] == {"price_index": list(range(120))}
+
+
+def test_latency_batches_use_nearest_rank_per_route_and_reset(caplog):
+    caplog.set_level(logging.INFO, logger=stores_api.__name__)
+    samples = defaultdict(list)
+    for duration in range(500, 0, -1):
+        stores_api._record_latency(samples, "/api/v1/search", duration)
+    stores_api._record_latency(samples, "/api/v1/search", 3)
+    record, = [r for r in caplog.records if getattr(r, "Action", None) == "api.latency"]
+    assert (record.Route, record.Samples, record.P95Ms, record.P99Ms) == ("/api/v1/search", 500, 475, 495)
+    assert samples["/api/v1/search"] == [3]
+
+
+def test_latency_logs_only_successful_route_templates(api, monkeypatch, caplog):
+    monkeypatch.setattr(stores_api, "_LATENCY_BATCH", 2)
+    caplog.set_level(logging.INFO, logger=stores_api.__name__)
+    client, _ = api()
+    assert client.get("/api/v1/search").status_code == 422
+    assert client.get("/api/v1/search?q=oats").status_code == 200
+    assert client.get("/foo.json").status_code == 200
+    assert client.get("/bar.json?name=oats").status_code == 200
+    record, = [r for r in caplog.records if getattr(r, "Action", None) == "api.latency"]
+    assert record.Route == "/{tpnc}.json"
+    assert "oats" not in record.getMessage()

@@ -1,6 +1,8 @@
 """Hybrid search: rank fusion, per-store semantic retrieval, fallback, similar products."""
 
 import logging
+from concurrent.futures import Future, ThreadPoolExecutor
+from threading import Barrier, BoundedSemaphore, Event
 
 import pytest
 
@@ -67,7 +69,7 @@ def test_hybrid_fuses_text_and_meaning_per_store(stores):
     assert page["mode"] == "hybrid"
     # Tesco: "1" is in both lists and wins; Auchan only has its semantic hit.
     assert refs(page) == [["tesco:1"], ["auchan:a1"], ["tesco:2"]]
-    assert stores["nearest_calls"] == [(("tesco",), {}), (("auchan",), {})]
+    assert sorted(stores["nearest_calls"]) == [(("auchan",), {}), (("tesco",), {})]
 
 
 def test_a_small_page_still_gets_a_full_candidate_pool(stores, monkeypatch):
@@ -123,3 +125,74 @@ def test_similar_is_none_before_the_product_has_a_vector(stores, monkeypatch):
 def test_point_ids_are_stable_per_ref():
     assert semantic.point_id("tesco:1") == semantic.point_id("tesco:1")
     assert semantic.point_id("tesco:1") != semantic.point_id("auchan:1")
+
+
+def test_hybrid_queries_both_stores_concurrently_in_requested_order(monkeypatch):
+    barrier = Barrier(2, timeout=3)
+    monkeypatch.setattr(queries, "_HYBRID_SECONDS", 4)
+
+    def retrieve(store_id):
+        barrier.wait()
+        return store_id
+
+    assert queries._hybrid_hits(["tesco", "auchan"], retrieve) == ["tesco", "auchan"]
+
+
+def test_stalled_vectors_fall_back_to_text_and_cannot_fill_the_queue(stores, monkeypatch):
+    release = Event()
+    started = Event()
+    slots = BoundedSemaphore(1)
+    monkeypatch.setattr(queries, "_vector_slots", slots)
+    monkeypatch.setattr(queries, "_HYBRID_SECONDS", 0.1)
+
+    def stalled(*args):
+        started.set()
+        assert release.wait(5)
+        return []
+
+    monkeypatch.setattr(queries, "_semantic_offers", stalled)
+    try:
+        for query in ["zab", "pehely"]:
+            page = queries.search(["tesco"], query, 0, 10, "hybrid")
+            assert page["mode"] == "text"
+            assert refs(page) == [["tesco:1"]]
+            assert started.is_set()
+            assert not slots.acquire(blocking=False)
+    finally:
+        release.set()
+        assert slots.acquire(timeout=3)
+        slots.release()
+    assert queries.search(["tesco"], "zab", 0, 10, "hybrid")["mode"] == "hybrid"
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_concurrent_embeddings_share_work_and_retry_after_failure(monkeypatch, fail):
+    waiting = Event()
+    calls = []
+
+    class ObservedFuture(Future):
+        def result(self, timeout=None):
+            waiting.set()
+            return super().result(timeout=3)
+
+    def embed(texts, kind):
+        calls.append((texts, kind))
+        assert waiting.wait(3)
+        if fail and len(calls) == 1:
+            raise semantic.SemanticUnavailable("temporary outage")
+        return [[0.5]]
+
+    monkeypatch.setattr(semantic, "Future", ObservedFuture)
+    monkeypatch.setattr(semantic, "embed", embed)
+    monkeypatch.setattr(semantic, "_query_cache", semantic._QueryCache())
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        jobs = [pool.submit(semantic.embed_query, q) for q in [" ZAB   kása ", "zab kása"]]
+        for job in jobs:
+            if fail:
+                with pytest.raises(semantic.SemanticUnavailable):
+                    job.result(timeout=5)
+            else:
+                assert job.result(timeout=5) == [0.5]
+    assert calls == [(["zab kása"], "query")]
+    assert semantic.embed_query("zab kása") == [0.5]
+    assert len(calls) == (2 if fail else 1)
