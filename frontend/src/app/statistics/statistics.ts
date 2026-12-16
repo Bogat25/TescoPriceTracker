@@ -5,6 +5,7 @@ import {
   DestroyRef,
   afterRenderEffect,
   Component,
+  computed,
   ElementRef,
   ViewChild,
   inject,
@@ -45,7 +46,7 @@ import {
   PriceIndexPoint,
   PriceTier,
   ProductVolume,
-  TopDiscountGroup,
+  DiscountBand,
   VolatilityTier,
   StoreComparison,
   offerLink,
@@ -78,7 +79,6 @@ export class Statistics implements OnInit {
   @ViewChild('platformTiersChart') platformTiersChart?: ElementRef<HTMLCanvasElement>;
   @ViewChild('platformWeekdayChart') platformWeekdayChart?: ElementRef<HTMLCanvasElement>;
   @ViewChild('platformVolatilityChart') platformVolatilityChart?: ElementRef<HTMLCanvasElement>;
-  @ViewChild('platformTopDiscountsChart') platformTopDiscountsChart?: ElementRef<HTMLCanvasElement>;
 
   private platformStats = inject(PlatformStatsService);
   private readonly tl = inject(TranslationService);
@@ -102,7 +102,9 @@ export class Statistics implements OnInit {
   readonly productVolume = signal<ProductVolume | null>(null);
   readonly priceTiers = signal<PriceTier[]>([]);
   readonly categoryDiff = signal<CategoryDiff | null>(null);
-  readonly topDiscounts = signal<TopDiscountGroup[]>([]);
+  readonly discountBands = signal<DiscountBand[]>([]);
+  readonly discountedCount = computed(() => this.discountBands().reduce((sum, band) => sum + band.count, 0));
+  readonly largestBand = computed(() => Math.max(1, ...this.discountBands().map(band => band.count)));
   readonly bestShoppingDay = signal<BestShoppingDay | null>(null);
   readonly discountByWeekday = signal<DiscountByWeekday[]>([]);
   readonly volatilityTiers = signal<VolatilityTier[]>([]);
@@ -176,7 +178,7 @@ export class Statistics implements OnInit {
       productVolume: this.platformStats.productVolume(store),
       priceTiers: this.platformStats.priceTiers(store).pipe(catchError(() => of([]))),
       categoryDiff: this.platformStats.categoryDiff(store).pipe(catchError(() => of(null))),
-      topDiscounts: this.platformStats.topDiscounts(store).pipe(catchError(() => of([]))),
+      discountBands: this.platformStats.discountBands(store).pipe(catchError(() => of([]))),
       bestShoppingDay: this.platformStats.bestShoppingDay(store).pipe(catchError(() => of(null))),
       discountByWeekday: this.platformStats.discountByWeekday(store).pipe(catchError(() => of([]))),
       volatilityTiers: this.platformStats.volatility(store).pipe(catchError(() => of([]))),
@@ -189,7 +191,7 @@ export class Statistics implements OnInit {
         this.productVolume.set(data.productVolume as ProductVolume | null);
         this.priceTiers.set(data.priceTiers as PriceTier[]);
         this.categoryDiff.set(data.categoryDiff as CategoryDiff | null);
-        this.topDiscounts.set(data.topDiscounts as TopDiscountGroup[]);
+        this.discountBands.set(data.discountBands);
         this.bestShoppingDay.set(data.bestShoppingDay as BestShoppingDay | null);
         this.discountByWeekday.set(data.discountByWeekday as DiscountByWeekday[]);
         this.volatilityTiers.set(data.volatilityTiers as VolatilityTier[]);
@@ -212,7 +214,6 @@ export class Statistics implements OnInit {
     this.renderPriceTiersChart();
     this.renderWeekdayChart();
     this.renderVolatilityChart();
-    this.renderTopDiscountsChart();
   }
 
   private renderPriceIndexChart(): void {
@@ -362,41 +363,4 @@ export class Statistics implements OnInit {
       }),
     );
   }
-
-  private renderTopDiscountsChart(): void {
-    const canvas = this.platformTopDiscountsChart?.nativeElement;
-    const data = this.topDiscounts();
-    if (!canvas || !data.length) return;
-
-    // Show top 15 discount tiers
-    const top = data.slice(0, 15);
-    this.platformCharts.push(
-      new Chart(canvas, {
-        type: 'bar',
-        data: {
-          labels: top.map((d) => `${d.pct_off}%`),
-          datasets: [{
-            label: this.tl.t('stats.compare.products'),
-            data: top.map((d) => d.products.length),
-            backgroundColor: 'rgba(168, 85, 247, 0.5)',
-            borderColor: 'rgb(168, 85, 247)',
-            borderWidth: 1,
-            borderRadius: 4,
-          }],
-        },
-        options: {
-          responsive: true,
-          animation: false,
-          maintainAspectRatio: false,
-          indexAxis: 'y',
-          scales: {
-            x: { beginAtZero: true },
-            y: { grid: { display: false } },
-          },
-          plugins: { legend: { display: false } },
-        },
-      }),
-    );
-  }
-
 }

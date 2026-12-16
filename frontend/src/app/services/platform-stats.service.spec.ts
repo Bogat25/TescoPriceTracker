@@ -68,17 +68,15 @@ describe('PlatformStatsService', () => {
     }
   });
 
-  it('defaults to the first selected store and groups top discounts by percentage', () => {
-    let groups: { pct_off: number; products: { tpnc: string }[] }[] = [];
-    service.topDiscounts().subscribe((g) => (groups = g));
+  it('uses the full store report for discount bands without requesting the top 500 deals', () => {
+    const bands = [{ min_pct: 70, count: 14 }, { min_pct: 20, count: 1725 }];
+    let result: unknown;
+    service.productVolume('tesco').subscribe();
     flushStores();
-    http.expectOne((req) => req.url === '/api/prices/insights/top-discounts' && req.params.get('stores') === 'tesco')
-      .flush({ results: [
-        { ref: 'tesco:1', name: 'A', regular: 100, promo: 50, pct_off: 50 },
-        { ref: 'tesco:2', name: 'B', regular: 100, promo: 75, pct_off: 25 },
-        { ref: 'tesco:3', name: 'C', regular: 200, promo: 100, pct_off: 50 },
-      ] });
-    expect(groups.map((g) => g.pct_off)).toEqual([50, 25]);
-    expect(groups[0].products.map((p) => p.tpnc)).toEqual(['tesco:1', 'tesco:3']);
+    service.discountBands().subscribe((data) => (result = data));
+    http.expectOne('/api/prices/insights?stores=tesco')
+      .flush({ by_store: { tesco: { ...INSIGHTS, discount_bands: bands } } });
+    expect(result).toEqual(bands);
+    http.verify();
   });
 });

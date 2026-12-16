@@ -71,6 +71,7 @@ def test_store_insights_single_pass(monkeypatch):
 def test_empty_store_does_not_fail(monkeypatch):
     install(monkeypatch, auchan=HistoryAdapter("auchan", []))
     data = insights.compute_store_insights("auchan", TODAY)
+    assert data["discount_bands"] == []
     assert data["price_index"] == [] and data["global_avg"] == {"avg_price": None, "product_count": 0}
     assert data["inflation_30d"]["pct_change"] is None
 
@@ -131,9 +132,11 @@ def cache(monkeypatch):
 
 def test_store_insights_are_cached_per_day(monkeypatch, cache):
     calls = []
-    monkeypatch.setattr(insights, "compute_store_insights", lambda store, day: calls.append(store) or {"store": store})
-    assert insights.store_insights("tesco", TODAY) == {"store": "tesco"}
-    assert insights.store_insights("tesco", TODAY) == {"store": "tesco"}
+    insights._write(insights._store_key("tesco", TODAY), {"top_discounts": []})
+    refreshed = {"store": "tesco", "discount_bands": []}
+    monkeypatch.setattr(insights, "compute_store_insights", lambda store, day: calls.append(store) or refreshed)
+    assert insights.store_insights("tesco", TODAY) == refreshed
+    assert insights.store_insights("tesco", TODAY) == refreshed
     assert calls == ["tesco"]
     assert "insights:store:tesco:2026-09-17" in cache.docs
 
@@ -208,3 +211,25 @@ def test_latest_discounts_bridge_midnight_but_honour_a_new_report_with_no_deals(
     fresh["product_counts"]["active_today"] = 1
     insights._write(insights._store_key("tesco", TODAY), fresh)
     assert insights.latest_discounts("tesco", TODAY) == fresh
+
+
+def test_discount_bands_count_every_product_at_its_best_price(monkeypatch):
+    # Include more offers than the deals endpoint returns and cross the
+    # boundaries around 10%, 60% and the open-ended final band.
+    prices = [901, 900, 805, 401, 400, 384, 300, 226] + [950] * insights.LIST_LIMIT
+    products = [(str(i), "Tej", None, None, [(TODAY.isoformat(), 1000, price, None)])
+                for i, price in enumerate(prices)]
+    products.extend([
+        ("both", "Tea", None, None, [(TODAY.isoformat(), 1000, 900, 350)]),
+        ("card", "Milk", None, None, [(TODAY.isoformat(), 1000, None, 384)]),
+        ("full", "Full price", None, None, [(TODAY.isoformat(), 1000, 1000, None)]),
+        ("old", "Yesterday", None, None, [("2026-09-16", 1000, 100, None)]),
+    ])
+    install(monkeypatch, tesco=HistoryAdapter("tesco", products))
+    report = insights.compute_store_insights("tesco", TODAY)
+    assert len(report["top_discounts"]) == insights.LIST_LIMIT
+    assert report["discount_bands"] == [
+        {"min_pct": 70, "count": 2}, {"min_pct": 60, "count": 4},
+        {"min_pct": 50, "count": 1}, {"min_pct": 10, "count": 2},
+        {"min_pct": 0, "count": insights.LIST_LIMIT + 1},
+    ]

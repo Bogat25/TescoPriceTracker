@@ -211,15 +211,29 @@
         }
       </div>
 
-      <!-- Top discounts chart -->
-      @if (topDiscounts().length) {
-        <div class="st-card">
-          <app-sec-label [text]="'analysis.top' | translate"/>
-          <p class="st-card-sub">{{ 'stats.levels' | translate }}</p>
-          <div class="st-chart-area st-chart-lg">
-            <canvas #platformTopDiscountsChart role="img" [attr.aria-label]="'analysis.top' | translate"></canvas>
+      @if (discountedCount()) {
+        <section class="st-card st-card-full st-discounts" aria-labelledby="discounts-heading">
+          <div class="st-discount-header">
+            <app-sec-label id="discounts-heading" [text]="'analysis.top' | translate"/>
+            <span>{{ 'stats.compare.products' | translate }} <strong>{{ discountedCount() | number }}</strong></span>
           </div>
-        </div>
+          <p class="st-card-sub">{{ 'stats.levels' | translate }}</p>
+          <ul class="st-bands">
+            @for (band of discountBands(); track band.min_pct) {
+              <li>
+                <span class="st-band-label">
+                  @if (band.min_pct === 70) { 70%+ }
+                  @else if (band.min_pct === 0) { &lt;10% }
+                  @else { {{ band.min_pct }}–{{ band.min_pct + 9.9 | number:'1.1-1' }}% }
+                </span>
+                <span class="st-band-track" aria-hidden="true">
+                  <span [style.width.%]="band.count * 100 / largestBand()"></span>
+                </span>
+                <strong>{{ band.count | number }}</strong>
+              </li>
+            }
+          </ul>
+        </section>
       }
 
       <!-- Today's price drops table -->
