@@ -152,7 +152,7 @@
             <!-- Open the cheapest watched offer in its store -->
             @if (storeUrl(a); as url) {
             <a [href]="url" target="_blank" rel="noopener"
-               class="al-store-btn" [title]="'compare.open.store' | translate">
+               class="al-store-btn" [attr.aria-label]="'compare.open.store' | translate" [title]="'compare.open.store' | translate">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>

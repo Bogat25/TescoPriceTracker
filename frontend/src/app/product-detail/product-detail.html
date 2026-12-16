@@ -24,19 +24,17 @@
       <div>
         <h1 class="pd-title">{{ p.name || p.tpnc }}</h1>
         <div class="pd-meta">
-          @if (p.brand) { <span>{{ p.brand }}</span><span class="pd-sep">·</span> }
+          @if (p.brand) { <span>{{ p.brand }}</span> }
           @if (p.category) {
             @if (categoryPage(); as link) {
               <a class="pd-category-link" [routerLink]="link">{{ p.category }}</a>
             } @else {
               <span>{{ p.category }}</span>
             }
-            <span class="pd-sep">·</span>
           }
           @if (p.unit) { <span>{{ p.unit }}</span> }
           @if (p.tpnc) {
-            <span class="pd-sep">·</span>
-            <span class="font-mono-prices" style="font-size:11px;opacity:.6">{{ p.tpnc }}</span>
+            <span class="font-mono-prices">{{ p.tpnc }}</span>
           }
         </div>
       </div>
@@ -70,8 +68,11 @@
           </div>
           <div class="pd-stores-list">
             @for (offer of sr.offers; track offer.ref) {
-              <div class="pd-stores-item" [class.cheapest]="offer.effective_price === sr.best_price">
+              <div class="pd-stores-item" [class.cheapest]="offer.effective_price !== null && offer.effective_price === sr.best_price">
                 <span class="pd-stores-name" [style.--store]="storeAccent(offer.store)">{{ stores.name(offer.store) }}</span>
+                @if (offer.effective_price !== null && bestPriceKind(offer.prices) === 'loyalty') {
+                  <span class="pd-card-price">{{ 'price.loyalty' | translate }}</span>
+                }
                 <span class="font-mono-prices">{{ offer.effective_price !== null ? (offer.effective_price | number:'1.0-0') + ' Ft' : '—' }}</span>
               </div>
             }
@@ -112,7 +113,7 @@
         </div>
         <div class="pd-kpi-tile">
           <div class="pd-kpi-label">{{ 'product.kpi.points' | translate }}</div>
-          <div class="pd-kpi-value font-mono-prices" style="color:var(--hex2)">{{ ek.pointCount ?? '—' }}</div>
+          <div class="pd-kpi-value font-mono-prices" style="color:var(--hex2)">{{ ek.pointCount }}</div>
         </div>
       </div>
     }
@@ -135,7 +136,7 @@
           @if (p.packSize) { <div class="pd-detail-row"><span>Pack size</span><span>{{ p.packSize }}</span></div> }
           @if (p.raw?.manufacturer)          { <div class="pd-detail-row"><span>Manufacturer</span><span>{{ p.raw?.manufacturer }}</span></div> }
           @if (p.raw?.storageClassification) { <div class="pd-detail-row"><span>Storage</span><span>{{ p.raw?.storageClassification }}</span></div> }
-          @if (stats()?.pointCount)          { <div class="pd-detail-row"><span>Recorded prices</span><span class="font-mono-prices">{{ stats()?.pointCount }}</span></div> }
+          @if (effectiveKpi()?.pointCount)          { <div class="pd-detail-row"><span>{{ 'product.kpi.points' | translate }}</span><span class="font-mono-prices">{{ effectiveKpi()?.pointCount }}</span></div> }
           <div class="pd-detail-row"><span>TPNC</span><span class="font-mono-prices" style="font-size:11px">{{ p.tpnc }}</span></div>
         </div>
       </div>
@@ -215,49 +216,55 @@
       }
 
       <!-- Analytics charts grid -->
-      <div class="pd-analytics-grid" style="margin-top:16px">
+      <div #chartGrid class="pd-analytics-grid" style="margin-top:16px">
 
         <div class="pd-card">
           <app-sec-label [text]="'analysis.promoRegular' | translate"/>
           <div class="pd-chart-wrap" style="height:220px">
-            <canvas #promoDoughnut></canvas>
+            <canvas #promoDoughnut role="img" [attr.aria-label]="'analysis.promoRegular' | translate"></canvas>
           </div>
         </div>
 
         <div class="pd-card">
           <app-sec-label [text]="'analysis.monthlyAvg' | translate"/>
           <div class="pd-chart-wrap" style="height:220px">
-            <canvas #monthlyBar></canvas>
+            <canvas #monthlyBar role="img" [attr.aria-label]="'analysis.monthlyAvg' | translate"></canvas>
           </div>
         </div>
 
-        <div class="pd-card">
-          <app-sec-label [text]="'analysis.savings' | translate"/>
-          <div class="pd-chart-wrap" style="height:220px">
-            <canvas #savingsBar></canvas>
+        @if (cardSavings().length) {
+          <div class="pd-card">
+            <app-sec-label [text]="'analysis.savings' | translate"/>
+            <div class="pd-chart-wrap" style="height:220px">
+              <canvas #savingsBar role="img" [attr.aria-label]="'analysis.savings' | translate"></canvas>
+            </div>
           </div>
-        </div>
+        }
 
-        <div class="pd-card">
-          <app-sec-label [text]="'analysis.distribution' | translate"/>
-          <div class="pd-chart-wrap" style="height:220px">
-            <canvas #distributionBar></canvas>
+        @if (kpi().max !== kpi().min) {
+          <div class="pd-card">
+            <app-sec-label [text]="'analysis.distribution' | translate"/>
+            <div class="pd-chart-wrap" style="height:220px">
+              <canvas #distributionBar role="img" [attr.aria-label]="'analysis.distribution' | translate"></canvas>
+            </div>
           </div>
-        </div>
+        }
 
         <div class="pd-card">
           <app-sec-label [text]="'analysis.yoy' | translate"/>
           <div class="pd-chart-wrap" style="height:220px">
-            <canvas #yoyBar></canvas>
+            <canvas #yoyBar role="img" [attr.aria-label]="'analysis.yoy' | translate"></canvas>
           </div>
         </div>
 
-        <div class="pd-card">
-          <app-sec-label [text]="'analysis.change' | translate"/>
-          <div class="pd-chart-wrap" style="height:220px">
-            <canvas #deltaBar></canvas>
+        @if (multipleMonths()) {
+          <div class="pd-card">
+            <app-sec-label [text]="'analysis.change' | translate"/>
+            <div class="pd-chart-wrap" style="height:220px">
+              <canvas #deltaBar role="img" [attr.aria-label]="'analysis.change' | translate"></canvas>
+            </div>
           </div>
-        </div>
+        }
 
       </div>
     }

@@ -6,6 +6,7 @@ store. A disabled store behaves as if it did not exist for users.
 
 import logging
 import re
+import time
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
@@ -29,11 +30,14 @@ def tesco_switch_middleware():
     """Answer the Tesco-only legacy endpoints with 404 while Tesco is disabled."""
 
     async def middleware(request: Request, call_next):
+        started = time.perf_counter()
         if _TESCO_ONLY_PATHS.match(request.url.path):
             enabled = await run_in_threadpool(registry.is_enabled, "tesco")
             if not enabled:
                 return JSONResponse({"detail": "store not available: tesco"}, status_code=404)
-        return await call_next(request)
+        result = await call_next(request)
+        result.headers.append("Server-Timing", f"api;dur={(time.perf_counter() - started) * 1000:.1f}")
+        return result
 
     return middleware
 
@@ -77,7 +81,7 @@ def list_categories(stores: str = Query(default="")):
     mapped onto them from the products the stores share (docs/stores.md).
     """
     store_ids = resolve_stores(stores)
-    return {"stores": store_ids, "categories": categories.mapping().listing(store_ids)}
+    return JSONResponse({"stores": store_ids, "categories": categories.mapping().listing(store_ids)})
 
 
 def report_results(response: Response, page: dict) -> dict:
@@ -91,7 +95,6 @@ def report_results(response: Response, page: dict) -> dict:
 
 @router.get("/search")
 def search(
-    response: Response,
     q: str = Query(min_length=1, max_length=200),
     stores: str = Query(default=""),
     category: str = Query(default=""),
@@ -104,8 +107,12 @@ def search(
     The response's ``mode`` says what answered: text when vectors are unavailable."""
     store_ids = resolve_stores(stores)
     try:
-        return report_results(response, queries.search(store_ids, q.strip(), skip, limit, mode, min_score,
-                                                       resolve_category(category)))
+        page = queries.search(store_ids, q.strip(), skip, limit, mode, min_score, resolve_category(category))
+        # The catalogue already returns JSON-ready primitives. Avoid a second recursive
+        # conversion of every nested offer while preserving the gateway's result headers.
+        response = JSONResponse(page)
+        report_results(response, page)
+        return response
     except queries.WindowTooLarge as exc:
         raise HTTPException(400, str(exc)) from exc
 
@@ -121,7 +128,7 @@ def browse(
 ):
     store_ids = resolve_stores(stores)
     try:
-        return queries.browse(store_ids, skip, limit, sort_by, sort_dir, resolve_category(category))
+        return JSONResponse(queries.browse(store_ids, skip, limit, sort_by, sort_dir, resolve_category(category)))
     except queries.WindowTooLarge as exc:
         raise HTTPException(400, str(exc)) from exc
 
@@ -195,15 +202,21 @@ def get_group_similar(group_id: str, stores: str = Query(default=""), limit: int
 # -- statistics -------------------------------------------------------------------------
 
 @router.get("/insights")
-def get_insights(stores: str = Query(default="")):
+def get_insights(stores: str = Query(default=""), home: bool = False):
     """Per-store statistics (index, counts, tiers, channels, weekdays, volatility, inflation)."""
     by_store = {}
     for store_id in resolve_stores(stores):
         data = dict(insights.store_insights(store_id))
-        data.pop("top_discounts", None)
-        data.pop("price_drops", None)
+        offers = data.pop("top_discounts", [])
+        drops = data.pop("price_drops", [])
+        trends = data.pop("home_trends", {})
+        if home:
+            index = data.get("price_index", [])
+            data = {k: data[k] for k in ("product_counts", "inflation_30d", "discount_by_weekday") if k in data}
+            data["price_index"] = index[-90:]
+            data["highlights"] = {"results": drops[:8], "offers": [] if drops else offers[:8], "trends": trends}
         by_store[store_id] = data
-    return {"stores": list(by_store), "by_store": by_store}
+    return JSONResponse({"stores": list(by_store), "by_store": by_store})
 
 
 def _merged_list(stores: str, field: str, sort_field: str, limit: int) -> dict:
@@ -212,13 +225,40 @@ def _merged_list(stores: str, field: str, sort_field: str, limit: int) -> dict:
     for store_id in store_ids:
         items.extend(dict(item, store=store_id) for item in insights.store_insights(store_id)[field])
     items.sort(key=lambda item: item[sort_field], reverse=True)
-    return {"stores": store_ids, "results": items[:limit]}
+    results = items[:limit]
+    # Analytics only needs the values to plot, including for its 500-row report.
+    for row in results:
+        row.pop("image_url", None)
+    return {"stores": store_ids, "results": results}
 
 
 @router.get("/insights/top-discounts")
-def get_top_discounts(stores: str = Query(default=""), limit: int = Query(default=100, ge=1, le=500)):
-    """Today's promotions across the selected stores, biggest discount first."""
-    return _merged_list(stores, "top_discounts", "pct_off", limit)
+def get_top_discounts(stores: str = Query(default=""), limit: int = Query(default=100, ge=1, le=500),
+                      latest: bool = False):
+    """The deals page can use the last dated report until the next scrape."""
+    if not latest:
+        return JSONResponse(_merged_list(stores, "top_discounts", "pct_off", limit))
+    store_ids = resolve_stores(stores)
+    items, dates = [], {}
+    for store_id in store_ids:
+        report = insights.latest_discounts(store_id)
+        rows = report["top_discounts"][:limit]
+        dates[store_id] = report["date"]
+        items.extend(dict(row, store=store_id) for row in rows)
+    items.sort(key=lambda item: item["pct_off"], reverse=True)
+    results = items[:limit]
+    # Snapshots from before the rollout lack photographs. Read them in one batch
+    # per store until the next scheduled report includes the image URLs.
+    for store_id in store_ids:
+        missing = [row for row in results if row["store"] == store_id and "image_url" not in row]
+        if missing:
+            offers = queries.adapter_for(store_id).find_by_ids([parse_ref(row["ref"])[1] for row in missing])
+            images = {offer["ref"]: offer.get("image_url") for offer in offers}
+            for row in missing:
+                row["image_url"] = images.get(row["ref"])
+    as_of = min((dates[item["store"]] for item in results), default=None)
+    return JSONResponse({"stores": store_ids, "as_of": as_of, "results": results},
+                        headers={"Cache-Control": "no-store"})
 
 
 @router.get("/insights/price-drops")
@@ -229,7 +269,7 @@ def get_price_drops(stores: str = Query(default=""), limit: int = Query(default=
     if with_offers and not report["results"]:
         # Discounts are a separate measurement, never label them as price cuts.
         report["offers"] = _merged_list(stores, "top_discounts", "pct_off", limit)["results"]
-    return report
+    return JSONResponse(report)
 
 
 @router.get("/insights/compare")
@@ -238,5 +278,5 @@ def get_comparison(stores: str = Query(default="")):
     store_ids = resolve_stores(stores)
     if len(store_ids) < 2:
         raise HTTPException(400, "comparison needs at least two enabled stores")
-    return insights.comparison(store_ids)
+    return JSONResponse(insights.comparison(store_ids))
 

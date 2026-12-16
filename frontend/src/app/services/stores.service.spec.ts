@@ -69,6 +69,18 @@ describe('StoresService', () => {
     expect(service.name('unknown')).toBe('unknown');
   });
 
+  it('allows a retry after the first store lookup failed', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const service = TestBed.inject(StoresService);
+    const http = TestBed.inject(HttpTestingController);
+    service.load().subscribe();
+    http.expectOne('/api/prices/stores').flush(null, { status: 503, statusText: 'Unavailable' });
+    expect(service.selected()).toEqual([]);
+    service.load().subscribe();
+    http.expectOne('/api/prices/stores').flush(STORES);
+    expect(service.selected()).toEqual(['tesco', 'auchan']);
+  });
+
   it('loads the store list once', () => {
     const { service, http } = setup();
     service.load().subscribe();

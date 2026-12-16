@@ -47,7 +47,7 @@
           "url": "https://price-tracker.gavaller.com/",
           "applicationCategory": "FinanceApplication",
           "operatingSystem": "Chrome, Microsoft Edge, Firefox",
-          "description": "A free, independent Tesco Hungary price tracker with price history, analytics, browser extensions and price-drop alerts.",
+          "description": "A free, independent Tesco and Auchan grocery price tracker in Hungary with price history, analytics, browser extensions and price-drop alerts.",
           "offers": {
             "@type": "Offer",
             "price": "0",
@@ -60,7 +60,7 @@
   </script>
   <!-- Deploy-time configuration (TESCO_API_BASE_URL etc.). Loaded BEFORE the
        Angular bundle so services can read window.__APP_CONFIG__ on init. -->
-  <script src="runtime-config.js"></script>
+  <script defer src="/runtime-config.js"></script>
 </head>
 <body>
   <app-root></app-root>

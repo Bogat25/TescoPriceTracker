@@ -1,0 +1,110 @@
+<div class="hex-slide-in">
+  <div class="page-head">
+    <div>
+      <h1>{{ 'deals.title' | translate }}</h1>
+      <p>{{ 'deals.basis' | translate }}</p>
+    </div>
+    <div class="updates">
+      <div>
+        <span>{{ 'deals.interval' | translate }}</span>
+        <span role="status">
+          @if (loading()) {
+            {{ 'deals.checking' | translate }}
+          } @else if (checked(); as last) {
+            {{ 'deals.checked' | translate }} {{ last | date: 'HH:mm:ss' }}
+          }
+        </span>
+      </div>
+      <button type="button" class="refresh" (click)="refresh()" [disabled]="loading()">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M20 5V11H14M20 11A8.4 8.4 0 1 0 18.8 16" />
+        </svg>
+        {{ 'deals.refresh' | translate }}
+      </button>
+    </div>
+  </div>
+
+  <div class="catalogue-filters">
+    <app-store-selector (changed)="changeStores()" />
+    <div class="order" role="group" [attr.aria-label]="'deals.sort' | translate">
+      <button
+        type="button"
+        [attr.aria-pressed]="sort() === 'percent'"
+        (click)="sort.set('percent')"
+      >
+        {{ 'deals.percent' | translate }}
+      </button>
+      <button type="button" [attr.aria-pressed]="sort() === 'amount'" (click)="sort.set('amount')">
+        {{ 'deals.amount' | translate }}
+      </button>
+    </div>
+    @if (report()?.as_of; as asOf) {
+      <p class="as-of">
+        {{ 'deals.asOf' | translate }}
+        <time [attr.datetime]="asOf">{{ asOf | date: 'mediumDate' }}</time>
+      </p>
+    }
+  </div>
+
+  @if (failed()) {
+    <p role="alert" class="notice">{{ (report() ? 'deals.stale' : 'deals.error') | translate }}</p>
+  }
+  @if (rows().length) {
+    <ol class="offers" [attr.aria-busy]="loading()">
+      @for (deal of rows(); track deal.ref) {
+        <li>
+          <a class="offer" [routerLink]="deal.link">
+            @if (deal.image_url) {
+              <img
+                class="photo"
+                [storeImage]="deal.image_url"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                referrerpolicy="no-referrer"
+              />
+            } @else {
+              <span class="photo fallback"><pt-icon name="bag" /></span>
+            }
+            <div class="details">
+              <div class="labels">
+                <span class="shop" [style.--dot]="accent(deal.store)">{{
+                  stores.name(deal.store)
+                }}</span>
+                @if (deal.promo_price !== deal.promo) {
+                  <span class="loyalty" [title]="'price.loyalty.hint' | translate">{{
+                    'deals.card' | translate
+                  }}</span>
+                }
+              </div>
+              <h2 [title]="deal.name">{{ deal.name }}</h2>
+              <div class="prices">
+                <strong>{{ deal.promo | number: '1.0-0' }} Ft</strong>
+                <del>{{ deal.regular | number: '1.0-0' }} Ft</del>
+              </div>
+              <div class="savings">
+                <b>−{{ deal.pct_off | number: '1.0-1' }}%</b>
+                <span>{{ 'deals.save' | translate }} {{ deal.saved | number: '1.0-0' }} Ft</span>
+              </div>
+            </div>
+          </a>
+        </li>
+      }
+    </ol>
+  } @else if (report() && !failed()) {
+    <p class="notice">
+      {{ 'deals.empty' | translate }}
+      <a routerLink="/products">{{ 'nav.catalogue' | translate }} →</a>
+    </p>
+  }
+</div>

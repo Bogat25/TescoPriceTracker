@@ -4,12 +4,16 @@ from typing import Optional
 
 from stores import offers
 from stores.auchan import mapper, repository
-from stores.browse import browse_sort_spec, narrow, text_search
+from stores.browse import browse_keys, browse_sort_spec, narrow, text_search
 
 
 STORE_ID = mapper.STORE_ID
 
-_OFFER_PROJECTION = {"price_history": 0, "description": 0, "ingredients": 0}
+_OFFER_PROJECTION = {
+    "name": 1, "ean": 1, "brand": 1, "image_url": 1, "category_path": 1,
+    "pack_size": 1, "pack_unit": 1, "availability": 1, "current": 1,
+    "flags": 1, "url": 1, "is_loose": 1,
+}
 
 
 def get_offer(store_product_id: str) -> Optional[dict]:
@@ -56,10 +60,12 @@ def find_by_gtins(gtin_norms: list) -> list:
     return [mapper.offer_from_doc(doc) for doc in cursor]
 
 
-def iter_histories(gtin_norms: Optional[list] = None):
+def iter_histories(gtin_norms: Optional[list] = None, *, with_image: bool = False):
     """Yield ``(ref, name, category, gtin_norm, rows)``; rows are ``(date, regular, promo, loyalty)``."""
     query = {"gtin_norm": {"$in": list(gtin_norms)}} if gtin_norms is not None else {}
     projection = {"name": 1, "category_path": 1, "gtin_norm": 1, "price_history": 1}
+    if with_image:
+        projection["image_url"] = 1
     for doc in repository.products().find(query, projection, batch_size=500):
         rows = sorted((
             (entry["date"], entry.get("regular"), entry.get("promo"), entry.get("loyalty"))
@@ -67,15 +73,28 @@ def iter_histories(gtin_norms: Optional[list] = None):
             if isinstance(entry, dict) and entry.get("date")
         ), key=lambda row: row[0])
         categories = doc.get("category_path") or [None]
-        yield f"{STORE_ID}:{doc['_id']}", doc.get("name"), categories[0], doc.get("gtin_norm"), rows
+        row = f"{STORE_ID}:{doc['_id']}", doc.get("name"), categories[0], doc.get("gtin_norm"), rows
+        yield (*row, doc.get("image_url")) if with_image else row
 
 
-def browse(limit: int, sort_by: str, sort_dir: str, category_query: Optional[dict] = None) -> dict:
+def browse(limit: int, sort_by: str, sort_dir: str, category_query: Optional[dict] = None,
+           *, keys_only: bool = False) -> dict:
     coll = repository.products()
-    selector = narrow({}, category_query)
-    cursor = coll.find(selector, _OFFER_PROJECTION).sort(browse_sort_spec(sort_by, sort_dir)).limit(limit)
+    # Mongo indexes the first item of an exact array match. Most paths
+    # start in the same department, so narrow by the leaf as well, while
+    # retaining the full path check for departments with the same leaf.
+    paths = (category_query or {}).get("category_path", {}).get("$in")
+    selector = category_query or {}
+    if paths and all(paths):
+        leaves = sorted({path[-1] for path in paths})
+        selector = narrow({"category_path": {"$in": leaves}}, category_query)
+    if keys_only:
+        results = list(browse_keys(coll, STORE_ID, selector, limit, sort_by, sort_dir))
+    else:
+        cursor = coll.find(selector, _OFFER_PROJECTION).sort(browse_sort_spec(sort_by, sort_dir)).limit(limit)
+        results = [mapper.offer_from_doc(doc) for doc in cursor]
     return {
-        "results": [mapper.offer_from_doc(doc) for doc in cursor],
+        "results": results,
         "total": coll.count_documents(selector) if category_query else coll.estimated_document_count(),
     }
 

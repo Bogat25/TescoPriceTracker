@@ -141,6 +141,7 @@
   min-width: 0;
 }
 .al-product-link {
+  overflow-wrap:anywhere;
   font-size: 15px;
   font-weight: 700;
   color: var(--brand);
@@ -281,11 +282,13 @@
 
   .al-row { padding: 10px 12px; }
   .al-row-top { gap: 8px; }
-  .al-row-bottom { padding-left: 0; flex-wrap: wrap; }
+  .al-row-bottom { padding-left: 0; flex-wrap: wrap; gap:4px 8px; }
+  .al-row-date { flex-basis:100%; }
+  .al-toggle { margin-left:auto; padding:8px 4px; display:flex; }
+  .al-remove-btn, .al-store-btn { min-height:38px; min-width:38px; justify-content:center; }
   .al-product-img { width: 42px; height: 42px; }
   .al-row-desc { white-space: normal; }
   .al-type-badge, .al-status { font-size: 11px; }
-  .al-remove-btn { margin-left: auto; }
   .al-current-price { display: none; }
 }
 

@@ -34,6 +34,7 @@ export class Sidebar {
   readonly links = [
     ['/', 'home', 'nav.dashboard'],
     ['/search', 'search', 'nav.search'],
+    ['/deals', 'percent', 'nav.deals'],
     ['/products', 'list', 'nav.catalogue'],
     ['/statistics', 'stats', 'nav.analytics'],
     ['/alerts', 'bell', 'nav.alerts'],

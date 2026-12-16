@@ -1,4 +1,12 @@
-import { ApplicationConfig, Injectable, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import hu from '@angular/common/locales/hu';
+import { pageLang } from './services/translation.service';
+import {
+  ApplicationConfig,
+  Injectable,
+  LOCALE_ID,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { provideRouter, TitleStrategy } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { routes } from './app.routes';
@@ -15,10 +23,13 @@ class SeoTitleStrategy extends TitleStrategy {
   override updateTitle(): void {}
 }
 
+registerLocaleData(hu);
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
+    { provide: LOCALE_ID, useFactory: () => (pageLang() === 'hu' ? 'hu-HU' : 'en-US') },
     { provide: TitleStrategy, useClass: SeoTitleStrategy },
     provideHttpClient(withInterceptors([alertsAuthInterceptor, authHttpInterceptor])),
   ],

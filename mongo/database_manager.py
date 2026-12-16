@@ -41,10 +41,13 @@ def get_runs_collection():
 
 def init_db():
     coll = get_db()
+    # A full-text index cannot supply the catalogue's alphabetical sort.
+    coll.create_index("name")
     coll.create_index([("name", "text")])
     coll.create_index("last_scraped_price")
     coll.create_index("super_department_name")
     coll.create_index("department_name")
+    coll.create_index([("super_department_name", ASCENDING), ("department_name", ASCENDING), ("name", ASCENDING)])
     coll.create_index("aisle_name")
     coll.create_index("shelf_name")
     coll.create_index("brand_name")

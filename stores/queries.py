@@ -2,13 +2,15 @@
 
 Results are rows: one row per product group (same barcode) holding every
 requested store's offer, or one row per unlinkable offer. Stores are queried
-one by one and merged without favouring any store: search results interleave
+independently and merged without favouring any store: search results interleave
 by their rank within each store, browse results merge by the sort key. Offers
 of a linked product that did not appear in another store's result window are
 filled in by barcode, so a row shows every requested store that sells it.
 """
 
 import logging
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from typing import Optional
 
 from stores import categories, semantic, tesco
@@ -22,6 +24,12 @@ logger = logging.getLogger(__name__)
 
 ADAPTERS = {tesco.STORE_ID: tesco, auchan.STORE_ID: auchan}
 MAX_WINDOW = 1000  # skip + limit; deeper pages would load too much per store
+DEFER_OFFERS_AFTER = 100  # at least one full catalogue page skipped
+
+
+# Keep the number of extra outstanding Mongo reads bounded across API
+# requests. Only leaf calls run in this pool, never jobs that wait on it.
+_reads = ThreadPoolExecutor(max_workers=8, thread_name_prefix="catalogue")
 
 
 class WindowTooLarge(ValueError):
@@ -165,41 +173,46 @@ def search(store_ids: list, query: str, skip: int, limit: int, mode: str = "text
     if mode not in SEARCH_MODES:
         raise ValueError(f"mode must be one of {SEARCH_MODES}")
     window = _window(skip, limit)
-    if mode != "text" and not _is_code(query):
+    use_vectors = mode != "text" and not _is_code(query)
+    candidates = min(max(window, CANDIDATES_MIN), CANDIDATES_MAX) if use_vectors else window
+
+    def text_page(store_id):
+        return adapter_for(store_id).search(query, candidates, categories.query_for(store_id, category))
+
+    # Mongo text search, embedding and vector retrieval are independent.
+    # Run them concurrently, retaining registry order when merging results.
+    text = {}
+    if use_vectors and mode == "hybrid":
+        text = {s: _reads.submit(copy_context().run, text_page, s) for s in store_ids}
+    if use_vectors:
         try:
             threshold = semantic.MIN_SCORE if min_score is None else min_score
-            candidates = min(max(window, CANDIDATES_MIN), CANDIDATES_MAX)
-            return _semantic_search(store_ids, query, skip, limit, mode, candidates, threshold, category)
+            vector = semantic.embed_query(query)
+            per_store = []
+            for store_id in store_ids:
+                hits = _semantic_offers(store_id, vector, candidates, threshold)
+                per_store.append([offer for offer in hits
+                                  if categories.matches(store_id, offer["category_path"], category)])
         except semantic.SemanticUnavailable as exc:
             logger.warning(
                 "Semantic search unavailable, answering with text search: %s", exc,
                 extra={"Action": "search.semantic_unavailable", "Category": "search"},
             )
-
-    text_lists = []
-    total = 0
-    for store_id in store_ids:
-        page = adapter_for(store_id).search(query, window, categories.query_for(store_id, category))
-        total += page["total"]
-        text_lists.append(page["results"])
-    return _page(_interleave(text_lists), total, store_ids, skip, limit, "text")
-
-
-def _semantic_search(store_ids: list, query: str, skip: int, limit: int, mode: str, window: int,
-                     min_score: float, category: Optional[str] = None) -> dict:
-    """Vector hits carry no category, so they are filtered after the offers are read."""
-    vector = semantic.embed_query(query)
-    per_store = []
-    for store_id in store_ids:
-        semantic_offers = [offer for offer in _semantic_offers(store_id, vector, window, min_score)
-                           if categories.matches(store_id, offer["category_path"], category)]
-        if mode == "semantic":
-            per_store.append(semantic_offers)
         else:
-            text_offers = adapter_for(store_id).search(query, window, categories.query_for(store_id, category))["results"]
-            per_store.append(fuse([text_offers, semantic_offers]))
-    ranked = _interleave(per_store)
-    return _page(ranked, len(ranked), store_ids, skip, limit, mode)
+            if mode == "hybrid":
+                per_store = [fuse([text[s].result()["results"], hits]) for s, hits in zip(store_ids, per_store)]
+            ranked = _interleave(per_store)
+            return _page(ranked, len(ranked), store_ids, skip, limit, mode)
+
+    if not text:
+        candidates = window
+        text = {s: _reads.submit(copy_context().run, text_page, s) for s in store_ids[1:]}
+    pages = [text[s].result() if s in text else text_page(s) for s in store_ids]
+    # A hybrid query may have fetched an extra pool of candidates before
+    # the vector service failed. Preserve the regular text result window.
+    text_lists = [page["results"][:window] for page in pages]
+    total = sum(page["total"] for page in pages)
+    return _page(_interleave(text_lists), total, store_ids, skip, limit, "text")
 
 
 def similar(store_ids: list, limit: int, ref: Optional[str] = None, group_id: Optional[str] = None) -> Optional[dict]:
@@ -238,14 +251,16 @@ def similar(store_ids: list, limit: int, ref: Optional[str] = None, group_id: Op
 
 def _row_sort_key(sort_by: str, descending: bool):
     def key(row):
-        offers = row["offers"]
+        # Both a single offer and a grouped row can be sorted directly.
         name = (row.get("name") or "").casefold()
         if sort_by == "name":
             return name
         if sort_by == "price":
-            value = row["best_price"]
+            value = row["best_price"] if "offers" in row else row["effective_price"]
+        elif "offers" in row:
+            value = max((offer["discount_ratio"] for offer in row["offers"]), default=0.0) or None
         else:
-            value = max((offer["discount_ratio"] for offer in offers), default=0.0) or None
+            value = row["discount_ratio"] or None
         # Rows without a value always sort last, whichever direction.
         if value is None:
             return (1, 0.0, name)
@@ -253,25 +268,49 @@ def _row_sort_key(sort_by: str, descending: bool):
     return key
 
 
+def _load_page(groups: list) -> list:
+    """Load complete offers for the groups left after pagination."""
+    by_store = {}
+    refs = []
+    for group in groups:
+        for entry in group:
+            ref = entry["ref"]
+            store, product_id = parse_ref(ref)
+            by_store.setdefault(store, []).append(product_id)
+            refs.append(ref)
+    offers = {o["ref"]: o for store, ids in by_store.items() for o in adapter_for(store).find_by_ids(ids)}
+    return _group_in_order([offers[ref] for ref in refs if ref in offers])
+
+
 def browse(store_ids: list, skip: int, limit: int, sort_by: str = "name", sort_dir: str = "asc",
            category: Optional[str] = None) -> dict:
     if sort_by not in SORT_FIELDS:
         raise ValueError(f"sort_by must be one of {SORT_FIELDS}")
     window = _window(skip, limit)
+    # For deep pages, defer reading images, details and prices until
+    # after linked offers are grouped and the visible rows are known.
+    defer_offers = skip >= DEFER_OFFERS_AFTER
     merged = []
     total = 0
     for store_id in store_ids:
-        page = adapter_for(store_id).browse(window, sort_by, sort_dir, categories.query_for(store_id, category))
+        adapter = adapter_for(store_id)
+        selector = categories.query_for(store_id, category)
+        if defer_offers:
+            page = adapter.browse(window, sort_by, sort_dir, selector, keys_only=True)
+        else:
+            page = adapter.browse(window, sort_by, sort_dir, selector)
         total += page["total"]
         merged.extend(page["results"])
 
     descending = sort_dir == "desc"
     key = _row_sort_key(sort_by, descending)
     reverse = descending and sort_by == "name"
-    # Order offers as single-offer rows first, so each group sits where its
+    # Order offers directly, so each group sits where its
     # best-placed offer would; then fill in missing stores and order the page.
-    merged.sort(key=lambda offer: key(make_row([offer], store_ids)), reverse=reverse)
+    merged.sort(key=key, reverse=reverse)
     groups = _group_in_order(merged)[skip:skip + limit]
+    if defer_offers:
+        groups = _load_page(groups)
     _fill_missing_stores(groups, store_ids)
     rows = sorted((make_row(offers, store_ids) for offers in groups), key=key, reverse=reverse)
     return {

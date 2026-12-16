@@ -11,6 +11,7 @@ comparisons report regular prices and best prices separately.
 """
 
 import logging
+from functools import lru_cache
 import math
 import threading
 from collections import defaultdict
@@ -63,6 +64,11 @@ def _avg(values) -> Optional[float]:
 
 # -- per store ---------------------------------------------------------------------
 
+@lru_cache(maxsize=1024)
+def _weekday(day: str) -> int:
+    return date.fromisoformat(day).weekday()
+
+
 def compute_store_insights(store_id: str, today: date) -> dict:
     """Every per-store statistic in a single pass over the store's history."""
     today_s = today.isoformat()
@@ -82,7 +88,10 @@ def compute_store_insights(store_id: str, today: date) -> dict:
     top_discounts, price_drops = [], []
     total = active_today = 0
 
-    for ref, name, _category, _gtin, rows in queries.adapter_for(store_id).iter_histories():
+    # Keep only the history needed by the small charts, alongside the daily report.
+    trends = {}
+    cutoff = (today - timedelta(days=29)).isoformat()
+    for ref, name, _category, _gtin, rows, image in queries.adapter_for(store_id).iter_histories(with_image=True):
         total += 1
         if not rows:
             continue
@@ -102,7 +111,7 @@ def compute_store_insights(store_id: str, today: date) -> dict:
             if best_of_day is not None and regular > 0 and best_of_day < regular:
                 savings_by_date[day] += regular - best_of_day
                 try:
-                    weekday_discounts[datetime.strptime(day, "%Y-%m-%d").weekday()].append((regular - best_of_day) / regular * 100)
+                    weekday_discounts[_weekday(day)].append((regular - best_of_day) / regular * 100)
                 except ValueError:
                     pass
 
@@ -126,15 +135,20 @@ def compute_store_insights(store_id: str, today: date) -> dict:
         if today_row and today_row[1] is not None:
             today_regular.append(today_row[1])
             best_today = _best(today_row[2], today_row[3])
-            if best_today is not None and today_row[1] > 0 and best_today < today_row[1]:
+            discounted = best_today is not None and 0 < best_today < today_row[1]
+            dropped = yesterday_row and yesterday_row[1] is not None and today_row[1] < yesterday_row[1]
+            if discounted or dropped:
+                trends[ref] = [price for day, price, *_ in rows if day >= cutoff and price is not None]
+            if discounted:
                 top_discounts.append({
+                    "image_url": image,
                     "ref": ref, "name": name, "regular": today_row[1],
                     # ``promo`` is the discounted price the shopper pays, whichever
                     # channel it comes from; the channels are listed separately.
                     "promo": best_today, "promo_price": today_row[2], "loyalty_price": today_row[3],
                     "pct_off": round((today_row[1] - best_today) / today_row[1] * 100, 1),
                 })
-            if yesterday_row and yesterday_row[1] is not None and today_row[1] < yesterday_row[1]:
+            if dropped:
                 price_drops.append({
                     "ref": ref, "name": name, "yesterday": yesterday_row[1], "today": today_row[1],
                     "drop_amount": round(yesterday_row[1] - today_row[1], 2),
@@ -200,6 +214,7 @@ def compute_store_insights(store_id: str, today: date) -> dict:
             "date_today": today_s,
             "date_30d_ago": month_ago_s,
         },
+        "home_trends": {item["ref"]: trends[item["ref"]] for item in (price_drops or top_discounts)[:8]},
         "top_discounts": top_discounts[:LIST_LIMIT],
         "price_drops": price_drops[:LIST_LIMIT],
     }
@@ -325,14 +340,32 @@ def _store_key(store_id: str, today: date) -> str:
     return f"{CACHE_PREFIX}store:{store_id}:{today.isoformat()}"
 
 
+_store_locks = defaultdict(threading.Lock)
+
+
 def store_insights(store_id: str, today: Optional[date] = None) -> dict:
     today = today or date.today()
     key = _store_key(store_id, today)
     data = _read(key)
     if data is None:
-        data = compute_store_insights(store_id, today)
-        _write(key, data)
+        # Multiple pages can reach the same cold daily report at midnight.
+        with _store_locks[store_id]:
+            data = _read(key)
+            if data is None:
+                data = compute_store_insights(store_id, today)
+                _write(key, data)
     return data
+
+
+def latest_discounts(store_id: str, today: Optional[date] = None) -> dict:
+    """Bridge the midnight gap until the first prices of the new day arrive."""
+    today = today or date.today()
+    current = _read(_store_key(store_id, today))
+    if not current or not current["product_counts"]["active_today"]:
+        previous = _read(_store_key(store_id, today - timedelta(days=1)))
+        if previous and previous["product_counts"]["active_today"]:
+            return previous
+    return current or store_insights(store_id, today)
 
 
 def _comparison_key(store_ids: list) -> str:

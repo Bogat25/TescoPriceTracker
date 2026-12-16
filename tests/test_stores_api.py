@@ -276,3 +276,37 @@ def test_home_offers_are_opt_in_and_respect_selected_store(api, monkeypatch):
     result = client.get(path, params=params).json()
     assert result["results"] == []
     assert result["offers"] == [{"store": "tesco", "ref": "tesco:1", "pct_off": 20}]
+
+
+def test_deals_are_dated_ranked_and_store_filtered(api, monkeypatch):
+    client, _ = api()
+    def report(store):
+        return {"date": "2026-09-16" if store == "tesco" else "2026-09-17",
+                "top_discounts": [{"ref": f"{store}:1", "image_url": "photo.jpg",
+                                   "pct_off": 20 if store == "tesco" else 60}]}
+
+    monkeypatch.setattr(Insights, "latest_discounts", staticmethod(report), raising=False)
+    path = "/api/v1/insights/top-discounts?latest=true"
+    response = client.get(path)
+    assert response.headers["server-timing"].startswith("api;dur=")
+    assert response.json()["as_of"] == "2026-09-16"
+    assert [row["ref"] for row in response.json()["results"]] == ["auchan:1", "tesco:1"]
+    assert client.get(path + "&limit=1").json()["as_of"] == "2026-09-17"
+    assert client.get(path + "&stores=auchan").json()["as_of"] == "2026-09-17"
+    assert [row["ref"] for row in client.get(path + "&stores=tesco").json()["results"]] == ["tesco:1"]
+
+
+def test_home_highlights_share_the_index_response(api, monkeypatch):
+    client, _ = api()
+    monkeypatch.setattr(Insights, "store_insights", lambda self, store_id: {
+        "price_drops": [{"ref": f"{store_id}:{n}"} for n in range(10)],
+        "top_discounts": [{"ref": "tesco:9"}],
+        "price_index": list(range(120)), "home_trends": {"tesco:0": [300, 240]},
+    })
+    path = "/api/v1/insights?stores=tesco"
+    home = client.get(path + "&home=true").json()["by_store"]["tesco"]
+    assert home["price_index"] == list(range(30, 120))
+    assert len(home["highlights"]["results"]) == 8
+    assert home["highlights"]["offers"] == []
+    assert home["highlights"]["trends"]["tesco:0"] == [300, 240]
+    assert client.get(path).json()["by_store"]["tesco"] == {"price_index": list(range(120))}

@@ -100,6 +100,9 @@ p {
   color: var(--text-muted);
 }
 @media (max-width: 720px) {
+  :host { width: 100%; }
+  .cf-field { width: 100%; }
+  .cf-clear { margin-left: auto; }
   input {
     font-size: 16px;
   }

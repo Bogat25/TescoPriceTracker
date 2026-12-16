@@ -110,3 +110,42 @@ describe('Search recommendations', () => {
     expect(component.recsCategory()).toBe(DRINKS);
   });
 });
+
+describe('Search requests', () => {
+  it('cancels the previous suggestion immediately and respects category filters', () => {
+    vi.useFakeTimers();
+    try {
+      const component = setUp(() => of(COLD_START), () => DRINKS);
+      const pending = new Subject<RecommendedRows>();
+      const search = vi.fn(() => pending);
+      Object.assign(TestBed.inject(CatalogService), { search });
+      component.onInput('milk');
+      vi.advanceTimersByTime(220);
+      expect(search).toHaveBeenCalledExactlyOnceWith('tej', '', 0, 6, 'text', DRINKS);
+      expect(pending.observed).toBe(true);
+      component.onInput('milk tea');
+      expect(pending.observed).toBe(false);
+      component.resetSuggestions();
+      vi.advanceTimersByTime(220);
+      expect(search).toHaveBeenCalledTimes(1);
+      expect(component.suggesting()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('includes the last partial page of the API window and scrolls the results into view', () => {
+    const component = setUp(() => of(COLD_START));
+    const search = vi.fn(() => of({ results: [], total: 1300 }));
+    Object.assign(TestBed.inject(CatalogService), { search });
+    component.pageSize.set(64);
+    component.query = 'tea';
+    component.submit();
+    expect(component.totalPages()).toBe(16);
+    const heading = document.createElement('div');
+    heading.scrollIntoView = vi.fn();
+    component.goToPage(15, heading);
+    expect(search).toHaveBeenLastCalledWith('tea', '', 960, 40, 'hybrid', '');
+    expect(heading.scrollIntoView).toHaveBeenCalled();
+  });
+});

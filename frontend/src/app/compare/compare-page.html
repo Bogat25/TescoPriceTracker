@@ -39,6 +39,9 @@
           <div class="cp-best">
             <span class="cp-best-label">{{ 'compare.best' | translate }}</span>
             <span class="cp-best-price font-mono-prices">{{ r.best_price | number:'1.0-0' }} Ft</span>
+            @if (requiresCard()) {
+              <span class="cp-card-price" [title]="'price.loyalty.hint' | translate">{{ 'price.loyalty' | translate }}</span>
+            }
             @if (r.offers.length > 1) {
               <span class="cp-best-store">{{ cheapestNames(r) }}</span>
             }
@@ -76,6 +79,7 @@
             </thead>
             <tbody>
               @for (offer of r.offers; track offer.ref) {
+                @let channel = kind(offer);
                 <tr [class.cheapest]="isCheapest(offer)">
                   <td>
                     <span class="cp-store" [style.--accent]="accent(offer.store)">{{ stores.name(offer.store) }}</span>
@@ -84,13 +88,13 @@
                     }
                     @if (offer.name !== r.name) { <div class="cp-offer-name">{{ offer.name }}</div> }
                   </td>
-                  <td class="num font-mono-prices" [attr.data-label]="'price.regular' | translate" [class.best]="kind(offer) === 'regular'">
+                  <td class="num font-mono-prices" [attr.data-label]="'price.regular' | translate" [class.best]="channel === 'regular'">
                     {{ offer.prices.regular !== null ? (offer.prices.regular | number:'1.0-0') + ' Ft' : '—' }}
                   </td>
-                  <td class="num font-mono-prices promo" [attr.data-label]="'price.promo' | translate" [class.best]="kind(offer) === 'promo'">
+                  <td class="num font-mono-prices promo" [attr.data-label]="'price.promo' | translate" [class.best]="channel === 'promo'">
                     {{ offer.prices.promo !== null ? (offer.prices.promo | number:'1.0-0') + ' Ft' : '—' }}
                   </td>
-                  <td class="num font-mono-prices loyalty" [attr.data-label]="'price.loyalty' | translate" [class.best]="kind(offer) === 'loyalty'">
+                  <td class="num font-mono-prices loyalty" [attr.data-label]="'price.loyalty' | translate" [class.best]="channel === 'loyalty'">
                     {{ offer.prices.loyalty !== null ? (offer.prices.loyalty | number:'1.0-0') + ' Ft' : '—' }}
                   </td>
                   <td class="num" [attr.data-label]="'compare.col.unit' | translate">

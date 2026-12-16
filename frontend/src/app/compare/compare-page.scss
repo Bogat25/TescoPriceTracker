@@ -20,6 +20,7 @@
 .cp-best { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
 .cp-best-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
 .cp-best-price { font-size: 30px; font-weight: 670; color: var(--accent); }
+.cp-card-price { color:var(--hex2); font-size:13px; font-weight:700; }
 .cp-best-store { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
 
 .cp-card {
@@ -51,18 +52,15 @@
 .cp-link { font-size: 12px; font-weight: 600; color: var(--brand); margin-left: 10px; text-decoration: none; &:hover { text-decoration: underline; } }
 button.cp-link { background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; }
 
-.cp-chart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.cp-range {
-  display: flex; gap: 4px;
-  button { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); font-size: 12px; cursor: pointer; }
-  button.active { background: var(--hover-bg); color: var(--text-primary); font-weight: 700; }
-}
-.cp-chart { height: 300px; margin-top: 8px; }
 .cp-similar { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(260px,100%), 1fr)); }
 
-@media (max-width: 640px) {
-  .cp-header { flex-direction: column; }
-  .cp-image { width: 120px; height: 120px; }
+@container page (max-width: 640px) {
+  .cp-header { gap:12px; }
+  .cp-image { width: clamp(72px, 22cqw, 120px); height: auto; aspect-ratio: 1; padding: 6px; }
+  .cp-title { font-size:18px; }
+  .cp-best { column-gap:8px; row-gap:2px; margin-top:8px; }
+  .cp-best-price { font-size:24px; }
+  .cp-meta { gap:4px 10px; }
 }
 
 .cp-crumb-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
@@ -106,5 +104,4 @@ button.cp-link { background: none; border: 0; padding: 0; cursor: pointer; font-
   .cp-link { margin:0; font-size:14px; }
   .cp-store { font-size:16px; }
   .cp-card { padding:16px; }
-  .cp-range { flex-wrap:wrap; }
 }

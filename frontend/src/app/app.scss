@@ -67,8 +67,19 @@ footer {
   header {
     border-bottom: 1px solid var(--border-color);
     padding: 7px 12px;
-    a {
+    a:first-child {
       margin-right: auto;
+    }
+    a.deals {
+      color: var(--brand);
+      font-weight: 650;
+      font-size: 14px;
+      min-height: 40px;
+      padding-inline: 8px;
+      &.active {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
     }
     button {
       width: 40px;
@@ -96,5 +107,11 @@ footer {
         font-weight: 650;
       }
     }
+  }
+}
+
+@media (max-width: 350px) {
+  header pt-brand {
+    font-size: 17px;
   }
 }

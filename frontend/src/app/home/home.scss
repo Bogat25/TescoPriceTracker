@@ -114,6 +114,7 @@ button {
   margin: 30px 0 22px;
 }
 .heading,
+.deals-heading,
 .filters,
 .dates,
 .entry,
@@ -163,6 +164,7 @@ h3 {
     }
   }
 }
+.deals-heading a,
 .more,
 .panel > a:not(.entry),
 .message a {
@@ -503,3 +505,5 @@ dialog {
     background: #bcdbff;
   }
 }
+
+.chart-space { height: clamp(240px, 22cqw, 345px); }

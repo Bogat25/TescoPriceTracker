@@ -29,7 +29,7 @@ class ImagePreview {
       [attr.aria-label]="('image.open' | translate) + ' · ' + name()"
       (click)="preview.photo.set({ url: url(), name: name() })"
     >
-      <img [storeImage]="url()" [alt]="name()" loading="lazy" referrerpolicy="no-referrer" />
+      <img [storeImage]="url()" [alt]="name()" fetchpriority="high" referrerpolicy="no-referrer" />
     </button>
   `,
   styles: [

@@ -63,7 +63,10 @@
 <div class="main">
 <section class="drops">
   <div class="heading">
-    <h2>{{ (promotions() ? 'home.offers' : 'home.drops') | translate }}</h2>
+    <div class="deals-heading">
+      <h2>{{ (promotions() ? 'home.offers' : 'home.drops') | translate }}</h2>
+      <a routerLink="/deals">{{ 'deals.viewAll' | translate }} →</a>
+    </div>
     <div class="filters">
       @if (stores.showSelector()) {
         <div class="segments" role="group" [attr.aria-label]="'stores.label' | translate">
@@ -125,11 +128,10 @@
               </td>
               <td class="store"><i [style.background]="accent(id)"></i>{{ stores.name(id) }}</td>
               <td class="trend">
-                @if (histories().get(d.tpnc) | async; as history) {
-                  @let points = history[30];
-                  @if (points && points.prices.length > 1) {
+                @if (histories().get(d.tpnc) | async; as prices) {
+                  @if (prices.length > 1) {
                     <app-sparkline
-                      [data]="points.prices"
+                      [data]="prices"
                       color="var(--accent)"
                       [width]="102"
                       [height]="29"
@@ -191,7 +193,11 @@
         </div>
       </div>
       <p class="basis">{{ 'home.indexBasis' | translate }}</p>
-      <pt-trend-chart [data]="trends()" unit="" [title]="'home.index' | translate" />
+      @defer (on viewport) {
+        <pt-trend-chart [data]="trends()" unit="" [title]="'home.index' | translate" />
+      } @placeholder {
+        <div class="chart-space"></div>
+      }
       <a routerLink="/statistics">{{ 'analytics.title' | translate }} →</a>
     </section>
   }

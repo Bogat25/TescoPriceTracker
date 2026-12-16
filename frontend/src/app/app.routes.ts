@@ -1,16 +1,6 @@
 import { Routes } from '@angular/router';
-import { ExtensionPage } from './extension/extension';
 import { Home } from './home/home';
-import { Search } from './search/search';
-import { ProductDetail } from './product-detail/product-detail';
-import { ProductsList } from './products-list/products-list';
-import { Alerts } from './alerts/alerts';
-import { UserSettings } from './user-settings/user-settings';
-import { Statistics } from './statistics/statistics';
-import { PrivacyPolicy } from './privacy-policy/privacy-policy';
 import { authGuard } from './auth/auth.guard';
-import { ComparePage } from './compare/compare-page';
-import { CategoriesPage } from './categories/categories-page';
 
 export const routes: Routes = [
   {
@@ -24,7 +14,7 @@ export const routes: Routes = [
   },
   {
     path: 'extension',
-    component: ExtensionPage,
+    loadComponent: () => import('./extension/extension').then(m => m.ExtensionPage),
     title: 'Tesco browser extension | Price Tracker',
     data: {
       hu: { title: 'Tesco böngészőbővítmény | Price Tracker', description: 'Kövesd a normál és Clubcard árak változását közvetlenül a Tesco termékoldalain.' },
@@ -32,8 +22,17 @@ export const routes: Routes = [
     },
   },
   {
+    path: 'deals',
+    loadComponent: () => import('./deals/deals').then(m => m.Deals),
+    title: 'Biggest Tesco and Auchan grocery deals | Price Tracker',
+    data: {
+      hu: { title: 'A legnagyobb Tesco és Auchan akciók | Price Tracker', description: 'Nézd meg a legnagyobb élelmiszer-akciókat a Tescóban és az Auchanban. Rendezd az ajánlatokat kedvezmény vagy megtakarítás szerint.' },
+      description: 'Find the biggest grocery discounts at Tesco and Auchan in Hungary. Compare regular, promotional and loyalty prices and sort by savings.',
+    },
+  },
+  {
     path: 'search',
-    component: Search,
+    loadComponent: () => import('./search/search').then(m => m.Search),
     title: 'Search Products | Price Tracker',
     data: {
       hu: { title: 'Termékkeresés | Price Tracker', description: 'Keress több magyar áruház követett termékei között, és nyisd meg az ártörténetet, az akciókat és az árelemzést.' },
@@ -42,7 +41,7 @@ export const routes: Routes = [
   },
   {
     path: 'products',
-    component: ProductsList,
+    loadComponent: () => import('./products-list/products-list').then(m => m.ProductsList),
     title: 'Product Prices and History | Price Tracker',
     data: {
       hu: { title: 'Termékárak és ártörténet | Price Tracker', description: 'Böngészd a követett termékeket: aktuális ár áruházanként, kedvezmények, kategóriák és ártörténet.' },
@@ -51,7 +50,7 @@ export const routes: Routes = [
   },
   {
     path: 'categories',
-    component: CategoriesPage,
+    loadComponent: () => import('./categories/categories-page').then(m => m.CategoriesPage),
     title: 'Product categories | Price Tracker',
     data: {
       hu: { title: 'Termékkategóriák | Price Tracker', description: 'Böngészd a követett termékeket kategóriák szerint, és hasonlítsd össze az árakat, akciókat és ártörténetet áruházanként.' },
@@ -61,7 +60,7 @@ export const routes: Routes = [
   {
     // ProductsList sets the category's own title once it knows the category.
     path: 'categories/:group/:department',
-    component: ProductsList,
+    loadComponent: () => import('./products-list/products-list').then(m => m.ProductsList),
     title: 'Category prices | Price Tracker',
     data: {
       hu: { title: 'Kategória árai | Price Tracker', description: 'A kategória termékei: árak, akciók és ártörténet áruházanként.' },
@@ -70,7 +69,7 @@ export const routes: Routes = [
   },
   {
     path: 'products/:tpnc',
-    component: ProductDetail,
+    loadComponent: () => import('./product-detail/product-detail').then(m => m.ProductDetail),
     title: 'Product Price History | Price Tracker',
     data: {
       hu: { title: 'Termék ártörténete | Price Tracker', description: 'A termék ára minden áruházban, ártörténete, akciói, ártrendjei és vásárlási elemzése.' },
@@ -79,7 +78,7 @@ export const routes: Routes = [
   },
   {
     path: 'p/:groupId',
-    component: ComparePage,
+    loadComponent: () => import('./compare/compare-page').then(m => m.ComparePage),
     title: 'Price comparison',
     data: {
       hu: { title: 'Árösszehasonlítás | Price Tracker', description: 'Hasonlítsd össze a termék aktuális árát, akcióit, hűségkártyás árát és ártörténetét az áruházak között.' },
@@ -88,7 +87,7 @@ export const routes: Routes = [
   },
   {
     path: 'o/:ref',
-    component: ComparePage,
+    loadComponent: () => import('./compare/compare-page').then(m => m.ComparePage),
     title: 'Product price history',
     data: {
       hu: { title: 'Termék ártörténete | Price Tracker', description: 'A termék aktuális ára, akciói és ártörténete.' },
@@ -97,14 +96,14 @@ export const routes: Routes = [
   },
   {
     path: 'alerts',
-    component: Alerts,
+    loadComponent: () => import('./alerts/alerts').then(m => m.Alerts),
     canActivate: [authGuard],
     title: 'My Price Alerts | Price Tracker',
     data: { hu: { title: 'Árfigyelőim | Price Tracker' }, robots: 'noindex, nofollow' },
   },
   {
     path: 'statistics',
-    component: Statistics,
+    loadComponent: () => import('./statistics/statistics').then(m => m.Statistics),
     title: 'Price Statistics and Trends | Price Tracker',
     data: {
       hu: { title: 'Árstatisztikák és trendek | Price Tracker', description: 'Ártrendek, infláció, kedvezmények, árváltozékonyság és vásárlási statisztikák áruházanként.' },
@@ -113,14 +112,14 @@ export const routes: Routes = [
   },
   {
     path: 'user-settings',
-    component: UserSettings,
+    loadComponent: () => import('./user-settings/user-settings').then(m => m.UserSettings),
     canActivate: [authGuard],
     title: 'Account Settings | Price Tracker',
     data: { hu: { title: 'Fiókbeállítások | Price Tracker' }, robots: 'noindex, nofollow' },
   },
   {
     path: 'privacy',
-    component: PrivacyPolicy,
+    loadComponent: () => import('./privacy-policy/privacy-policy').then(m => m.PrivacyPolicy),
     title: 'Privacy Policy | Price Tracker',
     data: {
       hu: { title: 'Adatvédelmi tájékoztató | Price Tracker', description: 'Hogyan kezeli a Price Tracker a fiók-, használati, árfigyelő- és böngészőbővítmény-adatokat.' },

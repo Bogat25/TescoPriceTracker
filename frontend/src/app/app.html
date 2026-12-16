@@ -5,6 +5,7 @@
   <div class="hex-main">
     <header>
       <a routerLink="/" aria-label="Price Tracker"><pt-brand /></a>
+      <a routerLink="/deals" class="deals" routerLinkActive="active" ariaCurrentWhenActive="page">{{ 'nav.deals' | translate }}</a>
       @let other = tl.lang() === 'hu' ? 'en' : 'hu';
       <button (click)="tl.setLang(other)" [attr.aria-label]="'lang.' + other | translate">
         <pt-language-flag [lang]="other" />

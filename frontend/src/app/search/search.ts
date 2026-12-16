@@ -4,9 +4,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, Subscription } from 'rxjs';
-import { debounceTime, distinctUntilChanged, switchMap, catchError } from 'rxjs/operators';
-import { defer, of } from 'rxjs';
+import { EMPTY, Subject, Subscription, catchError, defer, of, switchMap, timer } from 'rxjs';
+import { TranslationService } from '../services/translation.service';
 import { AuthService } from '../services/auth.service';
 import { CatalogService, ProductRow, rowLink } from '../services/catalog.service';
 import { StoresService } from '../services/stores.service';
@@ -16,6 +15,9 @@ import { CategoryFilter } from '../shared/category-filter/category-filter';
 import { ProductRowCard } from '../shared/product-row-card/product-row-card';
 import { TranslatePipe } from '../shared/translate.pipe';
 import { StoreImage } from '../shared/store-image/store-image';
+
+const CATALOG_TERMS = new Map([['milk','tej'], ['apple','alma'], ['bread','kenyér'], ['coffee','kávé']]);
+const MAX_RESULTS = 1000;
 
 @Component({
   selector: 'app-search',
@@ -28,6 +30,7 @@ export class Search implements OnInit, OnDestroy {
   readonly stores = inject(StoresService);
   readonly categories = inject(CategoriesService);
   private auth = inject(AuthService);
+  private tl = inject(TranslationService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
@@ -62,12 +65,10 @@ export class Search implements OnInit, OnDestroy {
   readonly pageSize    = signal(this._calcPageSize());
   readonly currentPage = signal(0);
   // The API serves at most the first 1000 results of a query.
-  readonly totalPages  = computed(() => Math.min(Math.ceil(this.totalResults() / this.pageSize()), Math.floor(1000 / this.pageSize())));
+  readonly totalPages  = computed(() => Math.ceil(Math.min(this.totalResults(), MAX_RESULTS) / this.pageSize()));
   readonly pageNumbers = computed(() => Array.from({ length: this.totalPages() }, (_, i) => i));
 
   private _lastQuery = '';
-  /** Discard late suggestions once the search has been submitted or lost focus. */
-  private _suppressSuggestions = false;
 
   private suggest$ = new Subject<string>();
 
@@ -84,26 +85,22 @@ export class Search implements OnInit, OnDestroy {
   constructor() {
     this.suggest$
       .pipe(
-        debounceTime(220),
-        distinctUntilChanged(),
-        switchMap((q) => {
-          const term = q.trim();
-          if (term.length < 2) {
-            this.suggesting.set(false);
-            this.suggestions.set([]);
-            this.showDropdown.set(false);
-            return of({ results: [], total: 0 });
-          }
-          this.suggesting.set(true);
-          return this.catalog
-            .search(this.catalogQuery(term), this.stores.storesParam(), 0, 6, 'text')
-            .pipe(catchError(() => of({ results: [] as ProductRow[], total: 0 })));
+        // Cancel both the pending timer and any in-flight request on the next key,
+        // submission or blur. Late suggestions must never replace a newer query.
+        switchMap((term) => {
+          if (term.length < 2) return EMPTY;
+          return timer(220).pipe(
+            switchMap(() => {
+              this.suggesting.set(true);
+              return this.catalog.search(this.catalogQuery(term), this.stores.storesParam(), 0, 6, 'text', this.categories.categoryParam());
+            }),
+            catchError(() => of({ results: [] as ProductRow[] })),
+          );
         }),
         takeUntilDestroyed(),
       )
       .subscribe((res) => {
         this.suggesting.set(false);
-        if (this._suppressSuggestions) return; // user already pressed Enter — discard suggestions
         const items = res?.results ?? [];
         this.suggestions.set(items.slice(0, 6));
         this.showDropdown.set(items.length > 0);
@@ -113,7 +110,8 @@ export class Search implements OnInit, OnDestroy {
   ngOnInit(): void {
     const q         = this.route.snapshot.queryParamMap.get('q') ?? '';
     const pageParam = parseInt(this.route.snapshot.queryParamMap.get('page') ?? '1', 10);
-    const page      = Number.isFinite(pageParam) && pageParam > 1 ? pageParam - 1 : 0;
+    const page = Number.isFinite(pageParam) && pageParam > 1 && (pageParam - 1) * this.pageSize() < MAX_RESULTS
+      ? pageParam - 1 : 0;
     if (q.trim()) {
       this.query = q;
       this._lastQuery = q;
@@ -171,19 +169,23 @@ export class Search implements OnInit, OnDestroy {
 
   // The retailer catalogue is in Hungarian. Keep the shopper's words in the URL.
   private catalogQuery(query:string): string {
-    const examples = new Map([['milk','tej'],['apple','alma'],['bread','kenyér'],['coffee','kávé']]);
-    return examples.get(query.toLowerCase()) ?? query;
+    return CATALOG_TERMS.get(query.toLowerCase()) ?? query;
   }
 
   onInput(value: string): void {
     this.query = value;
-    this._suppressSuggestions = false; // user is typing again — re-enable suggestions
-    this.suggest$.next(value);
+    this.resetSuggestions(value.trim());
+  }
+
+  resetSuggestions(term = ''): void {
+    this.suggest$.next(term);
+    this.suggesting.set(false);
+    this.showDropdown.set(false);
+    this.suggestions.set([]);
   }
 
   pickSuggestion(row: ProductRow): void {
-    this.showDropdown.set(false);
-    this.suggestions.set([]);
+    this.resetSuggestions();
     this.router.navigate(rowLink(row));
   }
 
@@ -202,14 +204,11 @@ export class Search implements OnInit, OnDestroy {
 
   closeDropdown(event: FocusEvent): void {
     if ((event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) return;
-    this.showDropdown.set(false);
-    this._suppressSuggestions = true;
+    this.resetSuggestions();
   }
 
   submit(): void {
-    this._suppressSuggestions = true;
-    this.showDropdown.set(false);
-    this.suggestions.set([]);
+    this.resetSuggestions();
     const q = this.query.trim();
     if (!q) return;
     this.currentPage.set(0);
@@ -219,24 +218,26 @@ export class Search implements OnInit, OnDestroy {
     this._doSearch(q);
   }
 
-  goToPage(page: number): void {
-    if (page < 0 || page >= this.totalPages()) return;
+  goToPage(page: number, heading: HTMLElement): void {
+    if (page < 0 || page >= this.totalPages() || page === this.currentPage()) return;
     this.currentPage.set(page);
     // Update URL: page is 1-indexed; omit the param on the first page
     this.router.navigate([], {
       queryParams: { q: this._lastQuery, ...(page > 0 ? { page: page + 1 } : {}) },
       replaceUrl: true,
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    heading.scrollIntoView({ block: 'start' });
     this._doSearch(this._lastQuery, page);
   }
 
   private _doSearch(q: string, page = 0): void {
+    this.recsSub?.unsubscribe();
+    this.loadingRecs.set(false);
     this.loading.set(true);
     this.error.set('');
     this.searched.set(true);
     const skip = page * this.pageSize();
-    const limit = this.pageSize();
+    const limit = Math.min(this.pageSize(), MAX_RESULTS - skip);
     this.searchSub?.unsubscribe();
     this.searchSub = this.catalog.search(this.catalogQuery(q), this.stores.storesParam(), skip, limit, 'hybrid', this.categories.categoryParam()).subscribe({
       next: (response) => {
@@ -245,9 +246,9 @@ export class Search implements OnInit, OnDestroy {
         this.currentPage.set(page);
         this.loading.set(false);
       },
-      error: (err) => {
+      error: () => {
         this.allResults.set([]);
-        this.error.set(err?.error?.detail || 'Search failed.');
+        this.error.set(this.tl.t('search.failed'));
         this.loading.set(false);
       },
     });

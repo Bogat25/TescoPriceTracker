@@ -1,3 +1,4 @@
+import { ChartThemeService } from '../../services/chart-theme.service';
 import { Component, ElementRef, afterRenderEffect, inject, input, viewChild } from '@angular/core';
 import {
   CategoryScale,
@@ -44,6 +45,7 @@ export interface TrendData {
   ],
 })
 export class TrendChart {
+  private readonly chartTheme = inject(ChartThemeService);
   readonly data = input.required<TrendData>();
   readonly title = input.required<string>();
   readonly unit = input(' Ft');

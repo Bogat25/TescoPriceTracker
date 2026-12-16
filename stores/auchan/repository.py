@@ -39,6 +39,8 @@ def runs():
 
 def ensure_indexes() -> None:
     coll = products()
+    # A full-text index cannot supply the catalogue's alphabetical sort.
+    coll.create_index("name")
     coll.create_index([("name", TEXT), ("brand", TEXT)], name="auchan_text", default_language="none")
     coll.create_index("gtin_norm", sparse=True)
     coll.create_index("last_seen")

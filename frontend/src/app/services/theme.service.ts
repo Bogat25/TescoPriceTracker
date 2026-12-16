@@ -1,4 +1,3 @@
-import { Chart } from 'chart.js';
 import { Injectable, effect, signal } from '@angular/core';
 
 @Injectable({ providedIn: 'root' })
@@ -29,13 +28,6 @@ export class ThemeService {
     effect(() => {
       const root = document.documentElement;
       root.setAttribute('data-theme', this.theme());
-
-      // Canvas charts do not inherit the page's text or grid colours.
-      const styles = getComputedStyle(root);
-      Chart.defaults.font.family = styles.getPropertyValue('--font-ui').trim();
-      Chart.defaults.color = styles.getPropertyValue('--text-secondary').trim();
-      Chart.defaults.borderColor = this.theme() === 'dark' ? '#294055' : '#e1e7ed';
-      for (const chart of Object.values(Chart.instances)) chart.update('none');
     });
   }
 

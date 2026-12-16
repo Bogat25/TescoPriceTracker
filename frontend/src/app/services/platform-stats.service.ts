@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map, shareReplay, switchMap } from 'rxjs';
+import { Observable, map, of, shareReplay, switchMap } from 'rxjs';
 import { AppConfigService } from './app-config.service';
 import { StoresService } from './stores.service';
 
@@ -74,6 +74,7 @@ export interface Inflation30d {
 }
 
 export interface PriceDrop {
+  trend?: number[];
   promotion?: boolean;
   cardOnly?: boolean;
   /** Offer reference (``store:id``); named tpnc for the existing templates. */
@@ -83,6 +84,26 @@ export interface PriceDrop {
   today_price: number;
   drop_amount: number;
   drop_pct: number;
+}
+
+interface Highlights {
+  results: { ref: string; name: string; yesterday: number; today: number; drop_amount: number; drop_pct: number }[];
+  offers?: { ref: string; name: string; regular: number; promo: number; promo_price: number | null; pct_off: number }[];
+  trends?: Record<string, number[]>;
+}
+
+function priceRows(res: Highlights): PriceDrop[] {
+  if (!res.results.length && res.offers?.length) {
+    return res.offers.map(d => ({
+      tpnc: d.ref, name: d.name, yesterday_price: d.regular, today_price: d.promo,
+      drop_amount: d.regular - d.promo, drop_pct: d.pct_off, promotion: true,
+      cardOnly: d.promo_price !== d.promo, trend: res.trends?.[d.ref],
+    }));
+  }
+  return res.results.map(d => ({
+    tpnc: d.ref, name: d.name, yesterday_price: d.yesterday, today_price: d.today,
+    drop_amount: d.drop_amount, drop_pct: d.drop_pct, trend: res.trends?.[d.ref],
+  }));
 }
 
 /** Raw per-store response of GET /insights. */
@@ -133,7 +154,7 @@ export class PlatformStatsService {
   private config = inject(AppConfigService);
   private stores = inject(StoresService);
   private get base() { return this.config.apiBaseUrl + '/insights'; }
-  private cache = new Map<string, Observable<StoreInsights>>();
+  private cache = new Map<string, { expires: number; request: Observable<StoreInsights> }>();
 
   private storeId(store?: string): Observable<string> {
     return this.stores.load().pipe(map(() => store ?? this.stores.selected()[0] ?? 'tesco'));
@@ -142,13 +163,14 @@ export class PlatformStatsService {
   private insights(store?: string): Observable<StoreInsights> {
     return this.storeId(store).pipe(
       switchMap((id) => {
-        if (!this.cache.has(id)) {
-          this.cache.set(id, this.http.get<{ by_store: Record<string, StoreInsights> }>(this.base, { params: { stores: id } }).pipe(
-            map((res) => res.by_store[id]),
-            shareReplay(1),
-          ));
-        }
-        return this.cache.get(id)!;
+        const cached = this.cache.get(id);
+        if (cached && cached.expires > Date.now()) return cached.request;
+        const request = this.http.get<{ by_store: Record<string, StoreInsights> }>(this.base, { params: { stores: id } }).pipe(
+          map((res) => res.by_store[id]),
+          shareReplay(1),
+        );
+        this.cache.set(id, { expires: Date.now() + 300_000, request });
+        return request;
       }),
     );
   }
@@ -214,19 +236,30 @@ export class PlatformStatsService {
     return this.insights(store).pipe(map((d) => d.inflation_30d));
   }
 
+  homeReport(id: string) {
+    type Report = Pick<StoreInsights, 'price_index' | 'inflation_30d' | 'discount_by_weekday' | 'product_counts'>
+      & { highlights?: Highlights };
+    return this.http.get<{ by_store: Record<string, Report> }>(this.base, { params: { stores: id, home: true } }).pipe(
+      switchMap(res => {
+        const data = res.by_store[id];
+        // During a rolling upgrade the previous server may still answer.
+        const rows = data.highlights ? of(priceRows(data.highlights)) : this.priceDropsToday(id, 8, true);
+        return rows.pipe(map(rows => ({
+          id, rows, failed: false, total: data.product_counts?.total, index: data.price_index ?? [],
+          trend: data.inflation_30d?.pct_change,
+          weekday: data.discount_by_weekday?.filter(day => day.total_events > 0)
+            .sort((a, b) => b.avg_pct_off - a.avg_pct_off)[0]?.weekday,
+        })));
+      }),
+    );
+  }
+
   priceDropsToday(store?: string, limit = 500, withOffers = false): Observable<PriceDrop[]> {
     return this.storeId(store).pipe(
-      switchMap((id) => this.http.get<{ results: { ref: string; name: string; yesterday: number; today: number; drop_amount: number; drop_pct: number }[];
-        offers?: { ref:string; name:string; regular:number; promo:number; promo_price:number|null; pct_off:number }[] }>(
-        `${this.base}/price-drops`, { params: { stores: id, limit, ...(withOffers ? {with_offers:true} : {}) } },
+      switchMap(id => this.http.get<Highlights>(
+        `${this.base}/price-drops`, { params: { stores: id, limit, ...(withOffers ? { with_offers: true } : {}) } },
       )),
-      map((res) => res.offers?.length && !res.results.length ? res.offers.map(d=>({
-        tpnc:d.ref, name:d.name, yesterday_price:d.regular, today_price:d.promo,
-        drop_amount:d.regular-d.promo, drop_pct:d.pct_off, promotion:true, cardOnly:d.promo_price!==d.promo,
-      })) : res.results.map((d) => ({
-        tpnc: d.ref, name: d.name, yesterday_price: d.yesterday, today_price: d.today,
-        drop_amount: d.drop_amount, drop_pct: d.drop_pct,
-      }))),
+      map(priceRows),
     );
   }
 

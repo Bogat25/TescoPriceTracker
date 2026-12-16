@@ -1,17 +1,20 @@
+import { ChartThemeService } from '../services/chart-theme.service';
 import {
-  AfterViewInit,
+  OnInit,
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
+  DestroyRef,
+  afterRenderEffect,
   Component,
   ElementRef,
-  OnDestroy,
   ViewChild,
   inject,
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
+import { Subscription, forkJoin, of } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TranslationService } from '../services/translation.service';
 import { catchError } from 'rxjs/operators';
 import { HexKpi }    from '../shared/hex-kpi/hex-kpi';
 import { SecLabel }  from '../shared/sec-label/sec-label';
@@ -19,20 +22,16 @@ import { StoresService } from '../services/stores.service';
 import { TranslatePipe } from '../shared/translate.pipe';
 import { storeAccent } from '../shared/store-accent';
 import {
-  ArcElement,
   BarController,
   BarElement,
   CategoryScale,
   Chart,
-  DoughnutController,
   Filler,
   Legend,
   LineController,
   LineElement,
   LinearScale,
   PointElement,
-  PolarAreaController,
-  RadialLinearScale,
   Tooltip,
 } from 'chart.js';
 import {
@@ -55,15 +54,11 @@ import {
 Chart.register(
   LineController,
   BarController,
-  DoughnutController,
-  PolarAreaController,
   LineElement,
   BarElement,
-  ArcElement,
   PointElement,
   LinearScale,
   CategoryScale,
-  RadialLinearScale,
   Tooltip,
   Legend,
   Filler,
@@ -76,17 +71,19 @@ Chart.register(
   styleUrl: './statistics.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Statistics implements AfterViewInit, OnDestroy {
+export class Statistics implements OnInit {
+  private readonly chartTheme = inject(ChartThemeService);
   // ─── Platform overview chart canvases ───────────────────────────────
   @ViewChild('platformIndexChart') platformIndexChart?: ElementRef<HTMLCanvasElement>;
   @ViewChild('platformTiersChart') platformTiersChart?: ElementRef<HTMLCanvasElement>;
-  @ViewChild('platformCategoryChart') platformCategoryChart?: ElementRef<HTMLCanvasElement>;
   @ViewChild('platformWeekdayChart') platformWeekdayChart?: ElementRef<HTMLCanvasElement>;
   @ViewChild('platformVolatilityChart') platformVolatilityChart?: ElementRef<HTMLCanvasElement>;
   @ViewChild('platformTopDiscountsChart') platformTopDiscountsChart?: ElementRef<HTMLCanvasElement>;
 
   private platformStats = inject(PlatformStatsService);
-  private cdr = inject(ChangeDetectorRef);
+  private readonly tl = inject(TranslationService);
+  private readonly destroyRef = inject(DestroyRef);
+  private overviewRequest?: Subscription;
 
   // ─── Tab state ──────────────────────────────────────────────────────
   readonly activeTab = signal<'overview' | 'compare'>('overview');
@@ -99,7 +96,7 @@ export class Statistics implements AfterViewInit, OnDestroy {
   readonly offerLink = offerLink;
 
   // ─── Platform overview signals ──────────────────────────────────────
-  readonly platformLoading = signal(false);
+  readonly platformLoading = signal(true);
   readonly platformError = signal('');
   readonly priceIndex = signal<PriceIndexPoint[]>([]);
   readonly productVolume = signal<ProductVolume | null>(null);
@@ -113,8 +110,20 @@ export class Statistics implements AfterViewInit, OnDestroy {
   readonly inflation30d = signal<Inflation30d | null>(null);
   readonly priceDropsToday = signal<PriceDrop[]>([]);
 
-  ngAfterViewInit(): void {
-    this.stores.load().subscribe(() => {
+  constructor() {
+    // Render only once Angular has inserted the canvases for the active store.
+    afterRenderEffect((cleanup) => {
+      if (this.activeTab() !== 'overview' || this.platformLoading() || this.platformError()) return;
+      this.renderPlatformCharts();
+      cleanup(() => {
+        for (const chart of this.platformCharts) chart.destroy();
+        this.platformCharts = [];
+      });
+    });
+  }
+
+  ngOnInit(): void {
+    this.stores.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.statsStore.set(this.stores.selected()[0] ?? 'tesco');
       this.loadPlatformStats();
     });
@@ -128,20 +137,19 @@ export class Statistics implements AfterViewInit, OnDestroy {
   }
 
   showComparison(): void {
+    this.overviewRequest?.unsubscribe();
     this.activeTab.set('compare');
     if (this.comparison() || this.comparisonLoading()) return;
     this.comparisonLoading.set(true);
     this.comparisonError.set('');
-    this.platformStats.comparison('').subscribe({
+    this.platformStats.comparison('').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (data) => {
         this.comparison.set(data);
         this.comparisonLoading.set(false);
-        this.cdr.detectChanges();
       },
       error: () => {
-        this.comparisonError.set('Failed to load the store comparison.');
+        this.comparisonError.set(this.tl.t('stats.unavailable'));
         this.comparisonLoading.set(false);
-        this.cdr.detectChanges();
       },
     });
   }
@@ -155,11 +163,6 @@ export class Statistics implements AfterViewInit, OnDestroy {
     return basket.length ? basket[basket.length - 1].totals[storeId] ?? null : null;
   }
 
-  ngOnDestroy(): void {
-    for (const c of this.platformCharts) c.destroy();
-    this.platformCharts = [];
-  }
-
   // ─── Platform overview loading ──────────────────────────────────────
 
   private loadPlatformStats(): void {
@@ -167,9 +170,10 @@ export class Statistics implements AfterViewInit, OnDestroy {
     this.platformLoading.set(true);
     this.platformError.set('');
 
-    forkJoin({
+    this.overviewRequest?.unsubscribe();
+    this.overviewRequest = forkJoin({
       priceIndex: this.platformStats.priceIndex(store).pipe(catchError(() => of([]))),
-      productVolume: this.platformStats.productVolume(store).pipe(catchError(() => of(null))),
+      productVolume: this.platformStats.productVolume(store),
       priceTiers: this.platformStats.priceTiers(store).pipe(catchError(() => of([]))),
       categoryDiff: this.platformStats.categoryDiff(store).pipe(catchError(() => of(null))),
       topDiscounts: this.platformStats.topDiscounts(store).pipe(catchError(() => of([]))),
@@ -178,8 +182,8 @@ export class Statistics implements AfterViewInit, OnDestroy {
       volatilityTiers: this.platformStats.volatility(store).pipe(catchError(() => of([]))),
       globalAvg: this.platformStats.globalAvg(store).pipe(catchError(() => of(null))),
       inflation30d: this.platformStats.inflation30d(store).pipe(catchError(() => of(null))),
-      priceDropsToday: this.platformStats.priceDropsToday(store).pipe(catchError(() => of([]))),
-    }).subscribe({
+      priceDropsToday: this.platformStats.priceDropsToday(store, 20).pipe(catchError(() => of([]))),
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (data) => {
         this.priceIndex.set(data.priceIndex as PriceIndexPoint[]);
         this.productVolume.set(data.productVolume as ProductVolume | null);
@@ -193,11 +197,9 @@ export class Statistics implements AfterViewInit, OnDestroy {
         this.inflation30d.set(data.inflation30d as Inflation30d | null);
         this.priceDropsToday.set(data.priceDropsToday as PriceDrop[]);
         this.platformLoading.set(false);
-        this.cdr.detectChanges();
-        setTimeout(() => this.renderPlatformCharts(), 0);
       },
       error: () => {
-        this.platformError.set('Failed to load platform statistics.');
+        this.platformError.set(this.tl.t('stats.unavailable'));
         this.platformLoading.set(false);
       },
     });
@@ -206,12 +208,8 @@ export class Statistics implements AfterViewInit, OnDestroy {
   private platformCharts: Chart[] = [];
 
   private renderPlatformCharts(): void {
-    for (const c of this.platformCharts) c.destroy();
-    this.platformCharts = [];
-
     this.renderPriceIndexChart();
     this.renderPriceTiersChart();
-    this.renderCategoryDiffChart();
     this.renderWeekdayChart();
     this.renderVolatilityChart();
     this.renderTopDiscountsChart();
@@ -231,7 +229,7 @@ export class Statistics implements AfterViewInit, OnDestroy {
         data: {
           labels,
           datasets: [{
-            label: 'Price Index',
+            label: this.tl.t('analysis.index'),
             data: values,
             borderColor: 'rgb(59, 130, 246)',
             backgroundColor: 'rgba(59, 130, 246, 0.1)',
@@ -244,10 +242,11 @@ export class Statistics implements AfterViewInit, OnDestroy {
         },
         options: {
           responsive: true,
+          animation: false,
           maintainAspectRatio: false,
           interaction: { mode: 'index', intersect: false },
           scales: {
-            x: { grid: { display: false }, ticks: { maxTicksLimit: 12, autoSkip: true } },
+            x: { grid: { display: false }, ticks: { maxTicksLimit: 12, maxRotation: 0, autoSkip: true } },
             y: {
               ticks: { callback: (v) => `${v}` },
             },
@@ -256,7 +255,7 @@ export class Statistics implements AfterViewInit, OnDestroy {
             legend: { display: false },
             tooltip: {
               callbacks: {
-                label: (ctx) => `Index: ${Number(ctx.parsed.y).toFixed(1)} (base=100)`,
+                label: (ctx) => this.tl.t('analysis.index') + ' ' + Number(ctx.parsed.y).toFixed(1),
               },
             },
           },
@@ -276,7 +275,7 @@ export class Statistics implements AfterViewInit, OnDestroy {
         data: {
           labels: data.map((t) => t.tier),
           datasets: [{
-            label: 'Products',
+            label: this.tl.t('stats.compare.products'),
             data: data.map((t) => t.count),
             backgroundColor: 'rgba(59, 130, 246, 0.6)',
             borderColor: 'rgb(59, 130, 246)',
@@ -286,54 +285,11 @@ export class Statistics implements AfterViewInit, OnDestroy {
         },
         options: {
           responsive: true,
+          animation: false,
           maintainAspectRatio: false,
           scales: {
             x: { grid: { display: false } },
             y: { beginAtZero: true },
-          },
-          plugins: { legend: { display: false } },
-        },
-      }),
-    );
-  }
-
-  private renderCategoryDiffChart(): void {
-    const canvas = this.platformCategoryChart?.nativeElement;
-    const diff = this.categoryDiff();
-    if (!canvas || !diff) return;
-
-    const labels = ['Normal', 'Discount', 'Clubcard'];
-    const values = [diff.avg_normal ?? 0, diff.avg_discount ?? 0, diff.avg_clubcard ?? 0];
-    if (!values.some((v) => v > 0)) return;
-
-    this.platformCharts.push(
-      new Chart(canvas, {
-        type: 'bar',
-        data: {
-          labels,
-          datasets: [{
-            label: 'Average price (Ft)',
-            data: values,
-            backgroundColor: [
-              'rgba(59, 130, 246, 0.6)',
-              'rgba(249, 115, 22, 0.6)',
-              'rgba(234, 179, 8, 0.6)',
-            ],
-            borderColor: [
-              'rgb(59, 130, 246)',
-              'rgb(249, 115, 22)',
-              'rgb(234, 179, 8)',
-            ],
-            borderWidth: 1,
-            borderRadius: 4,
-          }],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            x: { grid: { display: false } },
-            y: { beginAtZero: true, ticks: { callback: (v) => `${v} Ft` } },
           },
           plugins: { legend: { display: false } },
         },
@@ -350,9 +306,9 @@ export class Statistics implements AfterViewInit, OnDestroy {
       new Chart(canvas, {
         type: 'bar',
         data: {
-          labels: data.map((d) => d.weekday.substring(0, 3)),
+          labels: data.map((d) => this.tl.t('day.' + d.weekday).substring(0, 3)),
           datasets: [{
-            label: 'Avg discount %',
+            label: this.tl.t('catalogue.col.discount') + ' (%)',
             data: data.map((d) => d.avg_pct_off),
             backgroundColor: 'rgba(16, 185, 129, 0.6)',
             borderColor: 'rgb(16, 185, 129)',
@@ -362,6 +318,7 @@ export class Statistics implements AfterViewInit, OnDestroy {
         },
         options: {
           responsive: true,
+          animation: false,
           maintainAspectRatio: false,
           scales: {
             x: { grid: { display: false } },
@@ -384,7 +341,7 @@ export class Statistics implements AfterViewInit, OnDestroy {
         data: {
           labels: data.map((d) => d.tier),
           datasets: [{
-            label: 'Avg volatility (std-dev)',
+            label: this.tl.t('analysis.volatility') + ' (Ft)',
             data: data.map((d) => d.avg_volatility),
             backgroundColor: 'rgba(239, 68, 68, 0.5)',
             borderColor: 'rgb(239, 68, 68)',
@@ -394,6 +351,7 @@ export class Statistics implements AfterViewInit, OnDestroy {
         },
         options: {
           responsive: true,
+          animation: false,
           maintainAspectRatio: false,
           scales: {
             x: { grid: { display: false } },
@@ -416,9 +374,9 @@ export class Statistics implements AfterViewInit, OnDestroy {
       new Chart(canvas, {
         type: 'bar',
         data: {
-          labels: top.map((d) => `${d.pct_off}% off`),
+          labels: top.map((d) => `${d.pct_off}%`),
           datasets: [{
-            label: 'Products at this discount',
+            label: this.tl.t('stats.compare.products'),
             data: top.map((d) => d.products.length),
             backgroundColor: 'rgba(168, 85, 247, 0.5)',
             borderColor: 'rgb(168, 85, 247)',
@@ -428,6 +386,7 @@ export class Statistics implements AfterViewInit, OnDestroy {
         },
         options: {
           responsive: true,
+          animation: false,
           maintainAspectRatio: false,
           indexAxis: 'y',
           scales: {

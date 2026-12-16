@@ -2,7 +2,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, NavigationEnd, ParamMap, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { EMPTY, Subject, of, startWith, switchMap } from 'rxjs';
+import { EMPTY, Subject, Subscription, of, startWith, switchMap } from 'rxjs';
 import { debounceTime, distinctUntilChanged, catchError, filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -62,7 +62,7 @@ export class ProductsList implements OnInit {
   readonly total = signal(0);
   private skip = 0;
   private lastPageSize = 0;
-  private request = 0;
+  private currentPage?: Subscription;
   private query$ = new Subject<string>();
 
   readonly searching = computed(() => this.query().trim().length > 0);
@@ -73,7 +73,10 @@ export class ProductsList implements OnInit {
   constructor() {
     this.query$
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
-      .subscribe(() => this.reload());
+      .subscribe(() => {
+        this.pushUrlParams();
+        this.reload();
+      });
     // Moving between two category pages keeps this component, and SeoService
     // writes the route's generic title when the navigation ends. The
     // category's own title goes back on top of it.
@@ -186,6 +189,7 @@ export class ProductsList implements OnInit {
   }
 
   reload(): void {
+    this.loadingMore.set(false);
     this.skip = 0;
     this.rows.set([]);
     this.loading.set(true);
@@ -199,15 +203,17 @@ export class ProductsList implements OnInit {
   }
 
   private fetchPage(): void {
-    const request = ++this.request;
+    this.currentPage?.unsubscribe();
     const q = this.query().trim();
     const stores = this.stores.storesParam();
     const category = this.categories.categoryParam();
     const page$ = q
       ? this.catalog.search(q, stores, this.skip, PAGE_SIZE, 'hybrid', category)
       : this.catalog.browse(stores, this.skip, PAGE_SIZE, this.sortField(), this.sortDir(), category);
-    page$.pipe(catchError(() => of(null as RowPage | null))).subscribe((page) => {
-      if (request !== this.request) return; // a newer query or sort replaced this one
+    this.currentPage = page$.pipe(
+      catchError(() => of(null as RowPage | null)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((page) => {
       this.loading.set(false);
       this.loadingMore.set(false);
       if (!page) {
@@ -235,7 +241,6 @@ export class ProductsList implements OnInit {
 
   onQueryChange(value: string): void {
     this.query.set(value);
-    this.pushUrlParams();
     this.query$.next(value);
   }
 
