@@ -5,14 +5,18 @@ A browser extension that tracks and visualizes price history for products on the
 ## Features
 
 - **Price History Charts**: Automatically injects a Chart.js-based price history graph directly onto Tesco product pages.
-- **Detailed Statistics**: Shows lowest, highest, and average prices over the last 30 days.
+- Choose 7, 30, 90 or 180 days or the full history on the chart or in the popup. The default is 30 days ending on the last tracked date. Changes apply to open product tabs on this browser.
+- Switch Clubcard prices on or off. The statistics use the best eligible price for each day, skip missing observations and show gaps in the chart. The trend compares the latest day with the first recorded price in the range.
+- Download the selected history as a CSV with ISO dates and prices in forints. The export follows the Clubcard setting and leaves missing prices blank.
+- The extension remembers your range, Clubcard setting and chart theme locally. The product link opens the same listing on Price Tracker.
 - **Multi-language Support**: Automatically detects and switches between English and Hungarian based on the page URL.
-- **Clubcard Price Support**: Tracks both regular and Clubcard-specific prices.
 - **Global Toggle**: Easily enable or disable the tracker via the extension popup menu.
 
 ## Support Sites
 
-The extension is designed to work on:
+The extension supports both Tesco Hungary product URL formats.
+
+- `https://bevasarlas.tesco.hu/shop/*/products/*`
 - `https://bevasarlas.tesco.hu/groceries/en-HU/products/*`
 - `https://bevasarlas.tesco.hu/groceries/hu-HU/products/*`
 

@@ -12,6 +12,8 @@ if (typeof browser === "undefined") {
 
 const STRINGS = {
   en: {
+    historyDays: "Price history",
+    range: n => n ? n + " days" : "All history",
     loginPrompt:      "Sign in to sync alerts between extension & website",
     signIn:           "Sign In",
     signOut:          "Sign Out",
@@ -27,6 +29,8 @@ const STRINGS = {
     moreAlerts:       (n) => `+${n} more — open website to manage`,
   },
   hu: {
+    historyDays: "Árelőzmények",
+    range: n => n ? n + " nap" : "Teljes időszak",
     loginPrompt:      "Jelentkezz be a riasztások szinkronizálásához",
     signIn:           "Bejelentkezés",
     signOut:          "Kijelentkezés",
@@ -67,6 +71,7 @@ const alertsSection = document.getElementById("alerts-section");
 const alertsBadge   = document.getElementById("alerts-badge");
 const alertsList    = document.getElementById("popup-alerts-list");
 
+const historyDays   = document.getElementById("history-days");
 const themeToggle   = document.getElementById("theme-toggle");
 const langEnBtn     = document.getElementById("lang-en");
 const langHuBtn     = document.getElementById("lang-hu");
@@ -80,6 +85,7 @@ function t(key, ...args) {
 }
 
 function applyTranslations() {
+  for (const option of historyDays.options) option.textContent = t("range", Number(option.value));
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.dataset.i18n;
     const text = t(key);
@@ -222,7 +228,9 @@ async function startLogin() {
 
 async function init() {
   // Load preferences
-  const stored = await browser.storage.local.get(["extensionEnabled", "popupTheme", "popupLang"]);
+  const stored = await browser.storage.local.get(["extensionEnabled", "popupTheme", "popupLang", "historyDays"]);
+  for (const days of TptHistory.ranges) historyDays.add(new Option("", String(days)));
+  historyDays.value = String(TptHistory.range(stored.historyDays));
   g_theme = stored.popupTheme || "dark";
   g_lang  = stored.popupLang  || "hu";
 
@@ -242,6 +250,15 @@ async function init() {
 }
 
 init();
+
+historyDays.addEventListener("change", () => {
+  browser.storage.local.set({ historyDays: Number(historyDays.value) });
+});
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.historyDays) {
+    historyDays.value = String(TptHistory.range(changes.historyDays.newValue));
+  }
+});
 
 // ── Events ───────────────────────────────────
 
