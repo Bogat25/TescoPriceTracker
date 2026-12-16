@@ -1,21 +1,23 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Offer, ProductRow, bestPriceKind, rowLink } from '../../services/catalog.service';
 import { StoresService } from '../../services/stores.service';
 import { TranslatePipe } from '../translate.pipe';
 import { storeAccent } from '../store-accent';
+import { ThemeService } from '../../services/theme.service';
 import { StoreImage } from '../store-image/store-image';
 
 /** A product card with one price line per store, cheapest first. */
 @Component({
   selector: 'app-product-row-card',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DecimalPipe, RouterLink, TranslatePipe, StoreImage],
   template: `
     @let r = row();
     <a class="rc-card" [routerLink]="link()">
       @if (r.image_url) {
-        <img class="rc-img" [storeImage]="r.image_url" alt="" loading="lazy" referrerpolicy="no-referrer"/>
+        <img class="rc-img" [storeImage]="r.image_url" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"/>
       } @else {
         <div class="rc-img rc-initial">{{ (r.name || '?').charAt(0).toUpperCase() }}</div>
       }
@@ -27,13 +29,14 @@ import { StoreImage } from '../store-image/store-image';
             <li class="rc-price-line" [class.cheapest]="isCheapest(offer)">
               <span class="rc-store" [style.--accent]="accent(offer.store)">{{ stores.name(offer.store) }}</span>
               @if (offer.effective_price !== null) {
-                <span class="rc-price font-mono-prices" [class]="'rc-kind-' + kind(offer)">
+                @let channel = kind(offer);
+                <span class="rc-price font-mono-prices" [class]="'rc-kind-' + channel">
                   {{ offer.effective_price | number:'1.0-0' }} Ft
                 </span>
-                @if (kind(offer) !== 'regular' && offer.prices.regular !== null) {
+                @if (channel !== 'regular' && offer.prices.regular !== null) {
                   <span class="rc-regular font-mono-prices">{{ offer.prices.regular | number:'1.0-0' }}</span>
                 }
-                @if (kind(offer) === 'loyalty') {
+                @if (channel === 'loyalty') {
                   <span class="rc-tag" [title]="'price.loyalty.hint' | translate">{{ 'price.loyalty' | translate }}</span>
                 }
               } @else {
@@ -63,7 +66,7 @@ import { StoreImage } from '../store-image/store-image';
     .rc-body { padding: 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
     .rc-name { overflow-wrap:anywhere; font-size: 15px; font-weight: 600; color: var(--text-primary); line-height: 1.3;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .rc-brand { font-size: 13px; color: var(--text-muted); }
+    .rc-brand { overflow-wrap:anywhere; font-size: 13px; color: var(--text-muted); }
     .rc-prices { list-style: none; margin: 4px 0 0; padding:0; display: flex; flex-direction: column; gap: 4px; }
     .rc-price-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; font-size: 14px; padding: 4px 6px; border-radius: 8px; }
     .rc-price-line.cheapest { background: var(--hover-bg); }
@@ -79,6 +82,7 @@ import { StoreImage } from '../store-image/store-image';
   `],
 })
 export class ProductRowCard {
+  private readonly theme = inject(ThemeService);
   readonly stores = inject(StoresService);
   readonly row = input.required<ProductRow>();
   readonly link = computed(() => rowLink(this.row()));
@@ -93,6 +97,6 @@ export class ProductRowCard {
   }
 
   accent(id: string): string {
-    return storeAccent(id);
+    return storeAccent(id, this.theme.theme());
   }
 }

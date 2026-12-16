@@ -4,8 +4,8 @@ const ACCENTS: Record<string, string> = {
   auchan: '#db2777',
 };
 
-export function storeAccent(storeId: string): string {
-  if (document.documentElement.dataset['theme'] === 'dark') {
+export function storeAccent(storeId: string, theme = document.documentElement.dataset['theme']): string {
+  if (theme === 'dark') {
     if (storeId === 'tesco') return '#99c6ff';
     if (storeId === 'auchan') return '#ff99c9';
   }

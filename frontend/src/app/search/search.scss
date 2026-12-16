@@ -19,8 +19,12 @@
   list-style: none;
   padding: 6px;
   margin: 0;
-  overflow: hidden;
+  max-height: min(420px, 42dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
+.sr-input.sr-busy { padding-right: 56px; }
+.sr-count { scroll-margin-block-start: 16px; }
 .sr-dropdown li { display:flex; align-items:center; gap:4px; }
 .sr-dropdown-item {
   min-width:0; flex:1;

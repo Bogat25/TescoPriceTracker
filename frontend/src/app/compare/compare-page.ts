@@ -50,6 +50,13 @@ export class ComparePage implements OnInit, OnDestroy {
       cheapest_stores: [...new Set(cheapest.map(o => o.store))],
     };
   });
+  /** Tied prices need no card if at least one of the winning offers is available to everyone. */
+  readonly requiresCard = computed(() => {
+    const row = this.row();
+    if (row?.best_price == null) return false;
+    const winners = row.offers.filter(o => o.effective_price === row.best_price);
+    return winners.length > 0 && winners.every(o => this.kind(o) === 'loyalty');
+  });
   readonly texts = signal<OfferWithText[]>([]);
   readonly similar = signal<ProductRow[]>([]);
   readonly loading = signal(true);
@@ -120,7 +127,9 @@ export class ComparePage implements OnInit, OnDestroy {
         this.product.set(result.row);
         this.history.set(result.history);
         this.describe(result.row);
-        this.loadTexts(result.row);
+        // The individual offer response already includes descriptions and ingredients.
+        if (this.ref) this.texts.set(result.row.offers);
+        else this.loadTexts(result.row);
         this.loadSimilar();
       }));
   }

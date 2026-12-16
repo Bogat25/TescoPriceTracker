@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -34,6 +35,23 @@ describe('CategoriesService', () => {
     expect(service.available()).toBe(true);
     expect(service.loaded()).toBe(true);
     expect(service.categoryParam()).toBe('');
+  });
+
+  it('reuses the current category list and checks again after a minute', () => {
+    const { service, http } = setup();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(100);
+    try {
+      service.load('').subscribe();
+      http.expectOne('/api/prices/categories').flush({ categories: [DAIRY] });
+      service.load('').subscribe(list => expect(list).toEqual([DAIRY]));
+      http.expectNone('/api/prices/categories');
+      clock.mockReturnValue(60_100);
+      service.load('').subscribe();
+      http.expectOne('/api/prices/categories').flush({ categories: [DRINKS] });
+      expect(service.categories()).toEqual([DRINKS]);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('asks for every enabled store when nothing is narrowed', () => {

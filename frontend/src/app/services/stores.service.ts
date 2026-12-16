@@ -71,7 +71,11 @@ export class StoresService {
         .get<{ stores: StoreInfo[] }>(`${this.config.apiBaseUrl}/stores`)
         .pipe(
           map((res) => [...(res?.stores ?? [])].sort((a, b) => a.order - b.order)),
-          catchError(() => of([] as StoreInfo[])),
+          catchError(() => {
+            // A temporary failure must not hide all stores until a full reload.
+            this.request$ = undefined;
+            return of([] as StoreInfo[]);
+          }),
           tap((stores) => {
             this.stores.set(stores);
             this.loaded.set(true);

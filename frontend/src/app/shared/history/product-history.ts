@@ -68,7 +68,7 @@ export function dailyLows({ dates, lines }: TrendData) {
         }
       </div>
       <pt-trend-chart [data]="chart()" [title]="'analysis.history' | translate" />
-      <p>{{ 'history.basis' | translate }} · {{ chart().dates[0] }} – {{ chart().dates.at(-1) }}</p>
+      <p>{{ 'history.basis' | translate }} <span>{{ chart().dates[0] }} – {{ chart().dates.at(-1) }}</span></p>
     } @else {
       <p>{{ 'compare.noHistory' | translate }}</p>
     }
@@ -132,6 +132,7 @@ export function dailyLows({ dates, lines }: TrendData) {
       p {
         margin-top: 8px;
       }
+      p span { display: inline-block; font-variant-numeric: tabular-nums; }
     `,
   ],
 })

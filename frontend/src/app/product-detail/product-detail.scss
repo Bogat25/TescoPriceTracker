@@ -54,7 +54,8 @@
   color: var(--text-muted);
   margin-top: 2px;
 }
-.pd-sep { color: var(--border-color); }
+.pd-meta > * + *::before { content:"·"; margin-right:4px; }
+.pd-card-price { color:var(--hex2); font-size:12px; }
 /* ── Open in Tesco button ────────────────────── */
 .pd-tesco-btn {
   display: inline-flex;
@@ -189,6 +190,7 @@
   .pd-bottom-grid { grid-template-columns: 1fr; }
   .pd-kpi-row { grid-template-columns: repeat(2, 1fr); }
   .pd-title { font-size: 16px; }
+  .pd-header { padding:14px; }
   .pd-chart-wrap { height: 180px; }
 }
 
@@ -210,7 +212,7 @@
 .pd-stores-link { font-size: 13px; font-weight: 600; text-decoration: none; color: var(--brand); }
 .pd-stores-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .pd-stores-item {
-  display: flex; gap: 10px; align-items: baseline; padding: 6px 12px; border-radius: 10px;
+  display: flex; flex-wrap:wrap; gap: 4px 10px; align-items: baseline; padding: 6px 12px; border-radius: 10px;
   border: 1px solid var(--border-color); font-size: 15px; font-weight: 700; color: var(--text-primary);
   &.cheapest { background: var(--hover-bg); }
 }

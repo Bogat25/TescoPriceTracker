@@ -5,17 +5,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '../shared/translate.pipe';
 import { Icon } from '../shared/icon';
 
-export const browsers = [
-  {
-    name: 'Chrome',
-    href: 'https://chromewebstore.google.com/detail/tesco-price-tracker/ogplfheldabgaoplofjndmbgfgpgplba',
-  },
-  {
-    name: 'Edge',
-    href: 'https://microsoftedge.microsoft.com/addons/detail/tesco-price-tracker/hmackcokbogndgnjhicbkbmefmpmlbin',
-  },
-  { name: 'Firefox', href: 'https://addons.mozilla.org/firefox/addon/tesco-price-tracker/' },
-];
+import { browsers } from './browsers';
 
 @Component({
   selector: 'pt-extension',

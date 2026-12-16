@@ -1,5 +1,5 @@
 import { TranslationService } from '../services/translation.service';
-import { TrendChart, TrendData } from '../shared/history/trend-chart';
+import { TrendChart, type TrendData } from '../shared/history/trend-chart';
 import { StoreImage } from '../shared/store-image/store-image';
 import { Component, computed, inject, signal } from '@angular/core';
 import { pageAtLeast } from '../shared/page-width';
@@ -17,7 +17,7 @@ import { StoresService } from '../services/stores.service';
 import { TranslatePipe } from '../shared/translate.pipe';
 import { StoreAlertForm } from '../shared/store-alert-form/store-alert-form';
 import { Sparkline } from '../shared/sparkline/sparkline';
-import { browsers } from '../extension/extension';
+import { browsers } from '../extension/browsers';
 import { Icon } from '../shared/icon';
 import { storeAccent } from '../shared/store-accent';
 
@@ -96,12 +96,6 @@ export class Home {
     ),
   );
 
-  readonly productCount = toSignal(
-    this.catalog.browse('', 0, 1).pipe(
-      map((page) => page.total),
-      catchError(() => of(null)),
-    ),
-  );
   readonly popular = toSignal(
     this.stores.load().pipe(
       switchMap(() => this.categories.load(this.stores.storesParam())),
@@ -146,28 +140,30 @@ export class Home {
     );
   }
 
-  // Both measurements use the same cached insights response for this store.
-  readonly summaries = this.perStore((id) =>
-    forkJoin({
-      id: of(id),
-      index: this.stats.priceIndex(id).pipe(catchError(() => of([]))),
-      trend: this.stats.inflation30d(id).pipe(
-        map((d) => d.pct_change),
-        catchError(() => of(null)),
+  readonly reports = this.perStore((id) =>
+    this.stats.homeReport(id).pipe(
+      catchError(() =>
+        of({
+          id,
+          rows: [],
+          failed: true,
+          total: undefined,
+          index: [],
+          weekday: undefined,
+          trend: null,
+        }),
       ),
-      weekday: this.stats.discountByWeekday(id).pipe(
-        map(
-          (days) =>
-            days.filter((d) => d.total_events > 0).sort((a, b) => b.avg_pct_off - a.avg_pct_off)[0]
-              ?.weekday,
-        ),
-        catchError(() => of(undefined)),
-      ),
-    }),
+    ),
   );
 
+  readonly productCount = computed(() => {
+    const reports = this.reports();
+    if (!reports?.length || reports.some((r) => r.total == null)) return null;
+    return reports.reduce((sum, r) => sum + (r.total ?? 0), 0);
+  });
+
   readonly summary = computed(() => {
-    const summaries = this.summaries() ?? [];
+    const summaries = this.reports() ?? [];
     const selected = summaries.find(
       (item) => item.id === (this.store() || this.stores.selected()[0]),
     );
@@ -175,12 +171,6 @@ export class Home {
     return summaries.find((item) => item.trend != null || item.weekday) ?? selected;
   });
 
-  readonly reports = this.perStore((id) =>
-    this.stats.priceDropsToday(id, 8, true).pipe(
-      map((rows) => ({ id, rows, failed: false })),
-      catchError(() => of({ id, rows: [], failed: true })),
-    ),
-  );
   readonly selectedReports = computed(() =>
     this.reports()?.filter((r) => !this.store() || r.id === this.store()),
   );
@@ -196,7 +186,7 @@ export class Home {
 
   // Rebase each aggregate index within the chosen period so the stores share a scale.
   readonly trends = computed<TrendData>(() => {
-    const reports = (this.summaries() ?? []).filter((r) => !this.store() || this.store() === r.id);
+    const reports = (this.reports() ?? []).filter((r) => !this.store() || this.store() === r.id);
     const all = [...new Set(reports.flatMap((r) => (r.index ?? []).map((p) => p.date)))].sort();
     const cutoff = Date.parse(all.at(-1) ?? '') - (this.period() - 1) * 86400000;
     const dates = all.filter((d) => Date.parse(d) >= cutoff);
@@ -217,14 +207,13 @@ export class Home {
     return { dates, lines };
   });
 
-  private history(ref: string) {
+  // Older reports have no embedded trend. Fetch only visible histories until
+  // the first scheduled rebuild populates the new field.
+  private history(ref: string, trend?: number[]) {
+    if (trend) return of(trend);
     return this.catalog.offerHistory(ref).pipe(
-      map((res) => ({
-        7: priceWindow(res.history, 7),
-        30: priceWindow(res.history, 30),
-        90: priceWindow(res.history, 90),
-      })),
-      catchError(() => of({ 7: null, 30: null, 90: null })),
+      map((res) => priceWindow(res.history, 30)?.prices ?? []),
+      catchError(() => of([])),
       shareReplay({ bufferSize: 1, refCount: true }),
     );
   }
@@ -232,7 +221,7 @@ export class Home {
     () =>
       new Map(
         this.reports()?.flatMap((report) =>
-          report.rows.map((d) => [d.tpnc, this.history(d.tpnc)] as const),
+          report.rows.map((d) => [d.tpnc, this.history(d.tpnc, d.trend)] as const),
         ),
       ),
   );

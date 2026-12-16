@@ -46,7 +46,13 @@ export class CategoriesService {
 
   readonly available = computed(() => this.categories().length > 0);
 
+  private lastLoad?: { stores: string; expires: number };
+
   load(stores: string): Observable<CategoryInfo[]> {
+    if (this.lastLoad?.stores === stores && this.lastLoad.expires > Date.now()) {
+      if (this.selected() && !this.find(this.selected())) this.clear();
+      return of(this.categories());
+    }
     return this.http
       .get<{ categories: CategoryInfo[] }>(`${this.config.apiBaseUrl}/categories`, {
         params: stores ? { stores } : {},
@@ -55,6 +61,7 @@ export class CategoriesService {
         map((res) => ({ categories: res?.categories ?? [], failed: false })),
         catchError(() => of({ categories: [] as CategoryInfo[], failed: true })),
         tap(({ categories, failed }) => {
+          this.lastLoad = failed ? undefined : { stores, expires: Date.now() + 60_000 };
           this.categories.set(categories);
           this.loaded.set(true);
           this.failed.set(failed);

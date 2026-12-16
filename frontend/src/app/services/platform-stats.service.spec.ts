@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -51,6 +52,20 @@ describe('PlatformStatsService', () => {
     service.productVolume('auchan').subscribe((v) => (volume = v));
     http.expectNone('/api/prices/insights');
     expect(volume).toEqual({ total: 3, active_today: 2, historical_only: 1 });
+  });
+
+  it('refreshes cached reports after five minutes', () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(0);
+    try {
+      service.productVolume('tesco').subscribe();
+      flushStores();
+      http.expectOne('/api/prices/insights?stores=tesco').flush({ by_store: { tesco: INSIGHTS } });
+      clock.mockReturnValue(300_000);
+      service.productVolume('tesco').subscribe();
+      http.expectOne('/api/prices/insights?stores=tesco').flush({ by_store: { tesco: INSIGHTS } });
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('defaults to the first selected store and groups top discounts by percentage', () => {

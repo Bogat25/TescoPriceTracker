@@ -1,8 +1,10 @@
+import { ChartThemeService } from '../services/chart-theme.service';
 import { ProductHistoryPanel, PriceDay } from '../shared/history/product-history';
 import { StoreAlertForm } from '../shared/store-alert-form/store-alert-form';
 import {
-  AfterViewInit,
-  ChangeDetectorRef,
+  OnInit,
+  afterRenderEffect,
+  viewChild,
   Component,
   ElementRef,
   OnDestroy,
@@ -35,19 +37,17 @@ import {
   TimeScale,
   Tooltip,
 } from 'chart.js';
-import { combineLatest, of } from 'rxjs';
+import { Subscription, of } from 'rxjs';
 import { catchError, switchMap, tap } from 'rxjs/operators';
 import {
   PriceEntry,
   ProductDetail as ProductDetailModel,
-  ProductHistory,
   ProductResponse,
-  ProductStats,
   ProductsService,
 } from '../services/products.service';
 import { SeoService } from '../services/seo.service';
 import { productStructuredData } from '../services/product-structured-data';
-import { CatalogService, Offer, ProductRow } from '../services/catalog.service';
+import { bestPriceKind, CatalogService, Offer, ProductRow } from '../services/catalog.service';
 import { StoresService } from '../services/stores.service';
 import { categoryLink } from '../services/categories.service';
 import { storeAccent } from '../shared/store-accent';
@@ -99,7 +99,6 @@ interface KpiAgg {
   daysTracked?: number;
   promoFreqPct?: number;
   priceChanges?: number;
-  clubcardTotalSavings?: number;
 }
 
 @Component({
@@ -108,7 +107,8 @@ interface KpiAgg {
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.scss',
 })
-export class ProductDetail implements AfterViewInit, OnDestroy {
+export class ProductDetail implements OnInit, OnDestroy {
+  private readonly chartTheme = inject(ChartThemeService);
   // Analytics chart canvases
   @ViewChild('promoDoughnut')   promoDoughnut?:   ElementRef<HTMLCanvasElement>;
   @ViewChild('monthlyBar')      monthlyBar?:      ElementRef<HTMLCanvasElement>;
@@ -122,7 +122,9 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private location = inject(Location);
   private products = inject(ProductsService);
-  private cdr = inject(ChangeDetectorRef);
+  private requests = new Subscription();
+  readonly bestPriceKind = bestPriceKind;
+  private readonly chartGrid = viewChild<ElementRef<HTMLElement>>('chartGrid');
   private seo = inject(SeoService);
   private catalog = inject(CatalogService);
   readonly stores = inject(StoresService);
@@ -132,8 +134,6 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
 
   readonly tpnc = signal<string>('');
   readonly product = signal<ProductDetailModel | null>(null);
-  readonly stats = signal<ProductStats | null>(null);
-  readonly history = signal<ProductHistory | null>(null);
   readonly rawProduct = signal<ProductResponse | null>(null);
   readonly loading = signal(true);
   readonly error = signal('');
@@ -152,7 +152,7 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
         byDay.set(date,row);
       }
     }
-    return [{store:'tesco',history:[...byDay.values()]}];
+    return [{store:'tesco',history:[...byDay.values()].sort((a,b) => a.date.localeCompare(b.date))}];
   });
 
   // Analytics signals
@@ -174,31 +174,27 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
       ].filter((v): v is number => v !== undefined);
       return candidates.length ? Math.min(...candidates) : null;
     }
-    const s = this.stats();
-    return s?.current ?? null;
+    return null;
   }
 
-  /** Buy signal derived from current (lowest) price vs effective historical avg. */
-  readonly buySignal = computed(() => {
-    const ek = this.effectiveKpi();
-    if (!ek?.current || !ek?.avg) return null;
-    return ek.current <= ek.avg ? 'good' : 'above';
+  // The detailed product already carries every price channel by date.
+  private readonly dailyPrices = computed(() => this.series()[0].history.map(day =>
+    Math.min(day.regular ?? Infinity, day.promo ?? Infinity, day.loyalty ?? Infinity),
+  ));
+
+  readonly trendPct = computed(() => {
+    const prices = this.dailyPrices();
+    if (prices.length < 2) return null;
+    return Math.round((prices[prices.length - 1] - prices[0]) / prices[0] * 1000) / 10;
   });
 
-  /** Trend pct using lowest price across all channels (first vs last entry). */
-  readonly trendPct = computed(() => {
-    const raw = this.rawProduct();
-    if (raw) {
-      const days=this.effectivePriceTimeline(raw);
-      const first=days[0]?.price;
-      if(!first || days.length<2)return null;
-      return Math.round((days[days.length-1].price-first)/first*1000)/10;
-    }
-    const h = this.history();
-    if (!h?.points?.length || h.points.length < 2) return null;
-    const first = h.points[0].price;
-    const last  = h.points[h.points.length - 1].price;
-    return Math.round(((last - first) / first) * 1000) / 10;
+  // Compare only prices seen on the same day. A nearby date may have a different normal price.
+  readonly cardSavings = computed(() => this.series()[0].history.flatMap(({date, regular, loyalty}) =>
+    regular && loyalty && loyalty < regular ? [{date, percent: (regular - loyalty) / regular * 100}] : [],
+  ));
+  readonly multipleMonths = computed(() => {
+    const days = this.series()[0].history.filter(day => day.regular != null);
+    return days.length > 1 && days[0].date.slice(0, 7) !== days[days.length - 1].date.slice(0, 7);
   });
 
   /** The shared category of the product, from its store-neutral offer. */
@@ -220,7 +216,27 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
     this.location.back();
   }
 
-  ngAfterViewInit(): void {
+  constructor() {
+    // Defer the lower analytics canvases until they approach the viewport.
+    afterRenderEffect((cleanup) => {
+      const grid = this.chartGrid()?.nativeElement;
+      const product = this.rawProduct();
+      if (!grid || !product) return;
+      const observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting || !grid.isConnected || this.rawProduct() !== product) return;
+        observer.disconnect();
+        this.renderAnalytics(product);
+      }, { rootMargin: '320px' });
+      observer.observe(grid);
+      cleanup(() => {
+        observer.disconnect();
+        for (const chart of this.analyticsCharts) chart.destroy();
+        this.analyticsCharts = [];
+      });
+    });
+  }
+
+  ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
       const tpnc = params.get('tpnc') || '';
       this.tpnc.set(tpnc);
@@ -229,18 +245,14 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
   }
 
   private load(tpnc: string): void {
+    this.requests.unsubscribe();
+    this.requests = new Subscription();
     this.loading.set(true);
     this.error.set('');
     this.loadStoreComparison(tpnc);
-    combineLatest({
-      product: this.products.get(tpnc),
-      stats: this.products.stats(tpnc).pipe(catchError(() => of(null as ProductStats | null))),
-      history: this.products.history(tpnc).pipe(catchError(() => of(null as ProductHistory | null))),
-    }).subscribe({
-      next: ({ product, stats, history }) => {
+    this.requests.add(this.products.get(tpnc).subscribe({
+      next: (product) => {
         this.product.set(product);
-        this.stats.set(stats);
-        this.history.set(history);
         const productName = (product.name || product.tpnc).trim();
         const priceText = product.currentPrice?.toLocaleString('hu-HU');
         const path = `/products/${encodeURIComponent(tpnc)}`;
@@ -269,20 +281,16 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
           }],
         }));
         this.loading.set(false);
-        // detectChanges forces Angular to render @if(product()) block so the canvas is in the DOM
-        this.cdr.detectChanges();
         const raw = product.raw;
         if (raw) {
           this.rawProduct.set(raw);
           const kpi = this.computeKpis(raw);
           this.kpi.set(kpi);
           this.insights.set(this.computeInsights(raw, kpi));
-          this.cdr.detectChanges();
-          setTimeout(() => this.renderAnalytics(raw), 0);
         }
       },
       error: (err) => {
-        this.error.set(err?.error?.error || 'Failed to load product.');
+        this.error.set(this.tl.t('compare.failed.title'));
         this.loading.set(false);
         // Only a 404 means the product is gone. A rate limit, a timeout or a
         // server error says nothing about the page, so it stays indexable.
@@ -295,7 +303,7 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
         });
         this.loading.set(false);
       },
-    });
+    }));
   }
 
   private loadStoreComparison(tpnc: string): void {
@@ -303,15 +311,14 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
     this.storeOffer.set(null);
     this.rawProduct.set(null);
     this.categoryId.set(null);
-    this.stores.load().pipe(
+    this.requests.add(this.stores.load().pipe(
       switchMap(() => this.catalog.offer(`tesco:${tpnc}`)),
       tap((offer) => {this.storeOffer.set(offer); this.categoryId.set(offer.category ?? null);}),
       switchMap((offer) => (offer.group_id ? this.catalog.group(offer.group_id, '') : of(null))),
       catchError(() => of(null)),
     ).subscribe((row) => {
       this.storeRow.set(row && row.offers.length > 1 ? row : null);
-      this.cdr.detectChanges();
-    });
+    }));
   }
 
   storeAccent(storeId: string): string {
@@ -319,8 +326,7 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    for (const c of this.analyticsCharts) c.destroy();
-    this.analyticsCharts = [];
+    this.requests.unsubscribe();
   }
 
   // ─── Analytics helpers ──────────────────────────────────────────────
@@ -411,24 +417,12 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
       if (normalEntries[i].price !== normalEntries[i - 1].price) priceChanges++;
     }
 
-    const normSeries = this.channelSeries(p.price_history.normal ?? []);
-    const clubSeries = this.channelSeries(p.price_history.clubcard ?? []);
-    let clubcardTotalSavings = 0;
-    if (normSeries.length && clubSeries.length) {
-      for (const cc of clubSeries) {
-        const closest = normSeries.reduce((best, cur) =>
-          Math.abs(cur.x - cc.x) < Math.abs(best.x - cc.x) ? cur : best);
-        if (closest.y > cc.y) clubcardTotalSavings += closest.y - cc.y;
-      }
-    }
-
     return {
       current, min, max, avg, clubcardMin, savingsPct,
       entryCount: all.length, promoCount,
       firstSeen, lastSeen,
       volatility, trendPct, bestMonth, daysTracked,
       promoFreqPct, priceChanges,
-      clubcardTotalSavings: clubcardTotalSavings > 0 ? clubcardTotalSavings : undefined,
     };
   }
 
@@ -468,25 +462,6 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
   }
 
   /**
-   * For each calendar day, returns the cheapest price available across all channels.
-   * This is the "effective price" a shopper could have paid on that day.
-   */
-  private effectivePriceTimeline(p: ProductResponse): { t: number; price: number }[] {
-    const byDay = new Map<number, number>();
-    for (const ch of ['normal', 'discount', 'clubcard'] as Channel[]) {
-      for (const e of p.price_history?.[ch] ?? []) {
-        const t = new Date(e.start_date).setHours(0, 0, 0, 0);
-        if (!Number.isFinite(t) || !(e.price > 0)) continue;
-        const cur = byDay.get(t);
-        byDay.set(t, cur === undefined ? e.price : Math.min(cur, e.price));
-      }
-    }
-    return Array.from(byDay.entries())
-      .map(([t, price]) => ({ t, price }))
-      .sort((a, b) => a.t - b.t);
-  }
-
-  /**
    * KPI values based on effective (lowest per day, all channels) prices.
    * - current   = lowest price available right now
    * - discountCurrent = lowest promo/clubcard price right now (null if none)
@@ -497,46 +472,27 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
    */
   readonly effectiveKpi = computed(() => {
     const raw = this.rawProduct();
-    const s = this.stats();
-    if (!raw) {
-      return s ? {
-        current: s.current as number | undefined,
-        discountCurrent: null as number | null,
-        min: s.min as number | undefined,
-        max: s.max as number | undefined,
-        avg: s.avg as number | undefined,
-        pointCount: (s as any).pointCount as number | undefined,
-      } : null;
-    }
-    const timeline = this.effectivePriceTimeline(raw);
-    const prices = timeline.map(d => d.price);
-    const min = prices.length ? Math.min(...prices) : s?.min;
-    const max = prices.length ? Math.max(...prices) : s?.max;
+    if (!raw) return null;
+    const prices = this.dailyPrices();
+    const min = prices.length ? Math.min(...prices) : undefined;
+    const max = prices.length ? Math.max(...prices) : undefined;
     const avg = prices.length
       ? Math.round((prices.reduce((a, b) => a + b, 0) / prices.length) * 100) / 100
-      : s?.avg;
-    const current = this.currentPrice ?? s?.current;
+      : undefined;
+    const current = this.currentPrice;
     const discCandidates = [
       raw.discount_price  != null ? raw.discount_price  : undefined,
       raw.clubcard_price  != null ? raw.clubcard_price  : undefined,
     ].filter((v): v is number => v !== undefined);
     const discountCurrent = discCandidates.length ? Math.min(...discCandidates) : null;
-    return { current, discountCurrent, min, max, avg, pointCount: (s as any)?.pointCount ?? prices.length };
+    return { current, discountCurrent, min, max, avg, pointCount: prices.length };
   });
 
-  private channelSeries(entries: PriceEntry[]): { x: number; y: number }[] {
-    return entries.map((e) => ({ x: new Date(e.start_date).getTime(), y: Number(e.price) }))
-      .filter((d) => Number.isFinite(d.x) && Number.isFinite(d.y))
-      .sort((a, b) => a.x - b.x);
-  }
-
   private renderAnalytics(p: ProductResponse): void {
-    for (const c of this.analyticsCharts) c.destroy();
-    this.analyticsCharts = [];
     const safe = (fn: () => void) => { try { fn(); } catch (e) { console.warn('chart render failed', e); } };
     safe(() => this.renderPromoDoughnut(p));
     safe(() => this.renderMonthlyBar(p));
-    safe(() => this.renderSavingsBar(p));
+    safe(() => this.renderSavingsBar());
     safe(() => this.renderDistribution(p));
     safe(() => this.renderYoyBar(p));
     safe(() => this.renderDeltaBar(p));
@@ -550,8 +506,8 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
     if (!all.length) return;
     this.analyticsCharts.push(new Chart(canvas, {
       type: 'doughnut',
-      data: { labels: ['Promotional', 'Regular'], datasets: [{ data: [promo, all.length - promo], backgroundColor: ['rgb(220, 38, 38)', 'rgb(148, 163, 184)'], borderWidth: 0 }] },
-      options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom' } } },
+      data: { labels: [this.tl.t('price.promo'), this.tl.t('price.regular')], datasets: [{ data: [promo, all.length - promo], backgroundColor: ['rgb(220, 38, 38)', 'rgb(148, 163, 184)'], borderWidth: 0 }] },
+      options: { responsive: true, animation: false, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom' } } },
     }));
   }
 
@@ -570,27 +526,21 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
     const avgs = labels.map((k) => { const a = byMonth.get(k)!; return a.reduce((x, y) => x + y, 0) / a.length; });
     this.analyticsCharts.push(new Chart(canvas, {
       type: 'bar',
-      data: { labels, datasets: [{ label: 'Avg price', data: avgs, backgroundColor: CHANNEL_COLOURS.normal.bg, borderColor: CHANNEL_COLOURS.normal.border, borderWidth: 1, borderRadius: 4 }] },
-      options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { display: false } }, y: { beginAtZero: false, ticks: { callback: (v) => `${v} Ft` } } }, plugins: { legend: { display: false } } },
+      data: { labels, datasets: [{ label: this.tl.t('analysis.avg'), data: avgs, backgroundColor: CHANNEL_COLOURS.normal.bg, borderColor: CHANNEL_COLOURS.normal.border, borderWidth: 1, borderRadius: 4 }] },
+      options: { responsive: true, animation: false, maintainAspectRatio: false, scales: { x: { grid: { display: false } }, y: { beginAtZero: false, ticks: { callback: (v) => `${v} Ft` } } }, plugins: { legend: { display: false } } },
     }));
   }
 
-  private renderSavingsBar(p: ProductResponse): void {
+  private renderSavingsBar(): void {
     const canvas = this.savingsBar?.nativeElement;
     if (!canvas) return;
-    const normSeries = this.channelSeries(p.price_history?.normal ?? []);
-    const clubSeries = this.channelSeries(p.price_history?.clubcard ?? []);
-    if (!normSeries.length || !clubSeries.length) return;
-    const labels: string[] = []; const values: number[] = [];
-    for (const cc of clubSeries) {
-      const closest = normSeries.reduce((best, cur) => Math.abs(cur.x - cc.x) < Math.abs(best.x - cc.x) ? cur : best);
-      if (closest.y > 0 && cc.y < closest.y) { labels.push(new Date(cc.x).toLocaleDateString()); values.push(((closest.y - cc.y) / closest.y) * 100); }
-    }
-    if (!values.length) return;
+    const savings = this.cardSavings();
+    const labels = savings.map(item => item.date);
+    const values = savings.map(item => item.percent);
     this.analyticsCharts.push(new Chart(canvas, {
       type: 'bar',
-      data: { labels, datasets: [{ label: 'Clubcard savings %', data: values, backgroundColor: CHANNEL_COLOURS.clubcard.bg, borderColor: CHANNEL_COLOURS.clubcard.border, borderWidth: 1, borderRadius: 4 }] },
-      options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { beginAtZero: true, ticks: { callback: (v) => `${v}%` } } }, plugins: { legend: { display: false } } },
+      data: { labels, datasets: [{ label: this.tl.t('analysis.savings'), data: values, backgroundColor: CHANNEL_COLOURS.clubcard.bg, borderColor: CHANNEL_COLOURS.clubcard.border, borderWidth: 1, borderRadius: 4 }] },
+      options: { responsive: true, animation: false, maintainAspectRatio: false, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { beginAtZero: true, ticks: { callback: (v) => `${v}%` } } }, plugins: { legend: { display: false } } },
     }));
   }
 
@@ -607,8 +557,8 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
     const labels = buckets.map((_, i) => { const lo = min + i * step; return `${lo.toFixed(2)}–${(lo + step).toFixed(2)}`; });
     this.analyticsCharts.push(new Chart(canvas, {
       type: 'bar',
-      data: { labels, datasets: [{ label: 'Observations', data: buckets, backgroundColor: 'rgba(16, 185, 129, 0.25)', borderColor: 'rgb(16, 185, 129)', borderWidth: 1, borderRadius: 4 }] },
-      options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 45, minRotation: 30 } }, y: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } },
+      data: { labels, datasets: [{ label: this.tl.t('analysis.records'), data: buckets, backgroundColor: 'rgba(16, 185, 129, 0.25)', borderColor: 'rgb(16, 185, 129)', borderWidth: 1, borderRadius: 4 }] },
+      options: { responsive: true, animation: false, maintainAspectRatio: false, scales: { x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 45, minRotation: 30 } }, y: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } },
     }));
   }
 
@@ -628,11 +578,11 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
     this.analyticsCharts.push(new Chart(canvas, {
       type: 'bar',
       data: { labels, datasets: [
-        { label: 'Min', data: labels.map((yr) => +byYear.get(yr)!.minVal.toFixed(2)), backgroundColor: 'rgba(16, 185, 129, 0.6)', borderColor: 'rgb(16, 185, 129)', borderWidth: 1, borderRadius: 4 },
-        { label: 'Avg', data: labels.map((yr) => { const v = byYear.get(yr)!; return +(v.sum / v.count).toFixed(2); }), backgroundColor: 'rgba(59, 130, 246, 0.6)', borderColor: 'rgb(59, 130, 246)', borderWidth: 1, borderRadius: 4 },
-        { label: 'Max', data: labels.map((yr) => +byYear.get(yr)!.maxVal.toFixed(2)), backgroundColor: 'rgba(239, 68, 68, 0.6)', borderColor: 'rgb(239, 68, 68)', borderWidth: 1, borderRadius: 4 },
+        { label: this.tl.t('history.low'), data: labels.map((yr) => +byYear.get(yr)!.minVal.toFixed(2)), backgroundColor: 'rgba(16, 185, 129, 0.6)', borderColor: 'rgb(16, 185, 129)', borderWidth: 1, borderRadius: 4 },
+        { label: this.tl.t('history.avg'), data: labels.map((yr) => { const v = byYear.get(yr)!; return +(v.sum / v.count).toFixed(2); }), backgroundColor: 'rgba(59, 130, 246, 0.6)', borderColor: 'rgb(59, 130, 246)', borderWidth: 1, borderRadius: 4 },
+        { label: this.tl.t('history.high'), data: labels.map((yr) => +byYear.get(yr)!.maxVal.toFixed(2)), backgroundColor: 'rgba(239, 68, 68, 0.6)', borderColor: 'rgb(239, 68, 68)', borderWidth: 1, borderRadius: 4 },
       ] },
-      options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { display: false } }, y: { beginAtZero: false, ticks: { callback: (v) => `${v} Ft` } } }, plugins: { legend: { position: 'bottom' } } },
+      options: { responsive: true, animation: false, maintainAspectRatio: false, scales: { x: { grid: { display: false } }, y: { beginAtZero: false, ticks: { callback: (v) => `${v} Ft` } } }, plugins: { legend: { position: 'bottom' } } },
     }));
   }
 
@@ -658,8 +608,8 @@ export class ProductDetail implements AfterViewInit, OnDestroy {
     if (!deltas.length) return;
     this.analyticsCharts.push(new Chart(canvas, {
       type: 'bar',
-      data: { labels, datasets: [{ label: 'MoM delta', data: deltas, backgroundColor: colors, borderColor: colors.map((c) => c.replace('0.7', '1')), borderWidth: 1, borderRadius: 4 }] },
-      options: { responsive: true, maintainAspectRatio: false,
+      data: { labels, datasets: [{ label: this.tl.t('analysis.change'), data: deltas, backgroundColor: colors, borderColor: colors.map((c) => c.replace('0.7', '1')), borderWidth: 1, borderRadius: 4 }] },
+      options: { responsive: true, animation: false, maintainAspectRatio: false,
         scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 12, autoSkip: true } }, y: { ticks: { callback: (v) => `${Number(v).toFixed(2)} Ft` } } },
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => { const v = Number(ctx.parsed.y); return v >= 0 ? `+${v.toFixed(2)} Ft` : `-${Math.abs(v).toFixed(2)} Ft`; } } } } },
     }));

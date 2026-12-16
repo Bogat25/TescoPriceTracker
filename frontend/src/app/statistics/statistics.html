@@ -10,14 +10,14 @@
 
   <!-- Store selection: statistics are per store; the comparison uses every enabled store -->
   @if (stores.showSelector()) {
-    <div class="st-store-tabs" role="tablist">
+    <div class="st-store-tabs" role="group" [attr.aria-label]="'analytics.title' | translate">
       @for (store of stores.stores(); track store.id) {
-        <button type="button" class="st-store-tab" role="tab"
+        <button type="button" class="st-store-tab" [attr.aria-pressed]="activeTab() === 'overview' && statsStore() === store.id"
                 [class.active]="activeTab() === 'overview' && statsStore() === store.id"
                 [style.--accent]="storeAccent(store.id)"
                 (click)="selectStatsStore(store.id)">{{ store.name }}</button>
       }
-      <button type="button" class="st-store-tab st-store-tab-compare" role="tab"
+      <button type="button" class="st-store-tab st-store-tab-compare" [attr.aria-pressed]="activeTab() === 'compare'"
               [class.active]="activeTab() === 'compare'" (click)="showComparison()">
         {{ 'stats.compare.tab' | translate }}
       </button>
@@ -147,8 +147,8 @@
             <line x1="12" y1="8" x2="12" y2="12"/>
             <line x1="12" y1="16" x2="12.01" y2="16"/>
           </svg>
-          <div class="st-empty-notice-title">Data collection is in progress</div>
-          <div class="st-empty-notice-sub">The scraper hasn&#39;t completed its first run yet. Analytics will appear here once products have been collected. Check back in a few minutes.</div>
+          <div class="st-empty-notice-title">{{ 'stats.collecting' | translate }}</div>
+          <div class="st-empty-notice-sub">{{ 'stats.collecting.sub' | translate }}</div>
         </div>
       }
 
@@ -174,7 +174,7 @@
           </div>
           <p class="st-card-sub">{{ 'stats.baseline' | translate }}</p>
           <div class="st-chart-area st-chart-lg">
-            <canvas #platformIndexChart></canvas>
+            <canvas #platformIndexChart role="img" [attr.aria-label]="'analysis.index' | translate"></canvas>
           </div>
         </div>
       }
@@ -184,7 +184,7 @@
         <div class="st-card">
           <app-sec-label [text]="'analysis.tiers' | translate"/>
           <div class="st-chart-area st-chart-md">
-            <canvas #platformTiersChart></canvas>
+            <canvas #platformTiersChart role="img" [attr.aria-label]="'analysis.tiers' | translate"></canvas>
           </div>
         </div>
       }
@@ -196,7 +196,7 @@
             <app-sec-label [text]="'analysis.discount' | translate"/>
             <p class="st-card-sub">{{ 'stats.whichDay' | translate }}</p>
             <div class="st-chart-area st-chart-sm">
-              <canvas #platformWeekdayChart></canvas>
+              <canvas #platformWeekdayChart role="img" [attr.aria-label]="'analysis.discount' | translate"></canvas>
             </div>
           </div>
         }
@@ -205,7 +205,7 @@
             <app-sec-label [text]="'analysis.volatilityTier' | translate"/>
             <p class="st-card-sub">{{ 'stats.standardDeviation' | translate }}</p>
             <div class="st-chart-area st-chart-sm">
-              <canvas #platformVolatilityChart></canvas>
+              <canvas #platformVolatilityChart role="img" [attr.aria-label]="'analysis.volatilityTier' | translate"></canvas>
             </div>
           </div>
         }
@@ -217,7 +217,7 @@
           <app-sec-label [text]="'analysis.top' | translate"/>
           <p class="st-card-sub">{{ 'stats.levels' | translate }}</p>
           <div class="st-chart-area st-chart-lg">
-            <canvas #platformTopDiscountsChart></canvas>
+            <canvas #platformTopDiscountsChart role="img" [attr.aria-label]="'analysis.top' | translate"></canvas>
           </div>
         </div>
       }
@@ -227,9 +227,6 @@
         <div class="st-card">
           <div class="st-card-header">
             <app-sec-label [text]="'analysis.drops' | translate"/>
-            <span class="st-badge" style="background:rgba(0,138,0,.12);color:var(--text-down)">
-              {{ priceDropsToday().length }} drops
-            </span>
           </div>
           <p class="st-card-sub">{{ 'stats.dropped' | translate }}</p>
           <div class="st-drops-table">
@@ -243,7 +240,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (drop of priceDropsToday().slice(0, 20); track drop.tpnc) {
+                @for (drop of priceDropsToday(); track drop.tpnc) {
                   <tr>
                     <td>
                       <a [routerLink]="offerLink(drop.tpnc)" class="st-product-link">
@@ -259,11 +256,6 @@
                 }
               </tbody>
             </table>
-            @if (priceDropsToday().length > 20) {
-              <p style="font-size:11px;color:var(--text-muted);text-align:center;margin-top:8px">
-                Showing top 20 of {{ priceDropsToday().length }} drops
-              </p>
-            }
           </div>
         </div>
       }

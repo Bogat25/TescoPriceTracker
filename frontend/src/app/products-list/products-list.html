@@ -42,7 +42,7 @@
 
   @if (loading()) {
     <div class="pl-loading"><span class="loading loading-spinner loading-lg"></span></div>
-  } @else if (error()) {
+  } @else if (error() && !rows().length) {
     <div class="pl-error-banner pl-scraper-notice">
       <div class="pl-scraper-title">{{ error() }}</div>
     </div>
@@ -99,7 +99,7 @@
             <tr class="pl-row">
               <td class="pl-td pl-td-icon">
                 @if (row.image_url) {
-                  <a [routerLink]="link(row)"><img [storeImage]="row.image_url" [alt]="row.name || ''" loading="lazy" class="pl-thumb" referrerpolicy="no-referrer"/></a>
+                  <a [routerLink]="link(row)"><img [storeImage]="row.image_url" [alt]="row.name || ''" loading="lazy" class="pl-thumb" decoding="async" referrerpolicy="no-referrer"/></a>
                 }
               </td>
               <td class="pl-td pl-td-name">
@@ -111,13 +111,17 @@
                   <div class="pl-store-price" [class.pl-store-cheapest]="isCheapest(row, offer)">
                     <span class="pl-store-name" [style.--store]="accent(offer.store)">{{ stores.name(offer.store) }}</span>
                     @if (offer.effective_price !== null) {
+                      @let channel = kind(offer);
                       <span class="pl-price font-mono-prices"
-                            [class.pl-price--discount]="kind(offer) === 'promo'"
-                            [class.pl-price--clubcard]="kind(offer) === 'loyalty'">
+                            [class.pl-price--discount]="channel === 'promo'"
+                            [class.pl-price--clubcard]="channel === 'loyalty'">
                         {{ offer.effective_price | number:'1.0-0' }} Ft
                       </span>
-                      @if (kind(offer) !== 'regular' && offer.prices.regular !== null) {
+                      @if (channel !== 'regular' && offer.prices.regular !== null) {
                         <span class="pl-price--original font-mono-prices">{{ offer.prices.regular | number:'1.0-0' }} Ft</span>
+                      }
+                      @if (channel === 'loyalty') {
+                        <span class="pl-card-price" [title]="'price.loyalty.hint' | translate">{{ 'price.loyalty' | translate }}</span>
                       }
                     } @else {
                       <span class="pl-no-price">—</span>
@@ -143,6 +147,9 @@
     </div>
     }
 
+    @if (error()) {
+      <p class="pl-error-banner" role="alert">{{ error() }}</p>
+    }
     @if (hasMore()) {
       <div class="pl-load-more">
         <button type="button" class="pl-load-more-btn" [disabled]="loadingMore()" (click)="loadMore()">

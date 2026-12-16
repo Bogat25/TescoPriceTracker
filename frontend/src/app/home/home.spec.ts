@@ -15,7 +15,7 @@ describe('Homepage', () => {
   let http: HttpTestingController;
   const base = '/api/prices';
 
-  beforeEach(() => {
+  beforeEach(async () => {
     localStorage.clear();
     TestBed.configureTestingModule({
       imports: [Home],
@@ -29,17 +29,15 @@ describe('Homepage', () => {
         },
       ],
     });
+    await TestBed.compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => http.verify());
 
-  function setup() {
+  function setup(inline = false) {
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
-    http
-      .expectOne((r) => r.url === base + '/browse' && r.params.get('limit') === '1')
-      .flush({ total: 345, results: [] });
     http.expectOne(base + '/stores').flush({
       stores: [
         { id: 'tesco', name: 'Tesco', order: 0 },
@@ -48,9 +46,25 @@ describe('Homepage', () => {
     });
     http.expectOne(base + '/categories').flush({ categories: [] });
     for (const id of ['tesco', 'auchan']) {
-      http.expectOne(base + '/insights?stores=' + id).flush({
+      http.expectOne(base + '/insights?stores=' + id + '&home=true').flush({
         by_store: {
           [id]: {
+            product_counts: { total: 34 },
+            highlights: inline
+              ? {
+                  results: [
+                    {
+                      ref: id + ':1',
+                      name: 'Tea',
+                      yesterday: 100,
+                      today: 70,
+                      drop_pct: 30,
+                      drop_amount: 30,
+                    },
+                  ],
+                  trends: { [id + ':1']: [100, 100, 70] },
+                }
+              : undefined,
             inflation_30d: { pct_change: id === 'tesco' ? -1 : 2 },
             discount_by_weekday: [
               { weekday: 'Tuesday', total_events: 0, avg_pct_off: 90 },
@@ -62,6 +76,16 @@ describe('Homepage', () => {
     }
     return fixture;
   }
+
+  it('renders the product count and sparklines without browse or per-product requests', () => {
+    const fixture = setup(true);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.productCount()).toBe(68);
+    expect(fixture.nativeElement.querySelectorAll('app-sparkline polyline')).toHaveLength(2);
+    expect(fixture.nativeElement.querySelectorAll('app-sparkline circle')).toHaveLength(0);
+    expect(fixture.nativeElement.querySelector('a[href="/deals"]')).toBeTruthy();
+    http.expectNone(() => true);
+  });
 
   it('shows card offers as discounts on a day without regular price cuts', () => {
     const fixture = setup();
