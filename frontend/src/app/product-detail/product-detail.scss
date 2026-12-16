@@ -56,25 +56,7 @@
 }
 .pd-meta > * + *::before { content:"·"; margin-right:4px; }
 .pd-card-price { color:var(--hex2); font-size:12px; }
-/* ── Open in Tesco button ────────────────────── */
-.pd-tesco-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--brand);
-  color: var(--on-brand);
-  border: none;
-  border-radius: 10px;
-  padding: 10px 20px;
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-  margin-bottom: 20px;
-  transition: background 150ms, transform 100ms;
-  &:hover { background: var(--brand-hover); transform: translateY(-1px); }
-  &:active { transform: translateY(0); }
-}
+pt-store-links { margin-bottom: 20px; }
 
 /* ── KPI row ─────────────────────────────────── */
 .pd-kpi-row {
