@@ -30,15 +30,9 @@ export interface CategoryDiff {
   products_with_clubcard: number;
 }
 
-export interface TopDiscountGroup {
-  pct_off: number;
-  products: {
-    tpnc: string;
-    name: string;
-    normal_price: number;
-    discount_price: number;
-    promo_desc?: string;
-  }[];
+export interface DiscountBand {
+  min_pct: number;
+  count: number;
 }
 
 export interface BestShoppingDay {
@@ -111,6 +105,7 @@ interface StoreInsights {
   price_index: PriceIndexPoint[];
   product_counts: ProductVolume;
   price_tiers: PriceTier[];
+  discount_bands: DiscountBand[];
   price_channels: {
     avg_regular: number | null; avg_promo: number | null; avg_loyalty: number | null;
     promo_vs_regular_pct: number | null; loyalty_vs_regular_pct: number | null;
@@ -199,21 +194,8 @@ export class PlatformStatsService {
     })));
   }
 
-  topDiscounts(store?: string): Observable<TopDiscountGroup[]> {
-    return this.storeId(store).pipe(
-      switchMap((id) => this.http.get<{ results: { ref: string; name: string; regular: number; promo: number; pct_off: number }[] }>(
-        `${this.base}/top-discounts`, { params: { stores: id, limit: 500 } },
-      )),
-      map((res) => {
-        const groups = new Map<number, TopDiscountGroup>();
-        for (const item of res.results) {
-          const group = groups.get(item.pct_off) ?? { pct_off: item.pct_off, products: [] };
-          group.products.push({ tpnc: item.ref, name: item.name, normal_price: item.regular, discount_price: item.promo });
-          groups.set(item.pct_off, group);
-        }
-        return [...groups.values()].sort((a, b) => b.pct_off - a.pct_off);
-      }),
-    );
+  discountBands(store?: string): Observable<DiscountBand[]> {
+    return this.insights(store).pipe(map((data) => data.discount_bands ?? []));
   }
 
   bestShoppingDay(store?: string): Observable<BestShoppingDay> {
