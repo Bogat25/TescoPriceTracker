@@ -9,8 +9,9 @@ filled in by barcode, so a row shows every requested store that sells it.
 """
 
 import logging
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
 from contextvars import copy_context
+from threading import BoundedSemaphore
 from typing import Optional
 
 from stores import categories, semantic, tesco
@@ -30,6 +31,40 @@ DEFER_OFFERS_AFTER = 100  # at least one full catalogue page skipped
 # Keep the number of extra outstanding Mongo reads bounded across API
 # requests. Only leaf calls run in this pool, never jobs that wait on it.
 _reads = ThreadPoolExecutor(max_workers=8, thread_name_prefix="catalogue")
+
+
+# Separate the optional vector work from catalogue reads so a slow remote
+# service cannot fill the queue used for text fallback. Limit pending jobs too.
+_HYBRID_SECONDS = 0.75
+_VECTOR_WORKERS = 12
+_vectors = ThreadPoolExecutor(max_workers=_VECTOR_WORKERS, thread_name_prefix="hybrid")
+_vector_slots = BoundedSemaphore(_VECTOR_WORKERS)
+
+
+def _hybrid_hits(store_ids, retrieve):
+    jobs = []
+    try:
+        for store_id in store_ids:
+            if not _vector_slots.acquire(blocking=False):
+                raise semantic.SemanticUnavailable("vector workers busy")
+            try:
+                job = _vectors.submit(copy_context().run, retrieve, store_id)
+            except RuntimeError:
+                _vector_slots.release()
+                raise
+            job.add_done_callback(lambda _, slots=_vector_slots: slots.release())
+            jobs.append(job)
+        done, pending = wait(jobs, timeout=_HYBRID_SECONDS, return_when=FIRST_EXCEPTION)
+        for job in done:
+            if job.exception() is not None:
+                job.result()  # Propagate failures without waiting for the other store.
+        if pending:
+            raise semantic.SemanticUnavailable("vector search exceeded the hybrid time budget")
+        return [job.result() for job in jobs]
+    finally:
+        # Running calls keep their slot until their underlying I/O completes.
+        for job in jobs:
+            job.cancel()
 
 
 class WindowTooLarge(ValueError):
@@ -187,12 +222,15 @@ def search(store_ids: list, query: str, skip: int, limit: int, mode: str = "text
     if use_vectors:
         try:
             threshold = semantic.MIN_SCORE if min_score is None else min_score
-            vector = semantic.embed_query(query)
-            per_store = []
-            for store_id in store_ids:
-                hits = _semantic_offers(store_id, vector, candidates, threshold)
-                per_store.append([offer for offer in hits
-                                  if categories.matches(store_id, offer["category_path"], category)])
+
+            def retrieve(store_id):
+                hits = _semantic_offers(store_id, semantic.embed_query(query), candidates, threshold)
+                return [offer for offer in hits if categories.matches(store_id, offer["category_path"], category)]
+
+            if mode == "hybrid":
+                per_store = _hybrid_hits(store_ids, retrieve)
+            else:
+                per_store = [retrieve(store_id) for store_id in store_ids]
         except semantic.SemanticUnavailable as exc:
             logger.warning(
                 "Semantic search unavailable, answering with text search: %s", exc,

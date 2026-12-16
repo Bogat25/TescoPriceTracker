@@ -9,6 +9,7 @@ import logging
 import os
 import uuid
 from collections import OrderedDict
+from concurrent.futures import Future
 from threading import Lock
 from typing import Optional
 
@@ -68,45 +69,56 @@ class _QueryCache:
         self.size = size
         self.items: OrderedDict = OrderedDict()
         self.lock = Lock()
+        self.inflight: dict[str, Future] = {}
 
-    def get(self, key):
+    def vector(self, key):
+        # A burst of identical requests should pay for one embedding. Different
+        # queries can still run concurrently, and transient errors aren't cached.
         with self.lock:
             if key in self.items:
                 self.items.move_to_end(key)
                 return self.items[key]
-        return None
-
-    def put(self, key, value):
-        with self.lock:
-            self.items[key] = value
-            self.items.move_to_end(key)
-            while len(self.items) > self.size:
-                self.items.popitem(last=False)
+            pending = self.inflight.get(key)
+            if pending is None:
+                self.inflight[key] = work = Future()
+        if pending is not None:
+            return pending.result()
+        try:
+            value = embed([key], "query")[0]
+            with self.lock:
+                self.items[key] = value
+                while len(self.items) > self.size:
+                    self.items.popitem(last=False)
+            work.set_result(value)
+            return value
+        except Exception as exc:
+            work.set_exception(exc)
+            raise
+        finally:
+            with self.lock:
+                self.inflight.pop(key)
 
 
 _query_cache = _QueryCache()
 
 
 def embed_query(query: str) -> list:
-    key = " ".join(query.lower().split())
-    cached = _query_cache.get(key)
-    if cached is None:
-        cached = embed([key], "query")[0]
-        _query_cache.put(key, cached)
-    return cached
+    return _query_cache.vector(" ".join(query.lower().split()))
 
 
 # -- Qdrant --------------------------------------------------------------------
 
 _client = None
+_client_lock = Lock()
 
 
 def client():
     global _client
-    if _client is None:
-        from qdrant_client import QdrantClient
+    with _client_lock:
+        if _client is None:
+            from qdrant_client import QdrantClient
 
-        _client = QdrantClient(host=QDRANT_HOST, port=QDRANT_PORT, api_key=QDRANT_API_KEY, https=False, timeout=10)
+            _client = QdrantClient(host=QDRANT_HOST, port=QDRANT_PORT, api_key=QDRANT_API_KEY, https=False, timeout=10)
     return _client
 
 
