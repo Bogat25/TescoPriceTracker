@@ -8,7 +8,7 @@ from typing import Optional
 
 from mongo import database_manager as db
 from stores import offers
-from stores.browse import browse_sort_spec, narrow, text_search
+from stores.browse import browse_keys, browse_sort_spec, narrow, text_search
 
 
 STORE_ID = "tesco"
@@ -143,7 +143,7 @@ def _price(bucket) -> Optional[float]:
     return None
 
 
-def iter_histories(gtin_norms: Optional[list] = None):
+def iter_histories(gtin_norms: Optional[list] = None, *, with_image: bool = False):
     """Yield ``(ref, name, category, gtin_norm, rows)`` for statistics.
 
     ``rows`` are ``(date, regular, promo, loyalty)`` tuples, oldest first; kept
@@ -151,6 +151,8 @@ def iter_histories(gtin_norms: Optional[list] = None):
     """
     query = {"gtin_norm": {"$in": list(gtin_norms)}} if gtin_norms is not None else {}
     projection = {"name": 1, "super_department_name": 1, "gtin_norm": 1, "price_history": 1}
+    if with_image:
+        projection["default_image_url"] = 1
     for doc in _collection().find(query, projection, batch_size=500):
         history = doc.get("price_history")
         if not isinstance(history, list):
@@ -160,15 +162,21 @@ def iter_histories(gtin_norms: Optional[list] = None):
             for entry in history
             if isinstance(entry, dict) and entry.get("date")
         ), key=lambda row: row[0])
-        yield f"{STORE_ID}:{doc['_id']}", doc.get("name"), doc.get("super_department_name"), doc.get("gtin_norm"), rows
+        row = f"{STORE_ID}:{doc['_id']}", doc.get("name"), doc.get("super_department_name"), doc.get("gtin_norm"), rows
+        yield (*row, doc.get("default_image_url")) if with_image else row
 
 
-def browse(limit: int, sort_by: str, sort_dir: str, category_query: Optional[dict] = None) -> dict:
+def browse(limit: int, sort_by: str, sort_dir: str, category_query: Optional[dict] = None,
+           *, keys_only: bool = False) -> dict:
     collection = _collection()
     selector = narrow({}, category_query)
-    cursor = collection.find(selector, _OFFER_PROJECTION).sort(browse_sort_spec(sort_by, sort_dir)).limit(limit)
+    if keys_only:
+        results = list(browse_keys(collection, STORE_ID, selector, limit, sort_by, sort_dir))
+    else:
+        cursor = collection.find(selector, _OFFER_PROJECTION).sort(browse_sort_spec(sort_by, sort_dir)).limit(limit)
+        results = [offer_from_doc(doc) for doc in cursor]
     return {
-        "results": [offer_from_doc(doc) for doc in cursor],
+        "results": results,
         "total": collection.count_documents(selector) if category_query else collection.estimated_document_count(),
     }
 

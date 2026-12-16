@@ -15,9 +15,10 @@ class HistoryAdapter:
         self.store = store
         self.products = products  # (id, name, category, gtin, rows)
 
-    def iter_histories(self, gtin_norms=None):
+    def iter_histories(self, gtin_norms=None, *, with_image=False):
         for product_id, name, category, gtin, rows in self.products:
-            yield f"{self.store}:{product_id}", name, category, gtin, rows
+            row = f"{self.store}:{product_id}", name, category, gtin, rows
+            yield (*row, "photo.jpg") if with_image else row
 
 
 def install(monkeypatch, **adapters):
@@ -48,7 +49,8 @@ def test_store_insights_single_pass(monkeypatch):
     assert data["price_channels"]["avg_regular"] == pytest.approx((400 + 2100 + 50) / 3, abs=0.01)
     assert data["price_channels"]["products_with_promo"] == 1
     assert data["price_channels"]["products_with_loyalty"] == 1
-    assert data["top_discounts"] == [{"ref": "tesco:1", "name": "Tej", "regular": 400.0,
+    assert data["home_trends"] == {"tesco:1": [420.0, 400.0]}
+    assert data["top_discounts"] == [{"image_url": "photo.jpg", "ref": "tesco:1", "name": "Tej", "regular": 400.0,
                                       "promo": 300.0, "promo_price": 300.0, "loyalty_price": 350.0,
                                       "pct_off": 25.0}]
     assert data["price_drops"][0]["ref"] == "tesco:1" and data["price_drops"][0]["drop_amount"] == 20.0
@@ -193,3 +195,16 @@ def test_the_cheaper_channel_decides_the_discount(monkeypatch):
 
     discount, = insights.compute_store_insights("tesco", TODAY)["top_discounts"]
     assert discount["promo"] == 600.0 and discount["pct_off"] == 40.0
+
+
+def test_latest_discounts_bridge_midnight_but_honour_a_new_report_with_no_deals(cache):
+    yesterday = TODAY - timedelta(days=1)
+    prior = {"product_counts": {"active_today": 1}, "top_discounts": [{"ref": "tesco:1"}]}
+    fresh = {"product_counts": {"active_today": 0}, "top_discounts": []}
+    insights._write(insights._store_key("tesco", yesterday), prior)
+    assert insights.latest_discounts("tesco", TODAY) == prior
+    insights._write(insights._store_key("tesco", TODAY), fresh)
+    assert insights.latest_discounts("tesco", TODAY) == prior
+    fresh["product_counts"]["active_today"] = 1
+    insights._write(insights._store_key("tesco", TODAY), fresh)
+    assert insights.latest_discounts("tesco", TODAY) == fresh
