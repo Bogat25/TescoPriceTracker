@@ -19,17 +19,19 @@ const CONTAINER_ID = "tpt-price-tracker-container";
 
 const TRANSLATIONS = {
   en: {
-    title: "Price History",
+    title: "Price history",
+    period: "History range", days: n => n + "d", all: "All",
+    includeCard: "Include Clubcard", download: "Download CSV",
+    pagePrice: "On Tesco now", latest: "Latest tracked", openProduct: "View on Price Tracker ↗",
+    observations: (count, total) => "Daily best price · " + count + " of " + total + " days",
+    light: "Switch to light mode", dark: "Switch to dark mode",
     currentPrice: "Current Price",
     lowestPrice: "Lowest Price",
     highestPrice: "Highest Price",
     averagePrice: "Average Price",
     trend: "Trend",
     priceRange: "Price Range",
-    chartLabel: "Price (Ft)",
-    footer: "Tesco Price Tracker", // Neutral
-    min: "Min",
-    max: "Max",
+    chartLabel: "Regular price",
     discountPrice: "Discount Price",
     clubcardPrice: "Clubcard Price",
     noData: "No price history available",
@@ -37,16 +39,18 @@ const TRANSLATIONS = {
   },
   hu: {
     title: "Árelőzmények",
+    period: "Időszak", days: n => n + " nap", all: "Összes",
+    includeCard: "Clubcard árakkal", download: "CSV letöltése",
+    pagePrice: "Jelenleg a Tescóban", latest: "Legutóbbi ár", openProduct: "Megnyitás a Price Trackeren ↗",
+    observations: (count, total) => "Napi legjobb ár · " + total + " napból " + count + " napon",
+    light: "Váltás világos módra", dark: "Váltás sötét módra",
     currentPrice: "Jelenlegi ár",
     lowestPrice: "Legalacsonyabb ár",
     highestPrice: "Legmagasabb ár",
     averagePrice: "Átlagos ár",
     trend: "Trend",
     priceRange: "Ártartomány",
-    chartLabel: "Ár (Ft)",
-    footer: "Tesco Ár Figyelő", // Neutral
-    min: "Min",
-    max: "Max",
+    chartLabel: "Normál ár",
     discountPrice: "Akciós ár",
     clubcardPrice: "Clubcard ár",
     noData: "Nincs elérhető árelőzmény",
@@ -226,24 +230,6 @@ async function cacheProductName(tpnc, name) {
 
 // ── Data Fetching ────────────────────────────
 
-// Helper to calculate days difference
-function diffDays(d1, d2) {
-  const oneDay = 24 * 60 * 60 * 1000;
-  return Math.round(Math.abs((d1 - d2) / oneDay));
-}
-
-// Format date for display
-function formatDate(dateObj, locale) {
-  return dateObj.toLocaleDateString(locale, { month: "short", day: "numeric" });
-}
-
-// Parse YYYY-MM-DD date string safely
-function parseDate(str) {
-  if (!str) return new Date();
-  const d = new Date(str + "T00:00:00");
-  return d;
-}
-
 // Check if history has any data — supports both array format and legacy object format
 function hasHistoryData(history) {
   if (!history) return false;
@@ -257,7 +243,7 @@ function hasHistoryData(history) {
 }
 
 /**
- * Fetch real history from the local Python backend via background script
+ * Extract the numeric Tesco product identifier from either supported URL format.
  */
 function getTpncFromUrl() {
   const match = window.location.pathname.match(/\/products\/(\d+)/);
@@ -281,162 +267,6 @@ async function getRealData() {
     console.error("Failed to fetch history:", e);
   }
   return null;
-}
-
-/**
- * Process price history into Chart.js friendly format.
- * Supports the API's array format: [{date, normal:{price}, discount:{price}|null, clubcard:{price}|null}]
- * Also supports legacy period-based format: {normal:[{start_date,end_date,price}], ...}
- */
-function processRealData(history) {
-  const locale = getLocale();
-
-  // ── Array format (current API) ──
-  if (Array.isArray(history)) {
-    if (history.length === 0) return { labels: [], prices: [], discountPrices: [], clubcardPrices: [], startDate: null, endDate: null };
-
-    const sorted = [...history].sort((a, b) => a.date < b.date ? -1 : 1);
-
-    const labels = [];
-    const prices = [];
-    const discountPrices = [];
-    const clubcardPrices = [];
-
-    for (const entry of sorted) {
-      const d = parseDate(entry.date);
-      labels.push(formatDate(d, locale));
-      prices.push(entry.normal ? entry.normal.price : null);
-      discountPrices.push(entry.discount ? entry.discount.price : null);
-      clubcardPrices.push(entry.clubcard ? entry.clubcard.price : null);
-    }
-
-    const startDate = parseDate(sorted[0].date);
-    const endDate = parseDate(sorted[sorted.length - 1].date);
-    return { labels, prices, discountPrices, clubcardPrices, startDate, endDate };
-  }
-
-  // ── Legacy period-based format: {normal:[{start_date,end_date,price}], ...} ──
-  const normal = history.normal || [];
-  const discount = history.discount || [];
-  const clubcard = history.clubcard || [];
-
-  let earliest = null;
-  for (const entries of [normal, discount, clubcard]) {
-    for (const e of entries) {
-      const d = parseDate(e.start_date);
-      if (!earliest || d < earliest) earliest = d;
-    }
-  }
-
-  if (!earliest) return { labels: [], prices: [], discountPrices: [], clubcardPrices: [], startDate: null, endDate: null };
-
-  const endDate = new Date();
-  endDate.setHours(0, 0, 0, 0);
-  const totalDays = diffDays(endDate, earliest);
-
-  function buildDayMap(entries) {
-    const map = new Map();
-    for (const entry of entries) {
-      const start = parseDate(entry.start_date);
-      const end = parseDate(entry.end_date);
-      const cur = new Date(start);
-      while (cur <= end) {
-        map.set(cur.getTime(), entry.price);
-        cur.setDate(cur.getDate() + 1);
-      }
-    }
-    return map;
-  }
-
-  const normalMap = buildDayMap(normal);
-  const discountMap = buildDayMap(discount);
-  const clubcardMap = buildDayMap(clubcard);
-
-  const labels = [];
-  const prices = [];
-  const discountPrices = [];
-  const clubcardPrices = [];
-
-  const cur = new Date(earliest);
-  for (let i = 0; i <= totalDays; i++) {
-    const time = cur.getTime();
-    labels.push(formatDate(cur, locale));
-    prices.push(normalMap.get(time) ?? null);
-    discountPrices.push(discountMap.get(time) ?? null);
-    clubcardPrices.push(clubcardMap.get(time) ?? null);
-    cur.setDate(cur.getDate() + 1);
-  }
-
-  return { labels, prices, discountPrices, clubcardPrices, startDate: earliest, endDate };
-}
-
-// ── Mock Data Generator (Fallback) ───────────
-
-function generateMockData() {
-  const now = new Date();
-  const labels = [];
-  const prices = [];
-  const discountPrices = [];
-  const clubcardPrices = [];
-  const locale = getLocale();
-
-  // Use real page price as anchor when possible
-  const pagePrice = readPagePrice();
-  const basePrice = pagePrice || 1499;
-  const variance = Math.round(basePrice * 0.25); // ±25 % swing
-
-  // Seeded random walk: start slightly above base and wander
-  let current = basePrice + Math.round((Math.random() - 0.5) * variance * 0.5);
-
-  for (let i = 29; i >= 0; i--) {
-    const date = new Date(now);
-    date.setDate(date.getDate() - i);
-    labels.push(
-      date.toLocaleDateString(locale, { month: "short", day: "numeric" })
-    );
-
-    // Small daily jitter (random walk)
-    const step = Math.round((Math.random() - 0.48) * variance * 0.18);
-    current = Math.max(
-      Math.round(basePrice * 0.75),
-      Math.min(Math.round(basePrice * 1.25), current + step)
-    );
-    prices.push(current);
-    // Simulate occasional discount (days 8-14)
-    discountPrices.push(i >= 16 && i <= 22 ? Math.round(current * 0.85) : null);
-    clubcardPrices.push(null);
-  }
-
-  // Make the last value equal to the actual page price (if we have it)
-  if (pagePrice) {
-    prices[prices.length - 1] = pagePrice;
-  }
-
-  return { labels, prices, discountPrices, clubcardPrices };
-}
-
-// ── Statistics Calculator ────────────────────
-
-function calculateStats(prices) {
-  // Filter out nulls for calculation
-  const validPrices = prices.filter(p => p !== null && p !== undefined);
-  
-  if (validPrices.length === 0) {
-    return { min: 0, max: 0, avg: 0, current: 0, trend: 0, trendPercent: "0.0" };
-  }
-
-  const min = Math.min(...validPrices);
-  const max = Math.max(...validPrices);
-  const avg = Math.round(validPrices.reduce((a, b) => a + b, 0) / validPrices.length);
-  
-  // Current is the *most recent known price* (last known valid value)
-  const current = validPrices[validPrices.length - 1];
-  const first = validPrices[0];
-  
-  const trend = current - first;
-  const trendPercent = first !== 0 ? ((trend / first) * 100).toFixed(1) : "0.0";
-
-  return { min, max, avg, current, trend, trendPercent };
 }
 
 // ── Find Injection Point ─────────────────────
@@ -624,6 +454,7 @@ function getSystemTheme() {
 function toggleTheme() {
   const newTheme = g_currentTheme === 'dark' ? 'light' : 'dark';
   applyTheme(newTheme);
+  browser.storage.local.set({chartTheme: newTheme}).catch(() => {});
 }
 
 function setButtonIcon(btn, isDark) {
@@ -679,15 +510,17 @@ function applyTheme(theme) {
     container.classList.add('tpt-theme-dark');
     if (toggleBtn) {
       setButtonIcon(toggleBtn, true);
-      toggleBtn.title = 'Switch to Light Mode';
+      toggleBtn.title = getStrings().light;
     }
   } else {
     container.classList.remove('tpt-theme-dark');
     if (toggleBtn) {
       setButtonIcon(toggleBtn, false);
-      toggleBtn.title = 'Switch to Dark Mode';
+      toggleBtn.title = getStrings().dark;
     }
   }
+
+  if (toggleBtn) toggleBtn.setAttribute('aria-label', toggleBtn.title);
 
   // Update chart colors if chart exists
   if (g_chartInstance) {
@@ -736,7 +569,7 @@ function createStatCard(label, value, className = "") {
 // ── Chart & UI Injection ─────────────────────
 
 async function injectPriceTracker() {
-  if (g_isInjecting) return; // Prevent concurrent injections
+  if (!g_isEnabled || g_isInjecting) return;
   
   const tpnc = getTpncFromUrl();
   if (!tpnc) return;
@@ -758,7 +591,7 @@ async function injectPriceTracker() {
         }
       }
       // If it's a different product or broken, remove it.
-      existingContainer.remove();
+      removePriceTracker();
     }
 
     const t = getStrings();
@@ -808,7 +641,6 @@ async function injectPriceTracker() {
     toggleBtn.className = "tpt-theme-toggle";
     toggleBtn.type = "button";
     setButtonIcon(toggleBtn, g_currentTheme === 'dark');
-    toggleBtn.title = g_currentTheme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode';
     toggleBtn.onclick = (e) => {
       e.stopPropagation();
       toggleTheme();
@@ -870,6 +702,7 @@ async function injectPriceTracker() {
 
     const canvas = document.createElement("canvas");
     canvas.id = "tpt-price-chart";
+    canvas.setAttribute("role", "img");
     canvas.height = 280;
     chartWrapper.appendChild(canvas);
     container.appendChild(chartWrapper);
@@ -877,7 +710,12 @@ async function injectPriceTracker() {
     // Footer
     const footer = document.createElement("div");
     footer.className = "tpt-footer";
-    footer.textContent = `${t.footer}`;
+    const openProduct = document.createElement("a");
+    openProduct.href = "https://price-tracker.gavaller.com" + (detectLanguage() === "hu" ? "/hu" : "") + "/products/" + tpnc;
+    openProduct.textContent = t.openProduct;
+    openProduct.target = "_blank";
+    openProduct.rel = "noopener noreferrer";
+    footer.append(openProduct);
     container.appendChild(footer);
 
     // Insert into DOM immediately
@@ -895,87 +733,20 @@ async function injectPriceTracker() {
 
     // ── Fetch Real Data ──
     const realHistory = await getRealData();
-    
-    let labels = [];
-    let prices = [];
-    let discountPrices = [];
-    let clubcardPrices = [];
-    let hasHistory = false;
-    let dataStartDate = null;
-    let dataEndDate = null;
-
-    if (realHistory && hasHistoryData(realHistory)) {
-      const processed = processRealData(realHistory);
-      if (processed.labels && processed.labels.length > 0) {
-        labels = processed.labels;
-        prices = processed.prices;
-        discountPrices = processed.discountPrices;
-        clubcardPrices = processed.clubcardPrices;
-        dataStartDate = processed.startDate;
-        dataEndDate = processed.endDate;
-        hasHistory = true;
-      }
-    }
-
-    // ── Update UI with Data ──
-    // Double check we are still on the same product after the async fetch
-    const currentTpnc = getTpncFromUrl();
-    if (currentTpnc !== tpnc) {
+    if (!g_isEnabled || getTpncFromUrl() !== tpnc || !container.isConnected) {
       container.remove();
       return;
     }
-
-    chartWrapper.classList.remove('tpt-loading');
-
-    // Update title with dynamic date range
-    if (hasHistory && dataStartDate && dataEndDate) {
-      const titleEl = container.querySelector('.tpt-title');
-      if (titleEl) {
-        const titleTextNode = titleEl.querySelector('div');
-        if (titleTextNode) {
-          const fmtStart = formatDate(dataStartDate, locale);
-          const fmtEnd = formatDate(dataEndDate, locale);
-          // Replace only the text node (keep the SVG icon)
-          const textNodes = Array.from(titleTextNode.childNodes).filter(n => n.nodeType === Node.TEXT_NODE);
-          textNodes.forEach(n => n.remove());
-          titleTextNode.appendChild(document.createTextNode(`${t.title} (${fmtStart} \u2013 ${fmtEnd})`));
-        }
-      }
-    }
-    
-    const stats = calculateStats(prices);
-    if (pagePrice) stats.current = pagePrice;
-
-    const trendColor = stats.trend <= 0 ? "var(--tpt-low)" : "var(--tpt-high)";
-    const trendArrow = stats.trend <= 0 ? "↓" : "↑";
-    const trendSign = stats.trend > 0 ? "+" : "";
-    const fmtPrice = (val) => (hasHistory && val > 0) ? `${val.toLocaleString(locale)} Ft` : "—";
-    const fmtTrend = (val, pct) => {
-        if (!hasHistory || val === 0) return "—";
-        return `${trendArrow} ${trendSign}${Math.abs(val).toLocaleString(locale)} Ft (${trendSign}${pct}%)`;
-    };
-
-    // Update stats cards
-    const statValues = statsGrid.querySelectorAll('.tpt-stat-value');
-    if (statValues.length === 6) {
-      statValues[0].textContent = pagePrice ? `${pagePrice.toLocaleString(locale)} Ft` : "—";
-      statValues[1].textContent = fmtPrice(stats.min);
-      statValues[1].className = "tpt-stat-value tpt-stat-low";
-      statValues[2].textContent = fmtPrice(stats.max);
-      statValues[2].className = "tpt-stat-value tpt-stat-high";
-      statValues[3].textContent = fmtPrice(stats.avg);
-      statValues[4].textContent = fmtTrend(stats.trend, stats.trendPercent);
-      if (hasHistory && stats.trend !== 0) {
-        statValues[4].style.color = trendColor;
-      }
-      statValues[5].textContent = fmtPrice(stats.max - stats.min);
-    }
-
-    renderChart(canvas, labels, prices, discountPrices, clubcardPrices, stats, t);
+    chartWrapper.classList.remove("tpt-loading");
+    const history = TptHistory.normalize(realHistory);
+    showHistory({history, tpnc, t, locale, topRow, statsGrid, canvas, pagePrice});
+    // An alert is based on the product, independent of the chart filters.
+    const alertPrice = pagePrice ?? TptHistory.select(history, 1, true).stats?.latest;
+    container.dataset.alertPrice = alertPrice ?? "";
 
     // ── Alerts Panel (after chart + stats) ──
     try {
-      const alertsPanel = await buildAlertsPanel(tpnc, stats.current || pagePrice);
+      const alertsPanel = await buildAlertsPanel(tpnc, alertPrice);
       container.insertBefore(alertsPanel, footer);
     } catch (alertErr) {
       console.warn("[TescoPriceTracker] Alerts panel error:", alertErr);
@@ -983,233 +754,187 @@ async function injectPriceTracker() {
 
   } finally {
     g_isInjecting = false;
+    // A previous request may have outlasted the SPA navigation debounce.
+    const next = getTpncFromUrl();
+    if (g_isEnabled && next && next !== tpnc) injectPriceTracker();
   }
 }
 
-function renderChart(canvas, labels, prices, discountPrices, clubcardPrices, stats, t) {
-  const ctx = canvas.getContext("2d");
+function showHistory({ history, tpnc, t, locale, topRow, statsGrid, canvas, pagePrice }) {
+  const toolbar = document.createElement("div");
+  toolbar.className = "tpt-toolbar";
+  const ranges = document.createElement("div");
+  ranges.className = "tpt-ranges";
+  ranges.setAttribute("role", "group");
+  ranges.setAttribute("aria-label", t.period);
+  const card = document.createElement("input");
+  card.type = "checkbox";
+  const label = document.createElement("label");
+  label.className = "tpt-include-card";
+  label.append(card, t.includeCard);
+  const download = document.createElement("button");
+  download.type = "button";
+  download.className = "tpt-csv";
+  download.textContent = t.download;
+  toolbar.append(ranges, label, download);
+  topRow.before(toolbar);
+  const dates = document.createElement("div");
+  dates.className = "tpt-dates";
+  dates.setAttribute("aria-live", "polite");
+  topRow.after(dates);
 
-  // Destroy any previous Chart instance attached to this canvas to avoid flicker/leaks
-  try {
-    if (g_chartInstance && typeof g_chartInstance.destroy === 'function') {
-      g_chartInstance.destroy();
-    }
-    // also attempt to clear Chart.getChart if Chart.js exposes it
-    if (window.Chart && window.Chart.getChart) {
-      const existing = window.Chart.getChart(canvas);
-      if (existing) existing.destroy();
-    }
-  } catch (err) {
-    console.warn('Error while destroying previous chart (harmless):', err);
+  function save(key, value) {
+    applyPreferences({[key]: value});
+    browser.storage.local.set({[key]: value}).catch(() => {});
   }
+  for (const days of TptHistory.ranges) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.days = days;
+    button.textContent = days ? t.days(days) : t.all;
+    button.onclick = () => save("historyDays", days);
+    ranges.append(button);
+  }
+  card.onchange = () => save("includeClubcard", card.checked);
 
-  // Theme colors
-  const isDark = (g_currentTheme === 'dark');
-  const palette = chartPalette(isDark);
-  const axisColor = palette.ink;
-  const gridColor = palette.grid;
-
-  const hasData = prices && prices.length > 0 && prices.some(p => p !== null);
-
-  // Custom plugin to draw "No Data" text
-  const noDataPlugin = {
-    id: 'noDataText',
-    afterDraw: (chart) => {
-      if (!hasData) {
-        const { ctx, width, height } = chart;
-        ctx.save();
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.font = '14px sans-serif';
-        ctx.fillStyle = isDark ? '#94a3b8' : '#64748b'; // slightly simplified
-        ctx.fillText(t.noData, width / 2, height / 2);
-        ctx.restore();
-      }
-    }
+  const price = value => value == null ? "—" : value.toLocaleString(locale) + " Ft";
+  const date = new Intl.DateTimeFormat(locale, {year: "numeric", month: "short", day: "numeric", timeZone: "UTC"});
+  const livePrice = document.createElement("span");
+  livePrice.className = "tpt-page-price";
+  livePrice.textContent = t.pagePrice + " · " + price(pagePrice);
+  const title = document.querySelector("#tpt-price-tracker-container .tpt-title");
+  title.insertBefore(livePrice, title.lastElementChild);
+  let selected;
+  download.onclick = () => {
+    const csv = TptHistory.csv(selected.rows, card.checked);
+    const url = URL.createObjectURL(new Blob([csv], {type: "text/csv;charset=utf-8"}));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `tesco-${tpnc}-${selected.rows[0].date}-${selected.rows.at(-1).date}.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
 
-  // Create the Chart instance and store it globally so we can destroy it later
-  g_chartInstance = new Chart(ctx, {
+  g_updateHistory = () => {
+    selected = TptHistory.select(history, g_historyDays, g_includeCard);
+    const {rows, stats} = selected;
+    for (const button of ranges.children) {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.days) === g_historyDays));
+    }
+    card.checked = g_includeCard;
+    download.disabled = !stats;
+    toolbar.hidden = dates.hidden = history.length === 0;
+    // The shelf price may have changed since the latest catalogue snapshot.
+    livePrice.hidden = !history.length || !pagePrice || pagePrice === stats?.latest;
+    const span = rows.length ? date.formatRange(new Date(rows[0].date), new Date(rows.at(-1).date)) : "";
+    dates.textContent = span ? span + " · " + t.observations(stats?.count ?? 0, rows.length) : t.noData;
+
+    const change = stats?.change;
+    const pct = stats?.percent?.toLocaleString(locale, {maximumFractionDigits: 1, signDisplay: "exceptZero"});
+    const trend = change == null ? "—" : change === 0 ? "0%" :
+      `${change < 0 ? "↓" : "↑"} ${price(Math.abs(change))} (${pct}%)`;
+    statsGrid.replaceChildren(
+      createStatCard(history.length ? t.latest : t.currentPrice, price(history.length ? stats?.latest : pagePrice)),
+      createStatCard(t.lowestPrice, price(stats?.min), "tpt-stat-low"),
+      createStatCard(t.highestPrice, price(stats?.max), "tpt-stat-high"),
+      createStatCard(t.averagePrice, price(stats?.average)),
+      createStatCard(t.trend, trend, change < 0 ? "tpt-stat-low" : change > 0 ? "tpt-stat-high" : ""),
+      createStatCard(t.priceRange, price(stats ? stats.max - stats.min : null)),
+    );
+    canvas.setAttribute("aria-label", [t.title, dates.textContent, ...Array.from(statsGrid.children,
+      el => Array.from(el.children, child => child.textContent).join(" "))].join(", "));
+    renderChart(canvas, rows, stats, t, locale);
+  };
+  g_updateHistory();
+}
+
+function renderChart(canvas, rows, stats, t, locale) {
+  const colors = chartPalette(g_currentTheme === "dark");
+  const acrossYears = rows[0]?.date.slice(0, 4) !== rows.at(-1)?.date.slice(0, 4);
+  const date = new Intl.DateTimeFormat(locale, {
+    month: "short", day: "numeric", year: acrossYears ? "2-digit" : undefined, timeZone: "UTC",
+  });
+  const labels = rows.map(row => date.format(new Date(row.date)));
+  const series = [
+    [t.chartLabel, "normal", []],
+    [t.discountPrice, "discount", [8, 4]],
+    [t.clubcardPrice, "clubcard", [4, 4]],
+  ];
+  const datasets = series.map(([label, key, borderDash], i) => {
+    const data = rows.map(row => row[key] ?? null);
+    return {
+      label, data, borderDash, borderColor: colors.lines[i], borderWidth: 2,
+      backgroundColor: colors.lines[i] + "19", fill: i === 0,
+      pointBackgroundColor: colors.lines[i], pointBorderColor: colors.bg,
+      pointBorderWidth: 1.5, pointHoverRadius: 5, pointHitRadius: 8,
+      // Preserve isolated promotions even in a dense multi-month view.
+      pointRadius: data.map((_, n) => rows.length <= 45 || data[n-1] == null || data[n+1] == null ? 3 : 0),
+      tension: 0, spanGaps: false, hidden: !data.some(value => value != null),
+    };
+  });
+
+  // Keep the existing canvas, chart and alerts while changing the window.
+  if (g_chartInstance?.canvas === canvas) {
+    g_chartInstance.data = { labels, datasets };
+    for (const axis of Object.values(g_chartInstance.options.scales)) axis.display = !!stats;
+    g_chartInstance.update("none");
+    return;
+  }
+  g_chartInstance?.destroy();
+  g_chartInstance = new Chart(canvas, {
     type: "line",
-    data: {
-      labels: labels,
-      datasets: [
-        {
-          label: t.chartLabel,
-          data: prices,
-          borderColor: palette.lines[0],
-          backgroundColor: palette.lines[0] + "19",
-          borderWidth: 2.5,
-          pointBackgroundColor: palette.lines[0],
-          pointBorderColor: palette.bg,
-          pointBorderWidth: 2,
-          pointRadius: 3,
-          pointHoverRadius: 6,
-          fill: true,
-          tension: 0,
-          spanGaps: true // Normal price is always present; connect across any gaps
-        },
-        {
-          label: t.discountPrice,
-          data: discountPrices,
-          borderColor: palette.lines[1],
-          backgroundColor: "rgba(22, 163, 74, 0.0)",
-          borderWidth: 2.5,
-          borderDash: [8, 4],
-          pointBackgroundColor: palette.lines[1],
-          pointBorderColor: palette.bg,
-          pointBorderWidth: 2,
-          pointRadius: 3,
-          pointHoverRadius: 6,
-          fill: false,
-          tension: 0,
-          spanGaps: false
-        },
-        {
-          label: t.clubcardPrice,
-          data: clubcardPrices,
-          borderColor: palette.lines[2], // Yellow/Gold for Clubcard
-          backgroundColor: "rgba(234, 179, 8, 0.0)",
-          borderWidth: 2.5,
-          borderDash: [5, 5],
-          pointBackgroundColor: palette.lines[2],
-          pointBorderColor: palette.bg,
-          pointBorderWidth: 2,
-          pointRadius: 3,
-          pointHoverRadius: 6,
-          fill: false,
-          tension: 0,
-          spanGaps: false
-        },
-      ],
-    },
+    data: {labels, datasets},
     options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: {
-        intersect: false,
-        mode: "index",
-      },
+      responsive: true, maintainAspectRatio: false, animation: false,
+      interaction: {intersect: false, mode: "index"},
       plugins: {
         legend: {
-          display: true, // Show legend now that we have 2 lines
-          position: 'top',
-          align: 'end',
+          position: "top", align: "end", onClick: null,
           labels: {
-            boxWidth: 12,
-            usePointStyle: true,
-            font: { size: 12 },
-            color: axisColor
-          }
-        },
-        tooltip: {
-          backgroundColor: "#1e293b",
-          titleColor: "#f8fafc",
-          bodyColor: "#f8fafc",
-          padding: 12,
-          cornerRadius: 8,
-          displayColors: true,
-          callbacks: {
-            label: function (context) {
-              if (context.raw === null) return null;
-              return `${context.dataset.label}: ${context.parsed.y.toLocaleString(getLocale())} Ft`;
-            },
+            boxWidth: 10, usePointStyle: true, color: colors.ink,
+            filter: item => !item.hidden,
           },
         },
-        annotation: undefined,
+        tooltip: {
+          backgroundColor: "#142638", padding: 12, cornerRadius: 8,
+          callbacks: {
+            label: context => context.dataset.label + ": " + context.parsed.y.toLocaleString(locale) + " Ft",
+          },
+        },
       },
       scales: {
         x: {
-          grid: {
-            display: false,
-          },
-          ticks: {
-            color: axisColor,
-            font: { size: 11 },
-            maxRotation: 45,
-            maxTicksLimit: 10,
-          },
+          display: !!stats, grid: {display: false},
+          ticks: {color: colors.ink, font: {size: 11}, maxRotation: 0, maxTicksLimit: 9},
         },
         y: {
-          grid: {
-            color: gridColor,
-          },
-          ticks: {
-            color: axisColor,
-            font: { size: 11 },
-            callback: function (value) {
-              return value.toLocaleString(getLocale()) + " Ft";
-            },
-          },
-          suggestedMin: hasData ? stats.min - 50 : 0,
-          suggestedMax: hasData ? stats.max + 50 : 2000, // Reasonable default for empty chart axis
+          display: !!stats, grid: {color: colors.grid}, grace: "6%",
+          ticks: {color: colors.ink, font: {size: 11}, precision: 0,
+            callback: value => value.toLocaleString(locale) + " Ft"},
         },
       },
     },
-    plugins: [
-      noDataPlugin,
-      {
-        // Custom plugin: draw min/max reference lines
-        id: "refLines",
-        afterDraw(chart) {
-          if (!hasData) return;
-          
-          const {
-            ctx,
-            chartArea: { left, right },
-            scales: { y },
-          } = chart;
-
-          // Min line
-          const minY = y.getPixelForValue(stats.min);
-          ctx.save();
-          ctx.beginPath();
-          ctx.setLineDash([6, 4]);
-          ctx.strokeStyle = chartPalette(g_currentTheme === "dark").lines[1];
-          ctx.lineWidth = 1.5;
-          ctx.moveTo(left, minY);
-          ctx.lineTo(right, minY);
-          ctx.stroke();
-
-          // Min label (below the min line)
-          ctx.fillStyle = chartPalette(g_currentTheme === "dark").lines[1];
-          ctx.font = "bold 10px sans-serif";
-          ctx.textAlign = "right";
-          ctx.fillText(
-            `${t.min}: ${stats.min.toLocaleString(getLocale())} Ft`,
-            right - 4,
-            minY + 14
-          );
-
-          // Max line
-          const maxY = y.getPixelForValue(stats.max);
-          ctx.beginPath();
-          ctx.strokeStyle = chartPalette(g_currentTheme === "dark").high;
-          ctx.moveTo(left, maxY);
-          ctx.lineTo(right, maxY);
-          ctx.stroke();
-
-          // Max label (above the max line)
-          ctx.fillStyle = chartPalette(g_currentTheme === "dark").high;
-          ctx.fillText(
-            `${t.max}: ${stats.max.toLocaleString(getLocale())} Ft`,
-            right - 4,
-            maxY - 5
-          );
-
-          ctx.restore();
-        },
+    plugins: [{
+      id: "noDataText",
+      afterDraw(chart) {
+        if (chart.isDatasetVisible(0) || chart.isDatasetVisible(1) || chart.isDatasetVisible(2)) return;
+        const {ctx, width, height} = chart;
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.font = "14px sans-serif";
+        ctx.fillStyle = chartPalette(g_currentTheme === "dark").ink;
+        ctx.fillText(t.noData, width / 2, height / 2);
+        ctx.restore();
       },
-    ],
+    }],
   });
-
-  // expose instance on the canvas for extra safety/debugging
-  try { canvas._tptChart = g_chartInstance; } catch (e) { /* ignore */ }
+  canvas._tptChart = g_chartInstance;
 }
 
 // ── Remove Tracker ───────────────────────────
 
 function removePriceTracker() {
+  g_updateHistory = null;
   // Destroy chart instance if present to avoid orphaned canvases
   try {
     if (g_chartInstance && typeof g_chartInstance.destroy === 'function') {
@@ -1252,7 +977,7 @@ browser.runtime.onMessage.addListener((message) => {
     if (!container) return;
     const existingPanel = container.querySelector("#tpt-alerts-panel");
     if (!existingPanel) return;
-    buildAlertsPanel(tpnc, null).then((newPanel) => {
+    buildAlertsPanel(tpnc, Number(container.dataset.alertPrice) || null).then((newPanel) => {
       existingPanel.replaceWith(newPanel);
     }).catch(console.error);
   }
@@ -1302,7 +1027,7 @@ function startObserver() {
       g_debounceTimer = setTimeout(() => {
         if (g_isInjecting) return;
         
-        container.remove();
+        removePriceTracker();
         injectPriceTracker();
       }, 200);
     }
@@ -1323,7 +1048,29 @@ function stopObserver() {
 
 // ── Init — check stored state on page load ───
 
-browser.storage.local.get("extensionEnabled").then((result) => {
+let g_historyDays = 30;
+let g_includeCard = true;
+let g_updateHistory = null;
+
+function applyPreferences(values) {
+  const days = "historyDays" in values ? TptHistory.range(values.historyDays) : g_historyDays;
+  const include = "includeClubcard" in values ? values.includeClubcard !== false : g_includeCard;
+  if (values.chartTheme === "light" || values.chartTheme === "dark") {
+    if (values.chartTheme !== g_currentTheme) applyTheme(values.chartTheme);
+  }
+  if (days === g_historyDays && include === g_includeCard) return;
+  g_historyDays = days;
+  g_includeCard = include;
+  g_updateHistory?.();
+}
+
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  applyPreferences(Object.fromEntries(Object.entries(changes).map(([key, change]) => [key, change.newValue])));
+});
+
+browser.storage.local.get(["extensionEnabled", "historyDays", "includeClubcard", "chartTheme"]).then((result) => {
+  applyPreferences(result);
   g_isEnabled = result.extensionEnabled ?? true;
 
   if (g_isEnabled) {
@@ -1342,15 +1089,7 @@ setInterval(() => {
   if (currentTpnc !== lastTpnc) {
     lastTpnc = currentTpnc;
     
-    // Only remove and re-inject if the product ID actually changed.
-    // If we just navigated to a different section of the same product, keep it.
-    const oldContainer = document.getElementById(CONTAINER_ID);
-    if (oldContainer) {
-       // If the ID changed, we must replace the tracker
-       if (currentTpnc) {
-          oldContainer.remove();
-       }
-    }
+    if (document.getElementById(CONTAINER_ID)?.dataset.tpnc !== currentTpnc) removePriceTracker();
 
     if (g_isEnabled && currentTpnc) {
       // Give React/Angular a moment to render the new page content

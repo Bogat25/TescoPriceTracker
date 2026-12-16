@@ -372,3 +372,16 @@ input:checked + .slider:before { transform: translateX(16px); }
 .popup-hex-bg {opacity:.46;}
 button:focus-visible,a:focus-visible {outline:2px solid var(--clr-accent);outline-offset:2px;}
 [data-theme="dark"] .popup-header-logo img {background:white;border-radius:6px;padding:2px;}
+
+.history-setting {gap:8px;}
+.history-setting select {
+  font:inherit;
+  font-size:13px;
+  font-weight:600;
+  color:var(--clr-text);
+  background:var(--clr-surface-alt);
+  padding:7px;
+  border:1px solid var(--clr-border);
+  border-radius:7px;
+}
+.history-setting select:focus-visible {outline:2px solid var(--clr-accent);outline-offset:2px;}

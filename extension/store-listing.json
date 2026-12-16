@@ -45,8 +45,8 @@
   },
 
   "version_notes": {
-    "en": "v1.3.0\n• Updated the popup, chart and alerts to match Price Tracker.\n• Improved dark mode contrast and support for both Tesco Hungary product URL formats.",
-    "hu": "v1.3.0\n• A felugró ablak, a grafikon és a riasztások a Price Tracker megjelenését követik.\n• Jobb kontraszt sötét módban, a Tesco mindkét termékoldal-típusának támogatásával."
+    "en": "v1.4.0\n• Choose 7, 30, 90 or 180 days or all available history in the chart or popup.\n• Compare daily best prices with or without Clubcard, export CSV and open the product on Price Tracker.",
+    "hu": "v1.4.0\n• Válassz 7, 30, 90 vagy 180 napos időszakot vagy a teljes árelőzményt a grafikonon vagy a felugró ablakban.\n• Hasonlítsd össze a napi legjobb árakat Clubcarddal vagy anélkül, töltsd le az adatokat CSV-ben, vagy nyisd meg a terméket a Price Trackeren."
   },
 
   "promo_tile_summary": {
