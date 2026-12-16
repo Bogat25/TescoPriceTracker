@@ -117,6 +117,7 @@
     min-width:2px;
     border-radius:inherit;
     background:var(--brand);
+    &.st-band-empty { min-width:0; }
   }
 }
 @container page (max-width:480px) {

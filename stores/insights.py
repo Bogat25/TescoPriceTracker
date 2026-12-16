@@ -220,9 +220,10 @@ def compute_store_insights(store_id: str, today: date) -> dict:
             "date_30d_ago": month_ago_s,
         },
         "home_trends": {item["ref"]: trends[item["ref"]] for item in (price_drops or top_discounts)[:8]},
+        # Every range is listed, empty ones too, so the chart never skips a step.
         "discount_bands": [
-            {"min_pct": lower, "count": discount_counts[lower]} for lower in sorted(discount_counts, reverse=True)
-        ],
+            {"min_pct": lower, "count": discount_counts[lower]} for lower in range(70, -1, -10)
+        ] if discount_counts else [],
         "top_discounts": top_discounts[:LIST_LIMIT],
         "price_drops": price_drops[:LIST_LIMIT],
     }

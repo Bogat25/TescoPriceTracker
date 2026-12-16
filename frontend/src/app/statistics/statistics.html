@@ -224,10 +224,10 @@
                 <span class="st-band-label">
                   @if (band.min_pct === 70) { 70%+ }
                   @else if (band.min_pct === 0) { &lt;10% }
-                  @else { {{ band.min_pct }}–{{ band.min_pct + 9.9 | number:'1.1-1' }}% }
+                  @else { {{ band.min_pct }}-{{ band.min_pct + 9.9 | number:'1.1-1' }}% }
                 </span>
                 <span class="st-band-track" aria-hidden="true">
-                  <span [style.width.%]="band.count * 100 / largestBand()"></span>
+                  <span [class.st-band-empty]="!band.count" [style.width.%]="band.count * 100 / largestBand()"></span>
                 </span>
                 <strong>{{ band.count | number }}</strong>
               </li>

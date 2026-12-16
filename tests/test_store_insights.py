@@ -230,6 +230,7 @@ def test_discount_bands_count_every_product_at_its_best_price(monkeypatch):
     assert len(report["top_discounts"]) == insights.LIST_LIMIT
     assert report["discount_bands"] == [
         {"min_pct": 70, "count": 2}, {"min_pct": 60, "count": 4},
-        {"min_pct": 50, "count": 1}, {"min_pct": 10, "count": 2},
+        {"min_pct": 50, "count": 1}, {"min_pct": 40, "count": 0},
+        {"min_pct": 30, "count": 0}, {"min_pct": 20, "count": 0}, {"min_pct": 10, "count": 2},
         {"min_pct": 0, "count": insights.LIST_LIMIT + 1},
     ]
