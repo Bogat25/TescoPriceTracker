@@ -68,6 +68,41 @@ def test_store_insights_single_pass(monkeypatch):
     assert data["price_channels"]["loyalty_vs_regular_pct"] == -12.5
 
 
+def index_of(*products):
+    index = insights.PriceIndex()
+    for prices in products:
+        index.add(prices)
+    return {point["date"]: point["index"] for point in index.points()}
+
+
+def test_price_index_ignores_which_products_were_read():
+    # Only the expensive product has been read on the last day (a scrape still
+    # running). A plain average would jump from 550 to 1000.
+    cheap = [("2026-09-15", 100.0), ("2026-09-16", 100.0)]
+    dear = [("2026-09-15", 1000.0), ("2026-09-16", 1000.0), ("2026-09-17", 1000.0)]
+    assert index_of(cheap, dear) == {"2026-09-15": 100.0, "2026-09-16": 100.0, "2026-09-17": 100.0}
+    # A new expensive product does not move it either.
+    assert index_of(cheap, [("2026-09-16", 9000.0)])["2026-09-16"] == 100.0
+
+
+def test_price_index_follows_price_changes_of_the_same_products():
+    index = index_of(
+        [("2026-09-15", 100.0), ("2026-09-16", 110.0), ("2026-09-17", 110.0)],
+        # Not read on the 16th, so its change counts on the day it is seen.
+        [("2026-09-15", 100.0), ("2026-09-17", 79.0)],
+    )
+    assert index == {"2026-09-15": 100.0, "2026-09-16": 105.0, "2026-09-17": 94.5}
+
+
+def test_price_index_drops_prices_that_are_too_old():
+    # After a gap longer than the carry window the product starts afresh.
+    steady = [((date(2026, 7, 1) + timedelta(days=n)).isoformat(), 100.0) for n in range(60)]
+    index = index_of(steady, [("2026-07-01", 100.0), ("2026-08-29", 500.0)])
+    assert set(index.values()) == {100.0}
+    assert index_of([("2026-07-01", 100.0), ("2026-08-29", 500.0), ("2026-08-30", 550.0)])["2026-08-30"] == 110.0
+    assert index_of([("not a day", 5.0)]) == {}
+
+
 def test_empty_store_does_not_fail(monkeypatch):
     install(monkeypatch, auchan=HistoryAdapter("auchan", []))
     data = insights.compute_store_insights("auchan", TODAY)

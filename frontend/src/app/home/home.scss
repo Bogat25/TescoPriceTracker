@@ -178,6 +178,19 @@ h3 {
 .table-panel {
   overflow: hidden;
 }
+/* Room for the header and four rows while the prices load, so the panels
+   below do not jump. The other widths are in the container rules. */
+.table-panel.pending {
+  min-height: 297px;
+  display: grid;
+  place-items: center;
+}
+.drops .heading {
+  min-height: 40px;
+}
+.more.waiting {
+  visibility: hidden;
+}
 .message {
   padding: 24px;
   text-align: center;
@@ -367,6 +380,9 @@ dialog {
     grid-row: 1;
     margin-bottom: 0;
   }
+  .table-panel.pending {
+    min-height: 502px;
+  }
   .categories-panel {
     grid-column: 2;
     grid-row: 1;
@@ -439,6 +455,12 @@ dialog {
   }
   small {
     display: block;
+  }
+  .drops .heading {
+    min-height: 75px;
+  }
+  .table-panel.pending {
+    min-height: 320px;
   }
   .filters {
     width: 100%;
