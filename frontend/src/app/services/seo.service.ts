@@ -28,6 +28,8 @@ export class SeoService {
   private readonly meta = inject(Meta);
   private readonly translation = inject(TranslationService);
   private lastPath: string | null = null;
+  /** The page whose head the server already wrote (see keepServedHead). */
+  private servedPage: string | null = null;
 
   /** The page language, which the address decides (see TranslationService). */
   get lang(): Lang {
@@ -42,7 +44,9 @@ export class SeoService {
   }
 
   start(): void {
-    this.updateFromRoute();
+    // Only a head written by the server has a canonical link at this point.
+    this.servedPage = this.document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? null;
+    if (!this.servedPage) this.updateFromRoute();
     this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
       .subscribe(() => this.updateFromRoute());
@@ -90,6 +94,7 @@ export class SeoService {
     const path = this.router.url.split(/[?#]/, 1)[0];
     if (path === this.lastPath) return;
     this.lastPath = path;
+    if (this.keepServedHead(path)) return;
     this.setStructuredData(null);
     let current = this.route.snapshot;
     while (current.firstChild) current = current.firstChild;
@@ -101,6 +106,27 @@ export class SeoService {
       path,
       robots: current.data['robots'],
     });
+  }
+
+  /**
+   * Product and category pages arrive with their own title, description and
+   * price data (stores/page_meta.py). The route only knows a general title, so
+   * the served head stays until the page has loaded its data, and for good
+   * when that fails: a visitor or crawler then still gets the right one.
+   */
+  private keepServedHead(path: string): boolean {
+    const served = this.servedPage;
+    this.servedPage = null;
+    return served !== null && this.decoded(served) === this.decoded(this.url(path));
+  }
+
+  /** The server and the router escape some characters differently. */
+  private decoded(url: string): string {
+    try {
+      return decodeURIComponent(url);
+    } catch {
+      return url;
+    }
   }
 
   private normalisePath(path: string): string {
