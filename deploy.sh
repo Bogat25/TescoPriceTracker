@@ -82,7 +82,7 @@ if [[ "$SKIP_EXTENSION" == "false" ]]; then
   if [[ "$PUBLISH_EXTENSION" == "true" ]]; then
     echo ""
     echo "▶  Publishing extension to browser stores…"
-    node publish.js
+    node publish.js --yes
     echo "  ✓ Extension publish complete"
   fi
 

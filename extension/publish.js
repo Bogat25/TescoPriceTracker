@@ -1,453 +1,177 @@
-// =============================================================
-// publish.js — Publish Tesco Price Tracker to browser stores
-// =============================================================
-// Zero external dependencies — uses only built-in Node.js modules.
-// Reads ALL credentials from extension/.env (same file as build.js).
-// Gracefully skips any store whose credentials are not filled in.
+// Releases the extension to the browser stores.
 //
-// Usage:
-//   node publish.js            — publish to all stores
-//   node publish.js chrome     — Chrome only
-//   node publish.js firefox    — Firefox only
-//   node publish.js edge       — Edge only
+//   node publish.js status                 which version is live in each store
+//   node publish.js check                  build and check the packages, send nothing
+//   node publish.js                        send this version to every store
+//   node publish.js firefox edge           only to these
+//   node publish.js --yes                  do not ask before sending
 //
-// Run AFTER: node build.js
-//
-// ── Where to get credentials ─────────────────────────────────
-//   Chrome  → https://developer.chrome.com/docs/webstore/using-api/
-//   Firefox → https://addons.mozilla.org/developers → API Keys
-//   Edge    → https://partner.microsoft.com/dashboard → API Access
-// =============================================================
+// A store without keys in .env gets the steps for uploading by hand instead.
+// Each store is one file in release/stores. How to get the keys: RELEASING.md.
 
-const https  = require('https');
-const fs     = require('fs');
-const path   = require('path');
-const crypto = require('crypto');
+const { execFileSync } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+const readline = require("node:readline/promises");
+const { addresses, build, loadEnv, zipPath } = require("./build.js");
 
-// ── Load store-listing.json ───────────────────────────────────
-function loadListing() {
-  const p = path.resolve(__dirname, 'store-listing.json');
-  if (!fs.existsSync(p)) return null;
-  try { return JSON.parse(fs.readFileSync(p, 'utf-8')); }
-  catch (e) { console.warn('  ⚠  Could not parse store-listing.json:', e.message); return null; }
-}
+const STORES = Object.fromEntries(fs.readdirSync(path.join(__dirname, "release", "stores")).sort()
+  .map((file) => [path.basename(file, ".js"), require(`./release/stores/${file}`)]));
 
-// ── Load .env ────────────────────────────────────────────────
-function loadEnv() {
-  const envPath = path.resolve(__dirname, '.env');
-  if (!fs.existsSync(envPath)) {
-    console.error('ERROR: .env file not found.');
-    process.exit(1);
+const readJson = (...name) => JSON.parse(fs.readFileSync(path.join(__dirname, ...name), "utf8"));
+const missingKeys = (store, env) => store.keys.filter((key) => !env[key]);
+const message = (error) => error.cause?.message ?? error.message;
+
+/** 1 when a is newer than b, -1 when it is older, 0 when they are the same. */
+function compare(a, b) {
+  const [left, right] = [a, b].map((version) => version.split(".").map(Number));
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    const difference = (left[i] ?? 0) - (right[i] ?? 0);
+    if (difference) return Math.sign(difference);
   }
-  const env = {};
-  for (const line of fs.readFileSync(envPath, 'utf-8').split('\n')) {
-    const t = line.trim();
-    if (!t || t.startsWith('#')) continue;
-    const eq = t.indexOf('=');
-    if (eq === -1) continue;
-    env[t.slice(0, eq).trim()] = t.slice(eq + 1).trim();
-  }
-  return env;
+  return 0;
 }
 
-// ── Read version from manifest ────────────────────────────────
-function getVersion() {
-  return JSON.parse(fs.readFileSync(path.resolve(__dirname, 'manifest.json'), 'utf-8')).version;
+/** Every file the manifest and its pages name, so a renamed file cannot ship half broken. */
+function referencedFiles(dir) {
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8"));
+  const files = [
+    ...Object.values(manifest.icons), ...Object.values(manifest.action.default_icon), manifest.action.default_popup,
+    ...(manifest.background.scripts ?? [manifest.background.service_worker]),
+    ...manifest.content_scripts.flatMap((script) => [...script.js, ...script.css]),
+    ...manifest.web_accessible_resources.flatMap((entry) => entry.resources),
+  ];
+  const popup = manifest.action.default_popup;
+  const html = fs.readFileSync(path.join(dir, popup), "utf8");
+  for (const [, link] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) files.push(path.posix.join(path.posix.dirname(popup), link));
+  return [...new Set(files)];
 }
 
-// ── HTTP helpers ─────────────────────────────────────────────
-function httpRequest(options, bodyBuf) {
-  return new Promise((resolve, reject) => {
-    const req = https.request(options, res => {
-      const chunks = [];
-      res.on('data', c => chunks.push(c));
-      res.on('end', () => {
-        const raw = Buffer.concat(chunks).toString('utf-8');
-        if (res.statusCode >= 400) {
-          reject(new Error(`HTTP ${res.statusCode} ${res.statusMessage}: ${raw}`));
-          return;
-        }
-        try { resolve({ status: res.statusCode, body: JSON.parse(raw) }); }
-        catch { resolve({ status: res.statusCode, body: raw }); }
-      });
-    });
-    req.on('error', reject);
-    if (bodyBuf && bodyBuf.length) req.write(bodyBuf);
-    req.end();
-  });
-}
-
-function postForm(urlStr, params) {
-  const body = new URLSearchParams(params).toString();
-  const u = new URL(urlStr);
-  return httpRequest({
-    hostname: u.hostname,
-    path: u.pathname + u.search,
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-      'Content-Length': Buffer.byteLength(body),
-    },
-  }, Buffer.from(body));
-}
-
-function putBinary(urlStr, data, contentType, token, extraHeaders = {}) {
-  const u = new URL(urlStr);
-  return httpRequest({
-    hostname: u.hostname,
-    path: u.pathname + u.search,
-    method: 'PUT',
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': contentType,
-      'Content-Length': data.length,
-      ...extraHeaders,
-    },
-  }, data);
-}
-
-function postBinary(urlStr, data, contentType, token) {
-  const u = new URL(urlStr);
-  return httpRequest({
-    hostname: u.hostname,
-    path: u.pathname + u.search,
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': contentType,
-      'Content-Length': data.length,
-    },
-  }, data);
-}
-
-function postJson(urlStr, body, token) {
-  const buf = Buffer.from(JSON.stringify(body));
-  const u = new URL(urlStr);
-  return httpRequest({
-    hostname: u.hostname,
-    path: u.pathname + u.search,
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      'Content-Length': buf.length,
-    },
-  }, buf);
-}
-
-function postEmpty(urlStr, token) {
-  const u = new URL(urlStr);
-  return httpRequest({
-    hostname: u.hostname,
-    path: u.pathname + u.search,
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Length': 0,
-    },
-  }, Buffer.alloc(0));
-}
-
-function buildMultipart(fields, fileName, fileData) {
-  const boundary = '----PublishBoundary' + crypto.randomBytes(8).toString('hex');
-  const parts = [];
-
-  for (const [key, value] of Object.entries(fields)) {
-    parts.push(Buffer.from(
-      `--${boundary}\r\n` +
-      `Content-Disposition: form-data; name="${key}"\r\n\r\n` +
-      `${value}\r\n`
-    ));
-  }
-  parts.push(Buffer.from(
-    `--${boundary}\r\n` +
-    `Content-Disposition: form-data; name="upload"; filename="${fileName}"\r\n` +
-    `Content-Type: application/zip\r\n\r\n`
-  ));
-  parts.push(fileData);
-  parts.push(Buffer.from(`\r\n--${boundary}--\r\n`));
-
-  return { body: Buffer.concat(parts), boundary };
-}
-
-function postMultipart(urlStr, fields, fileName, fileData, token) {
-  const { body, boundary } = buildMultipart(fields, fileName, fileData);
-  const u = new URL(urlStr);
-  return httpRequest({
-    hostname: u.hostname,
-    path: u.pathname + u.search,
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': `multipart/form-data; boundary=${boundary}`,
-      'Content-Length': body.length,
-    },
-  }, body);
-}
-
-// ── Chrome Web Store ─────────────────────────────────────────
-// Get credentials at: https://developer.chrome.com/docs/webstore/using-api/
-// Required .env vars:
-//   CHROME_EXTENSION_ID     — from the Web Store developer dashboard
-//   CHROME_CLIENT_ID        — Google OAuth 2.0 client ID (Desktop app type)
-//   CHROME_CLIENT_SECRET    — matching client secret
-//   CHROME_REFRESH_TOKEN    — long-lived refresh token (run OAuth flow once)
-
-async function publishChrome(env) {
-  const id      = env.CHROME_EXTENSION_ID;
-  const cid     = env.CHROME_CLIENT_ID;
-  const secret  = env.CHROME_CLIENT_SECRET;
-  const refresh = env.CHROME_REFRESH_TOKEN;
-
-  if (!id || !cid || !secret || !refresh) {
-    console.log('  ⏭  Chrome: credentials not set in .env — skipping');
-    return;
-  }
-
-  const zipPath = path.resolve(__dirname, 'dist', 'tesco-price-tracker-chrome.zip');
-  if (!fs.existsSync(zipPath)) {
-    throw new Error('Chrome ZIP missing — run node build.js first.');
-  }
-
-  console.log('\n── Chrome Web Store ──');
-
-  // 1. Exchange refresh token for access token
-  const tokenRes = await postForm('https://oauth2.googleapis.com/token', {
-    client_id:     cid,
-    client_secret: secret,
-    refresh_token: refresh,
-    grant_type:    'refresh_token',
-  });
-  const token = tokenRes.body.access_token;
-  if (!token) throw new Error('Chrome: could not get access token');
-
-  // 2. Upload ZIP
-  const zipData = fs.readFileSync(zipPath);
-  const upRes = await putBinary(
-    `https://www.googleapis.com/upload/chromewebstore/v1.1/items/${id}`,
-    zipData,
-    'application/zip',
-    token,
-    { 'X-Goog-Upload-Protocol': 'raw' }
-  );
-  if (upRes.body.uploadState && upRes.body.uploadState !== 'SUCCESS') {
-    throw new Error(`Chrome upload failed: ${JSON.stringify(upRes.body)}`);
-  }
-  console.log('  ✓ ZIP uploaded');
-
-  // 3. Publish
-  await postJson(
-    `https://www.googleapis.com/chromewebstore/v1.1/items/${id}/publish`,
-    {},
-    token
-  );
-  console.log('  ✓ Published to Chrome Web Store');
-}
-
-// ── Firefox AMO ──────────────────────────────────────────────
-
-// Patch listing metadata: summary, description, homepage, support info.
-// AMO API v5 supports translatable fields as {"en-US": "...", "hu": "..."}.
-async function patchFirefoxListing(extId, listing, jwt) {
-  const patch = {};
-
-  if (listing.summary) {
-    patch.summary = {};
-    if (listing.summary.en) patch.summary['en-US'] = listing.summary.en;
-    if (listing.summary.hu) patch.summary['hu']    = listing.summary.hu;
-  }
-  if (listing.description_html) {
-    patch.description = {};
-    if (listing.description_html.en) patch.description['en-US'] = listing.description_html.en;
-    if (listing.description_html.hu) patch.description['hu']    = listing.description_html.hu;
-  }
-  if (listing.homepage)     patch.homepage     = listing.homepage;
-  if (listing.support_url)  patch.support_url  = listing.support_url;
-  if (listing.support_email) patch.support_email = listing.support_email;
-
-  const buf = Buffer.from(JSON.stringify(patch));
-  const patchUrl = `https://addons.mozilla.org/api/v5/addons/addon/${encodeURIComponent(extId)}/`;
-  const u = new URL(patchUrl);
-  await httpRequest({
-    hostname: u.hostname,
-    path: u.pathname,
-    method: 'PATCH',
-    headers: {
-      'Authorization': `JWT ${jwt}`,
-      'Content-Type': 'application/json',
-      'Content-Length': buf.length,
-    },
-  }, buf);
-  console.log('  ✓ Listing metadata updated (summary, description, homepage)');
-}
-
-// Get credentials at: https://addons.mozilla.org/developers → Tools → Manage API Keys
-// Required .env vars:
-//   FIREFOX_EXTENSION_ID — your add-on's slug or GUID (e.g. tesco-tracker@gavaller.com)
-//   FIREFOX_API_KEY      — JWT issuer (shown as "User" in AMO API Key page)
-//   FIREFOX_API_SECRET   — JWT secret
-
-function makeFirefoxJwt(apiKey, apiSecret) {
-  const b64url = buf => buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
-  const header  = b64url(Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));
-  const payload = b64url(Buffer.from(JSON.stringify({
-    iss: apiKey,
-    jti: crypto.randomBytes(16).toString('hex'),
-    iat: Math.floor(Date.now() / 1000),
-    exp: Math.floor(Date.now() / 1000) + 300,
-  })));
-  const sig = b64url(crypto.createHmac('sha256', apiSecret).update(`${header}.${payload}`).digest());
-  return `${header}.${payload}.${sig}`;
-}
-
-async function publishFirefox(env) {
-  const extId     = env.FIREFOX_EXTENSION_ID;
-  const apiKey    = env.FIREFOX_API_KEY;
-  const apiSecret = env.FIREFOX_API_SECRET;
-
-  if (!extId || !apiKey || !apiSecret) {
-    console.log('  ⏭  Firefox: credentials not set in .env — skipping');
-    return;
-  }
-
-  const version = getVersion();
-  const zipPath = path.resolve(__dirname, 'dist', 'tesco-price-tracker-firefox.zip');
-  if (!fs.existsSync(zipPath)) {
-    throw new Error('Firefox ZIP missing — run node build.js first.');
-  }
-
-  console.log('\n── Firefox AMO ──');
-
-  const jwt      = makeFirefoxJwt(apiKey, apiSecret);
-  const zipData  = fs.readFileSync(zipPath);
-
-  // Step 1: Upload the file and get a UUID
-  const uploadRes = await postMultipart(
-    'https://addons.mozilla.org/api/v5/addons/upload/',
-    { channel: 'listed' },
-    'extension.zip',
-    zipData,
-    jwt
-  );
-  const uuid = uploadRes.body.uuid;
-  if (!uuid) throw new Error(`Firefox upload failed: ${JSON.stringify(uploadRes.body)}`);
-  console.log('  ✓ File uploaded, uuid:', uuid);
-
-  // Step 2: Create / update the version
-  const versionUrl = `https://addons.mozilla.org/api/v5/addons/${encodeURIComponent(extId)}/versions/${version}/`;
-  const u = new URL(versionUrl);
-  const body = Buffer.from(JSON.stringify({ upload: uuid }));
-  await httpRequest({
-    hostname: u.hostname,
-    path: u.pathname,
-    method: 'PUT',
-    headers: {
-      'Authorization': `JWT ${jwt}`,
-      'Content-Type': 'application/json',
-      'Content-Length': body.length,
-    },
-  }, body);
-  console.log('  ✓ Version submitted to Firefox AMO (enters review queue)');
-
-  // Step 3: Update listing metadata (summary, description, homepage) via PATCH
-  const listing = loadListing();
-  if (listing) {
-    await patchFirefoxListing(extId, listing, makeFirefoxJwt(apiKey, apiSecret));
-  } else {
-    console.log('  ℹ  store-listing.json not found — skipping metadata update');
-  }
-}
-
-// ── Edge Add-ons ─────────────────────────────────────────────
-// Get credentials at: https://partner.microsoft.com/dashboard →
-//   Extensions → your extension → Publish → API Access → Create API credentials
-// Required .env vars:
-//   EDGE_PRODUCT_ID     — the product ID shown on the dashboard
-//   EDGE_CLIENT_ID      — Azure AD app client ID
-//   EDGE_CLIENT_SECRET  — Azure AD app client secret
-//   EDGE_TENANT_ID      — Azure AD tenant ID (or "common")
-
-async function publishEdge(env) {
-  const productId    = env.EDGE_PRODUCT_ID;
-  const clientId     = env.EDGE_CLIENT_ID;
-  const clientSecret = env.EDGE_CLIENT_SECRET;
-  const tenantId     = env.EDGE_TENANT_ID;
-
-  if (!productId || !clientId || !clientSecret || !tenantId) {
-    console.log('  ⏭  Edge: credentials not set in .env — skipping');
-    return;
-  }
-
-  const zipPath = path.resolve(__dirname, 'dist', 'tesco-price-tracker-edge.zip');
-  if (!fs.existsSync(zipPath)) {
-    throw new Error('Edge ZIP missing — run node build.js first.');
-  }
-
-  console.log('\n── Edge Add-ons ──');
-
-  // 1. Get Azure AD access token (client credentials flow)
-  const tokenRes = await postForm(
-    `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/token`,
-    {
-      client_id:     clientId,
-      client_secret: clientSecret,
-      scope:         'https://api.addons.microsoftedge.microsoft.com/.default',
-      grant_type:    'client_credentials',
+/** Builds the packages and returns what is wrong with them. */
+function checkPackages(stores, version, notes, env) {
+  const problems = [];
+  if (!/^\d+\.\d+\.\d+$/.test(version)) problems.push(`The version in manifest.json must look like 1.2.3, it is ${version}`);
+  if (notes.version !== version) problems.push(`release/notes.json describes ${notes.version}, manifest.json is ${version}`);
+  if (!notes.en?.trim() || !notes.hu?.trim()) problems.push("release/notes.json needs text in both languages");
+  const { changed } = addresses(env);
+  if (changed.length) problems.push(`.env changes ${changed.join(", ")}, a release must use the public addresses`);
+  for (const platform of new Set(stores.map((store) => store.package))) {
+    const zip = build(platform);
+    const dir = path.join(path.dirname(zip), platform);
+    for (const file of referencedFiles(dir)) {
+      if (!fs.existsSync(path.join(dir, file))) problems.push(`${platform}: ${file} is missing`);
     }
-  );
-  const token = tokenRes.body.access_token;
-  if (!token) throw new Error('Edge: could not get access token');
-
-  // 2. Upload ZIP package
-  const zipData = fs.readFileSync(zipPath);
-  await postBinary(
-    `https://api.addons.microsoftedge.microsoft.com/v1/products/${productId}/submissions/draft/package`,
-    zipData,
-    'application/zip',
-    token
-  );
-  console.log('  ✓ ZIP uploaded');
-
-  // 3. Publish submission
-  await postEmpty(
-    `https://api.addons.microsoftedge.microsoft.com/v1/products/${productId}/submissions`,
-    token
-  );
-  console.log('  ✓ Submitted to Edge Add-ons');
+  }
+  return problems;
 }
 
-// ── Main ─────────────────────────────────────────────────────
-async function main() {
-  const args   = process.argv.slice(2);
-  const stores = args.length ? args : ['chrome', 'firefox', 'edge'];
+/** Only reviewed code goes to visitors: the files must be the same as on GitHub's master. */
+function checkSource() {
+  const git = (...args) => execFileSync("git", args, { cwd: __dirname, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  const sources = [".", "../frontend/src/styles.css", "../frontend/public/fonts"];
+  try {
+    git("fetch", "--quiet", "origin", "master");
+  } catch {
+    return ["Could not fetch origin/master to compare with"];
+  }
+  const changed = [
+    ...git("diff", "--name-only", "origin/master", "--", ...sources).split("\n"),
+    ...git("ls-files", "--others", "--exclude-standard", "--", ".").split("\n"),
+  ].filter(Boolean);
+  return changed.length ? [`These files differ from master on GitHub, merge or pull first: ${changed.join(", ")}`] : [];
+}
 
-  console.log('Tesco Price Tracker — Publish to Stores');
-  console.log('─'.repeat(40));
-  console.log(`  Version : ${getVersion()}`);
-  console.log(`  Stores  : ${stores.join(', ')}`);
-
-  const env = loadEnv();
-  let anyError = false;
-
+async function status(stores, version, env) {
+  console.log(`This folder: ${version}\n`);
   for (const store of stores) {
-    try {
-      if      (store === 'chrome')  await publishChrome(env);
-      else if (store === 'firefox') await publishFirefox(env);
-      else if (store === 'edge')    await publishEdge(env);
-      else console.warn(`  ⚠  Unknown store: ${store}`);
-    } catch (err) {
-      console.error(`  ✗  ${store}: ${err.message}`);
-      anyError = true;
+    const live = await store.live().catch((error) => `unknown (${message(error)})`);
+    let line = `${store.name.padEnd(24)} ${String(live ?? "not listed").padEnd(8)}`;
+    if (store.review && !missingKeys(store, env).length) {
+      const review = await store.review(env).catch((error) => `state unknown (${message(error)})`);
+      if (review) line += ` next: ${review}`;
     }
-  }
-
-  console.log('\n' + '─'.repeat(40));
-  if (anyError) {
-    console.error('  ✗  Some stores failed — check errors above.');
-    process.exit(1);
-  } else {
-    console.log('  ✓  All done!');
+    console.log(`${line}  ${store.listing}`);
   }
 }
 
-main();
+function manualSteps(store, version, env) {
+  console.log(`\n${store.name}: no ${missingKeys(store, env).join(", ")} in .env, so upload ${version} by hand:
+  1. Open ${store.dashboard}
+  2. Upload ${zipPath(store.package)}
+  3. Paste the texts from release/notes.json, and from release/listing.md if they changed
+  4. Send it for review`);
+}
+
+async function release(names, { yes }) {
+  const env = loadEnv();
+  const { version } = readJson("manifest.json");
+  const notes = readJson("release", "notes.json");
+  const stores = names.map((name) => STORES[name]);
+
+  const problems = [...checkPackages(stores, version, notes, env), ...checkSource()];
+  if (problems.length) throw new Error(problems.join("\n"));
+
+  const waiting = [];
+  for (const store of stores) {
+    const live = await store.live();
+    if (live && compare(version, live) <= 0) console.log(`${store.name}: ${live} is already live, nothing to send`);
+    else waiting.push(store);
+  }
+  const automatic = waiting.filter((store) => !missingKeys(store, env).length);
+  const byHand = waiting.filter((store) => missingKeys(store, env).length);
+
+  let failed = false;
+  if (automatic.length) {
+    console.log(`\nVersion ${version}\n\n${notes.en}\n\n${notes.hu}\n`);
+    if (!yes) {
+      const prompt = readline.createInterface({ input: process.stdin, output: process.stdout });
+      const answer = await prompt.question(`Send ${version} to ${automatic.map((store) => store.name).join(", ")}? (y/N) `);
+      prompt.close();
+      if (!/^y(es)?$/i.test(answer.trim())) {
+        console.log("Nothing was sent.");
+        return;
+      }
+    }
+    for (const store of automatic) {
+      const log = (text) => console.log(`${store.name}: ${text}`);
+      try {
+        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        log(await store.upload({ env, version, notes, log, wait, zip: fs.readFileSync(zipPath(store.package)) }));
+      } catch (error) {
+        // One store being down must not stop the others. Running the command again skips the finished ones.
+        failed = true;
+        log(`FAILED: ${message(error)}`);
+      }
+    }
+  }
+  for (const store of byHand) manualSteps(store, version, env);
+  if (failed) process.exitCode = 1;
+}
+
+async function main(args) {
+  const names = args.filter((arg) => !arg.startsWith("--") && arg !== "status" && arg !== "check");
+  const unknown = [...names.filter((name) => !STORES[name]), ...args.filter((arg) => arg.startsWith("--") && arg !== "--yes")];
+  if (unknown.length) throw new Error(`Unknown: ${unknown.join(", ")}. Stores: ${Object.keys(STORES).join(", ")}`);
+  const chosen = names.length ? names : Object.keys(STORES);
+  const stores = chosen.map((name) => STORES[name]);
+  const { version } = readJson("manifest.json");
+
+  if (args.includes("status")) return status(stores, version, loadEnv());
+  if (args.includes("check")) {
+    const problems = checkPackages(stores, version, readJson("release", "notes.json"), loadEnv());
+    if (problems.length) throw new Error(problems.join("\n"));
+    for (const store of stores) console.log(`${store.name.padEnd(24)} ${zipPath(store.package)}`);
+    console.log(`Version ${version} is ready.`);
+    return;
+  }
+  return release(chosen, { yes: args.includes("--yes") });
+}
+
+module.exports = { STORES, checkPackages, compare, referencedFiles };
+
+if (require.main === module) {
+  main(process.argv.slice(2)).catch((error) => {
+    console.error(message(error));
+    process.exitCode = 1;
+  });
+}
