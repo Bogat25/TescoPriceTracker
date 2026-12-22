@@ -70,6 +70,23 @@ def tesco_switch_middleware():
     return middleware
 
 
+def search_engine_middleware():
+    """Keep JSON answers out of search results.
+
+    robots.txt lets crawlers read /api/prices/, because the pages they render
+    load their products from it. The answers themselves are not pages. The
+    header only stops them from being listed, a page can still use them.
+    """
+
+    async def middleware(request: Request, call_next):
+        response = await call_next(request)
+        if response.headers.get("content-type", "").startswith("application/json"):
+            response.headers["X-Robots-Tag"] = "noindex"
+        return response
+
+    return middleware
+
+
 def resolve_stores(stores: str) -> list:
     try:
         return registry.resolve(stores)

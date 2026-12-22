@@ -1,6 +1,12 @@
 User-agent: *
-Allow: /
+# Every page loads its products and prices from /api/prices/. Google renders
+# pages under these same rules, so without this line it sees "Could not load
+# this product" on all of them. The JSON answers carry X-Robots-Tag: noindex.
+# The longest matching rule wins, and this one comes first for crawlers that
+# use the first match.
+Allow: /api/prices/
 Disallow: /api/
 Disallow: /auth/
+Allow: /
 
 Sitemap: https://price-tracker.gavaller.com/sitemap.xml

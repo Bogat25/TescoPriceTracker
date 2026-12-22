@@ -17,7 +17,7 @@ from routers.internal_catalog import router as internal_catalog_router
 from routers.page_meta_api import router as page_meta_router
 from routers.sitemap_api import router as sitemap_router
 from routers.stores_api import (report_results, resolve_category, resolve_stores, router as stores_router,
-                                tesco_switch_middleware)
+                                search_engine_middleware, tesco_switch_middleware)
 from auth import current_user, optional_current_user
 from stores import categories, insights
 from stores import recommendations as store_recommendations
@@ -34,6 +34,7 @@ app.include_router(sitemap_router)
 app.include_router(page_meta_router)
 
 app.middleware("http")(tesco_switch_middleware())
+app.middleware("http")(search_engine_middleware())
 # Registered last so it runs first: every later middleware/handler logs with the IDs.
 app.middleware("http")(correlation_middleware())
 

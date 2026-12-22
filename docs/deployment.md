@@ -136,14 +136,18 @@ smoke checks cannot see.
 MongoDB: the static pages (`frontend/public/sitemap-pages.xml`),
 `/sitemaps/categories-1.xml` with every category page
 (`/categories/<group>/<department>`), and `/sitemaps/<store>-<n>.xml`, 10,000
-product pages per file for every enabled store. The frontend's nginx proxies both, because robots.txt keeps crawlers out
-of `/api/`. Every page is listed twice, in English and under `/hu` in Hungarian
+product pages per file for every enabled store. The frontend's nginx proxies both, so they sit at the site's root. Every page is listed twice, in English and under `/hu` in Hungarian
 ([ADR 10](adr/0010-language-in-the-url.md)). Check that the index lists a file per store and that one opens:
 
 ```bash
 curl -s https://price-tracker.gavaller.com/sitemap.xml
 curl -s https://price-tracker.gavaller.com/sitemaps/tesco-1.xml | head
 ```
+
+`robots.txt` must keep `Allow: /api/prices/`. The pages load their products from
+there, and Google renders them under the same rules, so blocking it leaves every
+page saying that the product could not be loaded. The JSON answers carry
+`X-Robots-Tag: noindex`, which keeps them out of the results.
 
 Product and category pages (`/products/<tpnc>`, `/o/<ref>`, `/p/<group>`,
 `/categories/<group>/<department>`, and the same under `/hu`) carry their own title, description, canonical link and Product data in
