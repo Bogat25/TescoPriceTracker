@@ -1,658 +1,283 @@
-/* ============================================
-   CONTENT STYLES — Tesco Price Tracker
-   ============================================
-   Styles for the injected price-history chart
-   and statistics panel on Tesco product pages.
-   Uses the Price Tracker website palette.
-   ============================================ */
+/* The panel on Tesco product pages. It follows the website's product page:
+   product-detail.scss (number tiles), product-history.ts (chart card) and
+   store-alert-form.scss (alert card). Colours come from shared/theme.css.
 
-/* ── Main Container ─────────────────────────── */
+   Every rule starts with the container's ID, so Tesco's own styles for
+   buttons, inputs and headings do not win over it. Sizes are in px, because
+   Tesco sets its own root font size. */
 
 #tpt-price-tracker-container {
-  /* Price Tracker theme */
-  --tpt-bg: #fff;
-  --tpt-ink: #142638;
-  --tpt-muted: #536372;
-  --tpt-card-bg: #f4f6f9;
-  --tpt-border: #d7dfe7;
-  --tpt-shadow: transparent;
-  --tpt-accent: #1553ab;
-  --tpt-accent-hover: #103f82;
-  --tpt-on-accent: #fff;
-  --tpt-low: #067150;
-  --tpt-high: #b32636;
-
   position: relative;
-  width: 100%;
-  max-width: 960px;
-  margin: 24px auto;
-  padding: 24px;
-  background: var(--tpt-bg);
-  color: var(--tpt-ink);
-  border: 1px solid var(--tpt-border);
-  border-radius: 8px;
-  box-shadow: 0 2px 8px var(--tpt-shadow);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  box-sizing: border-box;
-  z-index: 100;
+  z-index: 1;
   clear: both;
-}
-
-/* Dark Theme Overrides */
-#tpt-price-tracker-container.tpt-theme-dark {
-  --tpt-bg: #18283b;
-  --tpt-ink: #f6f9ff;
-  --tpt-muted: #b3c6da;
-  --tpt-card-bg: #20334a;
-  --tpt-border: #3a526a;
-  --tpt-accent: #99c6ff;
-  --tpt-accent-hover: #bedaff;
-  --tpt-on-accent: #0d1725;
-  --tpt-low: #70e8bb;
-  --tpt-high: #ff9399;
-}
-
-/* ── Title ──────────────────────────────────── */
-
-.tpt-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--tpt-ink);
-  margin-bottom: 16px;
-  padding-bottom: 12px;
-  border-bottom: 2px solid var(--tpt-accent);
-}
-
-.tpt-icon {
-  width: 20px;
-  height: 20px;
-  color: var(--tpt-accent);
-  flex-shrink: 0;
-}
-
-/* Theme Toggle Button */
-.tpt-theme-toggle {
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 6px;
-  border-radius: 6px;
-  color: var(--tpt-muted);
-  transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.tpt-theme-toggle:hover {
-  background-color: var(--tpt-card-bg);
-  color: var(--tpt-ink);
-}
-
-.tpt-theme-toggle svg {
-  width: 18px;
-  height: 18px;
-}
-
-/* ── Top Row: Image + Stats ─────────────────── */
-
-.tpt-top-row {
-  display: flex;
-  gap: 20px;
-  margin-bottom: 16px;
-  align-items: flex-start;
-}
-
-.tpt-product-image {
-  flex-shrink: 0;
-  width: 120px;
-  height: 120px;
-  border-radius: 8px;
-  border: 1px solid var(--tpt-border);
-  background: var(--tpt-card-bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.tpt-product-image img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
-
-/* ── Chart Wrapper ──────────────────────────── */
-
-.tpt-chart-wrapper {
-  position: relative;
+  box-sizing: border-box;
   width: 100%;
-  height: 260px;
-  margin-bottom: 16px;
-  padding: 8px;
-  background: var(--tpt-card-bg);
-  border-radius: 8px;
-  border: 1px solid var(--tpt-border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  max-width: 1180px;
+  margin: 24px auto;
+  padding: 18px;
+  container: tpt / inline-size;
+  font: 400 14px/1.45 "Price Tracker Inter", Inter, "Segoe UI", Arial, sans-serif;
+  letter-spacing: -0.012em;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  color: var(--text-primary);
+  background: var(--surface-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
 }
 
-.tpt-chart-wrapper.tpt-loading canvas {
-  display: none;
+#tpt-price-tracker-container :is(div, h2, p, button, input, label, a, b, span) {
+  box-sizing: border-box;
+  margin: 0;
+  font-family: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
 }
+#tpt-price-tracker-container :is(div, h2, p) { display: block; }
+#tpt-price-tracker-container [hidden] { display: none !important; }
 
-.tpt-loading-spinner {
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  color: var(--tpt-muted);
-  font-size: 13px;
+#tpt-price-tracker-container h2 {
+  font-size: 18px;
+  font-weight: 680;
+  line-height: 1.3;
+  color: var(--text-primary);
 }
-
-.tpt-chart-wrapper.tpt-loading .tpt-loading-spinner {
-  display: flex;
-}
-
-.spinner {
-  width: 28px;
-  height: 28px;
-  border: 3px solid var(--tpt-border);
-  border-top: 3px solid var(--tpt-accent);
-  border-radius: 50%;
-  animation: tpt-spin 1s linear infinite;
-}
-
-@keyframes tpt-spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-.tpt-chart-wrapper canvas {
-  width: 100% !important;
-  height: 100% !important;
-}
-
-/* ── Stats Grid ─────────────────────────────── */
-
-.tpt-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  flex: 1;
+#tpt-price-tracker-container button {
+  appearance: none;
   min-width: 0;
-}
-
-.tpt-stat-card {
-  background: var(--tpt-card-bg);
-  border: 1px solid var(--tpt-border);
-  border-radius: 6px;
-  padding: 10px;
-  text-align: center;
-  transition: box-shadow 0.2s ease;
-}
-
-.tpt-stat-card:hover {
-  box-shadow: 0 2px 6px var(--tpt-shadow);
-}
-
-.tpt-stat-label {
-  font-size: 10px;
+  min-height: 0;
+  width: auto;
+  padding: 6px 10px;
+  font-size: 13px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  color: var(--tpt-muted);
-  margin-bottom: 3px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: none;
+  cursor: pointer;
 }
-
-.tpt-stat-value {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--tpt-ink);
+#tpt-price-tracker-container button:hover:not(:disabled),
+#tpt-price-tracker-container button[aria-pressed="true"] {
+  color: var(--brand);
+  background: var(--hover-bg);
 }
-
-.tpt-stat-low {
-  color: var(--tpt-low) !important;
+#tpt-price-tracker-container button:disabled { opacity: 0.6; cursor: default; }
+#tpt-price-tracker-container :is(button, input, a):focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
 }
-
-.tpt-stat-high {
-  color: var(--tpt-high) !important;
+#tpt-price-tracker-container a {
+  font-weight: 600;
+  color: var(--brand);
+  text-decoration: none;
 }
+#tpt-price-tracker-container a:hover { text-decoration: underline; text-underline-offset: 3px; }
+#tpt-price-tracker-container .tpt-icon { display: block; flex: none; width: 19px; height: 19px; }
 
-/* ── Footer ─────────────────────────────────── */
-
-.tpt-footer {
-  text-align: center;
-  font-size: 11px;
-  color: var(--tpt-muted);
-  padding-top: 8px;
-  border-top: 1px solid var(--tpt-border);
-}
-
-/* ── Responsive ─────────────────────────────── */
-
-@media (max-width: 600px) {
-  #tpt-price-tracker-container {
-    padding: 14px;
-    margin: 12px auto;
-  }
-
-  .tpt-top-row {
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .tpt-product-image {
-    width: 80px;
-    height: 80px;
-  }
-
-  .tpt-stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .tpt-chart-wrapper {
-    height: 200px;
-  }
-}
-
-/* ── Alerts Panel ─────────────────────────────── */
-
-.tpt-alerts-panel {
-  margin-top: 16px;
-  padding: 14px 16px;
-  border: 1px solid var(--tpt-border);
-  border-radius: 8px;
-  background: var(--tpt-bg);
-}
-
-.tpt-alerts-header {
-  margin-bottom: 12px;
-}
-
-.tpt-alerts-title {
+/* Header */
+#tpt-price-tracker-container .tpt-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--tpt-ink);
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 14px;
 }
-
-.tpt-alerts-title svg {
-  color: var(--tpt-accent);
-  flex-shrink: 0;
+#tpt-price-tracker-container .tpt-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-right: auto;
+  font-size: 20px;
+  font-weight: 690;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
 }
-
-/* Login prompt */
-.tpt-alerts-login {
-  text-align: center;
-  padding: 12px 0;
-}
-
-.tpt-alerts-login-text {
-  font-size: 12px;
-  color: var(--tpt-muted);
-  margin-bottom: 10px;
-}
-
-.tpt-alerts-login-btn {
+#tpt-price-tracker-container .tpt-brand svg { width: 32px; height: 32px; }
+#tpt-price-tracker-container .tpt-head a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 20px;
-  border: none;
-  border-radius: 6px;
-  background: var(--tpt-accent);
-  color: var(--tpt-on-accent);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 150ms;
+  font-size: 13px;
+}
+#tpt-price-tracker-container .tpt-head a .tpt-icon { width: 16px; height: 16px; }
+#tpt-price-tracker-container .tpt-page-price { font-size: 13px; color: var(--text-secondary); }
+#tpt-price-tracker-container .tpt-page-price b { font-weight: 650; color: var(--text-primary); }
+#tpt-price-tracker-container .tpt-theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
 }
 
-.tpt-alerts-login-btn:hover {
-  background: var(--tpt-accent-hover);
+/* Number tiles */
+#tpt-price-tracker-container .tpt-tiles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
 }
-
-.tpt-alerts-login-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+#tpt-price-tracker-container .tpt-tile {
+  padding: 12px 14px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
 }
-
-/* Alerts list */
-.tpt-alerts-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 12px;
+#tpt-price-tracker-container .tpt-tile span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--text-secondary);
 }
+#tpt-price-tracker-container .tpt-tile b {
+  display: block;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+#tpt-price-tracker-container .tpt-now { color: var(--brand); }
+#tpt-price-tracker-container .tpt-low { color: var(--text-down); }
+#tpt-price-tracker-container .tpt-high { color: var(--text-up); }
+#tpt-price-tracker-container .tpt-points { color: var(--hex2); }
 
-.tpt-alert-row {
+/* Chart and alert cards */
+#tpt-price-tracker-container .tpt-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 315px;
+  align-items: start;
+  gap: 16px;
+}
+#tpt-price-tracker-container .tpt-card {
+  min-width: 0;
+  padding: 18px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+}
+#tpt-price-tracker-container .tpt-card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 10px;
-  border-radius: 7px;
-  border: 1px solid var(--tpt-border);
-  background: var(--tpt-card-bg, rgba(0,0,0,0.02));
+  flex-wrap: wrap;
   gap: 8px;
+  margin-bottom: 10px;
 }
-
-.tpt-theme-dark .tpt-alert-row {
-  background: rgba(255,255,255,0.03);
-}
-
-.tpt-alert-info {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--tpt-ink);
-}
-
-.tpt-alert-actions {
+#tpt-price-tracker-container .tpt-ranges { display: flex; flex-wrap: wrap; gap: 4px; }
+#tpt-price-tracker-container .tpt-tools {
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  min-height: 34px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--text-secondary);
 }
-
-.tpt-alert-toggle {
-  padding: 4px 10px;
-  border: 1px solid var(--tpt-border);
-  border-radius: 5px;
-  background: transparent;
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--tpt-muted);
-  cursor: pointer;
-  transition: all 150ms;
-}
-
-.tpt-alert-toggle--on {
-  border-color: var(--tpt-low);
-  color: var(--tpt-low);
-  background: rgba(22, 163, 74, 0.08);
-}
-
-.tpt-alert-delete {
-  padding: 4px 10px;
-  border: 1px solid rgba(220, 38, 38, 0.3);
-  border-radius: 5px;
-  background: transparent;
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--tpt-high);
-  cursor: pointer;
-  transition: background 150ms;
-}
-
-.tpt-alert-delete:hover {
-  background: rgba(220, 38, 38, 0.08);
-}
-
-/* Empty / loading / error */
-.tpt-alerts-empty,
-.tpt-alerts-loading,
-.tpt-alerts-error {
-  font-size: 12px;
-  color: var(--tpt-muted);
-  padding: 8px 0;
-  text-align: center;
-}
-
-.tpt-alerts-error {
-  color: var(--tpt-high);
-}
-
-/* Create form */
-.tpt-alert-form {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--tpt-border);
-}
-
-.tpt-alert-form-title {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--tpt-ink);
-  margin-bottom: 8px;
-}
-
-.tpt-alert-form-row {
-  margin-bottom: 8px;
-}
-
-.tpt-alert-form-label {
-  display: block;
-  font-size: 11px;
-  color: var(--tpt-muted);
-  margin-bottom: 4px;
-}
-
-.tpt-alert-type-select {
-  width: 100%;
-  padding: 6px 10px;
-  border: 1px solid var(--tpt-border);
-  border-radius: 6px;
-  background: var(--tpt-bg);
-  color: var(--tpt-ink);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.tpt-alert-input-wrap {
+#tpt-price-tracker-container .tpt-tools label {
   display: flex;
   align-items: center;
-  gap: 6px;
-}
-
-.tpt-alert-input {
-  flex: 1;
-  padding: 6px 10px;
-  border: 1px solid var(--tpt-border);
-  border-radius: 6px;
-  background: var(--tpt-bg);
-  color: var(--tpt-ink);
-  font-size: 12px;
+  gap: 8px;
+  font-size: 13px;
   font-weight: 600;
-  min-width: 0;
+  color: inherit;
+  cursor: pointer;
 }
-
-.tpt-alert-input:focus {
-  outline: none;
-  border-color: var(--tpt-accent);
+#tpt-price-tracker-container .tpt-tools input {
+  appearance: auto;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--brand);
 }
-
-.tpt-alert-input-suffix {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--tpt-muted);
-  flex-shrink: 0;
-}
-
-.tpt-alert-create-btn {
-  width: 100%;
-  padding: 8px 16px;
-  margin-top: 4px;
-  border: none;
+#tpt-price-tracker-container .tpt-csv {
+  margin-left: auto;
+  border: 1px solid var(--border-color);
   border-radius: 7px;
-  background: var(--tpt-accent);
-  color: var(--tpt-on-accent);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 150ms;
 }
-
-.tpt-alert-create-btn:hover {
-  background: var(--tpt-accent-hover);
-}
-
-.tpt-alert-create-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* All alerts dropdown */
-.tpt-all-alerts-section {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--tpt-border);
-}
-
-.tpt-all-alerts-toggle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: none;
-  border: none;
-  color: var(--tpt-accent);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  padding: 4px 0;
-}
-
-.tpt-all-alerts-toggle:hover {
-  text-decoration: underline;
-}
-
-.tpt-all-alerts-list {
+#tpt-price-tracker-container .tpt-chart { position: relative; height: 270px; }
+#tpt-price-tracker-container .tpt-note {
   margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+#tpt-price-tracker-container .tpt-loading {
+  display: grid;
+  place-content: center;
+  position: absolute;
+  inset: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
 }
 
-.tpt-all-alerts-items {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-height: 200px;
-  overflow-y: auto;
+/* Alert card */
+#tpt-price-tracker-container .tpt-hint { margin: 6px 0 12px; font-size: 12px; color: var(--text-muted); }
+#tpt-price-tracker-container .tpt-hint b { font-weight: 700; color: var(--text-primary); }
+#tpt-price-tracker-container .tpt-choices { display: flex; gap: 6px; margin: 12px 0; }
+#tpt-price-tracker-container .tpt-choices button {
+  flex: 1;
+  padding: 10px 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
 }
+#tpt-price-tracker-container .tpt-choices button:hover,
+#tpt-price-tracker-container .tpt-choices button[aria-pressed="true"] { border-color: var(--brand); }
+#tpt-price-tracker-container .tpt-value {
+  appearance: auto;
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  font-size: 16px;
+  color: var(--text-primary);
+  background: var(--input-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+#tpt-price-tracker-container .tpt-value::placeholder { color: var(--text-muted); opacity: 1; }
+#tpt-price-tracker-container .tpt-save,
+#tpt-price-tracker-container .tpt-save:hover:not(:disabled) {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px;
+  font-weight: 700;
+  color: var(--on-brand);
+  background: var(--brand);
+  border-radius: 10px;
+}
+#tpt-price-tracker-container .tpt-save:hover:not(:disabled) { background: var(--brand-hover); }
+#tpt-price-tracker-container .tpt-message { margin-top: 8px; font-size: 13px; color: var(--text-up); }
+#tpt-price-tracker-container .tpt-message.tpt-ok { color: var(--text-down); }
 
-.tpt-all-alert-row {
+#tpt-price-tracker-container .tpt-alerts { display: grid; gap: 6px; margin-bottom: 14px; }
+#tpt-price-tracker-container .tpt-alert {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: 5px;
-  border: 1px solid var(--tpt-border);
-  font-size: 11px;
+  gap: 4px;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
 }
+#tpt-price-tracker-container .tpt-alert b { margin-right: auto; font-size: 14px; font-weight: 650; }
+#tpt-price-tracker-container .tpt-alert.tpt-off b { color: var(--text-muted); }
+#tpt-price-tracker-container .tpt-alert .tpt-state { color: var(--text-muted); background: transparent; }
+#tpt-price-tracker-container .tpt-alert .tpt-state[aria-pressed="true"] { color: var(--text-down); }
+#tpt-price-tracker-container .tpt-alert .tpt-state:hover { background: var(--hover-bg); }
+#tpt-price-tracker-container .tpt-delete { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; }
+#tpt-price-tracker-container .tpt-delete:hover:not(:disabled) { color: var(--text-up); }
+#tpt-price-tracker-container .tpt-delete .tpt-icon { width: 16px; height: 16px; }
 
-.tpt-all-alert-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
+@container tpt (max-width: 860px) {
+  #tpt-price-tracker-container .tpt-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #tpt-price-tracker-container .tpt-cards { grid-template-columns: minmax(0, 1fr); }
 }
-
-.tpt-dot--on {
-  background: var(--tpt-low);
-}
-
-.tpt-dot--off {
-  background: #94a3b8;
-}
-
-.tpt-all-alert-pid {
-  font-weight: 700;
-  color: var(--tpt-accent);
-  white-space: nowrap;
-}
-
-.tpt-all-alert-desc {
-  color: var(--tpt-ink);
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-#tpt-price-tracker-container { border-radius:12px; container-type:inline-size; }
-#tpt-price-tracker-container .tpt-title { font-size:18px; letter-spacing:-.02em; border-bottom:1px solid var(--tpt-border); }
-#tpt-price-tracker-container .tpt-stat-value { font-size:18px; font-variant-numeric:tabular-nums; }
-#tpt-price-tracker-container .tpt-stat-label { font-size:12px; }
-#tpt-price-tracker-container .tpt-footer { font-size:12px; }
-@container (max-width:510px) {
-  .tpt-stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .tpt-stat-card { padding:8px; }
-  .tpt-title { flex-wrap:wrap; }
-}
-#tpt-price-tracker-container input::placeholder {color:var(--tpt-muted);opacity:1;}
-#tpt-price-tracker-container .tpt-chart-wrapper {box-sizing:border-box;}
-
-#tpt-price-tracker-container .tpt-toolbar {
-  display:flex;
-  align-items:center;
-  gap:8px 16px;
-  flex-wrap:wrap;
-  margin-bottom:16px;
-  font-size:14px;
-  font-weight:600;
-}
-#tpt-price-tracker-container .tpt-toolbar[hidden] {display:none;}
-.tpt-ranges {
-  display:flex;
-  gap:2px;
-  background:var(--tpt-card-bg);
-  border:1px solid var(--tpt-border);
-  padding:3px;
-  border-radius:9px;
-}
-#tpt-price-tracker-container .tpt-toolbar button {
-  appearance:none;
-  background:transparent;
-  border:1px solid transparent;
-  border-radius:6px;
-  font:inherit;
-  color:var(--tpt-accent);
-  min-height:34px;
-  padding:5px 12px;
-  cursor:pointer;
-}
-#tpt-price-tracker-container .tpt-toolbar button:hover {border-color:var(--tpt-accent);}
-#tpt-price-tracker-container .tpt-toolbar button[aria-pressed="true"] {
-  background:var(--tpt-accent);
-  color:var(--tpt-on-accent);
-}
-.tpt-include-card {
-  display:flex;
-  align-items:center;
-  gap:8px;
-  min-height:36px;
-  color:var(--tpt-ink);
-  cursor:pointer;
-}
-#tpt-price-tracker-container .tpt-include-card input {
-  appearance:auto;
-  width:17px;
-  height:17px;
-  accent-color:var(--tpt-accent);
-  margin:0;
-}
-#tpt-price-tracker-container .tpt-toolbar .tpt-csv {margin-left:auto;border-color:var(--tpt-border);}
-#tpt-price-tracker-container .tpt-csv:disabled {opacity:.55;cursor:default;}
-#tpt-price-tracker-container :is(button,input,a):focus-visible {outline:2px solid var(--tpt-accent);outline-offset:2px;}
-.tpt-dates {font-size:13px;font-weight:500;line-height:1.5;color:var(--tpt-muted);margin:0 0 8px;}
-.tpt-footer a {font-weight:600;color:var(--tpt-accent);text-underline-offset:3px;}
-.tpt-stat-value {overflow-wrap:anywhere;}
-@container (max-width:660px) {
-  .tpt-ranges {width:100%;box-sizing:border-box;}
-  #tpt-price-tracker-container .tpt-ranges button {flex:1;padding:5px 1px;font-size:13px;}
-  #tpt-price-tracker-container .tpt-toolbar {font-size:13px;column-gap:6px;}
-  .tpt-top-row {flex-direction:column;align-items:center;}
-  .tpt-stats-grid {width:100%;}
-  #tpt-price-tracker-container .tpt-stat-value {font-size:16px;}
-  #tpt-price-tracker-container .tpt-stat-label {font-size:11px;overflow-wrap:anywhere;}
-  .tpt-chart-wrapper {height:255px;}
-}
-
-.tpt-page-price {font-size:13px;font-weight:600;letter-spacing:0;color:var(--tpt-muted);margin-left:auto;}
-@container (max-width:510px) {
-  .tpt-page-price {order:1;flex:0 0 100%;}
+@container tpt (max-width: 460px) {
+  #tpt-price-tracker-container .tpt-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #tpt-price-tracker-container .tpt-card { padding: 14px; }
+  #tpt-price-tracker-container .tpt-head :is(a, .tpt-page-price) { order: 1; }
+  #tpt-price-tracker-container .tpt-ranges { flex-wrap: nowrap; justify-content: space-between; width: 100%; gap: 0; }
+  #tpt-price-tracker-container .tpt-ranges button { padding-inline: 6px; white-space: nowrap; }
 }

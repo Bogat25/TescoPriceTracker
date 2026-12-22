@@ -49,7 +49,7 @@
   "extension.use": "Az ártörténet megtekintése",
   "extension.step1": "Telepítsd a Tesco Price Tracker bővítményt a böngésződ áruházából.",
   "extension.step2": "Nyiss meg egy termékoldalt a Tesco magyar webáruházában. Ellenőrizd a bővítmények menüjében, hogy a Price Tracker be van-e kapcsolva.",
-  "extension.step3": "Hasonlítsd össze a normál és a Clubcard árakat a grafikonon. Az összesítő a megjelenített időszak legalacsonyabb, legmagasabb és átlagos normál árát mutatja.",
+  "extension.step3": "Válassz időszakot, és hasonlítsd össze a normál, az akciós és a kártyás árakat a grafikonon. A felette lévő számok a napi legjobb árból számolnak.",
   "home.hint": "Termék keresése",
   "search.matches": "találat",
   "search.prev": "Előző oldal",

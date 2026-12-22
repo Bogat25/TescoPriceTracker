@@ -123,8 +123,8 @@
     <div class="pp-card">
       <p>The browser extension stores the following data <strong>exclusively on your device</strong>:</p>
       <ul class="pp-list">
-        <li><strong>Language and theme preference</strong></li>
-        <li><strong>Product name cache</strong> — a small local cache used to display product names without extra network requests</li>
+        <li><strong>Your settings</strong>: language, theme, price history range and whether Clubcard prices are shown</li>
+        <li><strong>Product name cache</strong>: only in versions before 1.5.0, deleted by the update</li>
         <li><strong>Authentication tokens</strong> — used to keep you signed in, as described in §2.1 above</li>
       </ul>
       <p>None of this data is transmitted to us or any third party, except that your login token is sent to our own API to authenticate your requests.</p>
@@ -378,11 +378,11 @@
         <tbody>
           <tr>
             <td><code>storage</code></td>
-            <td>Save your language preference, theme, and a local product name cache. Nothing is uploaded to any server from this storage.</td>
+            <td>Save your settings and keep you signed in, see §2.5.</td>
           </tr>
           <tr>
             <td><code>tabs</code></td>
-            <td>Detect when you visit a Tesco product page so the price history chart can be shown. Tab history is never recorded.</td>
+            <td>Notice when the login tab has finished, so it can be closed. Tab history is never recorded.</td>
           </tr>
           <tr>
             <td>Access to Tesco Hungary</td>
@@ -390,7 +390,7 @@
           </tr>
           <tr>
             <td>Access to our website</td>
-            <td>Communicate with the price data and alert service. All requests use your own login token.</td>
+            <td>Load the price history of the Tesco product you are viewing, which sends us its product number, and manage your alerts, which sends us your login token.</td>
           </tr>
         </tbody>
       </table>
@@ -398,6 +398,7 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2v-4M9 21H5a2 2 0 0 1-2-2v-4m0 0h18"/></svg>
         These permissions correspond to the Chrome Web Store privacy declarations submitted for this extension:
         <em>Authentication information</em> and <em>Personal communications</em>.
+        In Firefox the extension also declares <em>Browsing activity</em>, because the number of the Tesco product you are viewing is sent to us.
         No other data categories are accessed, collected, or transmitted.
       </div>
     </div>

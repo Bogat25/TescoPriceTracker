@@ -1,327 +1,182 @@
-// ============================================
-// POPUP LOGIC — Tesco Price Tracker
-// ============================================
+// The toolbar popup: account, settings and a short list of the visitor's alerts.
 
 import ENV from "../env/config.js";
 
-if (typeof browser === "undefined") {
-  globalThis.browser = chrome;
-}
-
-// ── Translations ──────────────────────────────
+const { el, icon, flag, brand, alertCondition } = TptUi;
+const $ = (id) => document.getElementById(id);
 
 const STRINGS = {
   en: {
-    historyDays: "Price history",
-    range: n => n ? n + " days" : "All history",
-    loginPrompt:      "Sign in to sync alerts between extension & website",
-    signIn:           "Sign In",
-    signOut:          "Sign Out",
-    switchAccount:    "Switch",
-    signingIn:        "Signing in…",
-    enableExtension:  "Enable Extension",
-    myAlerts:         "My Alerts",
-    noAlerts:         "No alerts configured yet",
-    couldNotLoad:     "Could not load alerts",
-    loading:          "Loading…",
-    openWebsite:      "Open Price Tracker Website",
-    footer:           "Your alerts also appear in your website account.",
-    moreAlerts:       (n) => `+${n} more — open website to manage`,
+    loginPrompt: "Log in to use the same price alerts here and on the website.",
+    login: "Login", loggingIn: "Logging in...", loginFailed: "The login did not finish. Please try again.",
+    logout: "Logout", switchAccount: "Switch",
+    enable: "Show prices on Tesco", range: "Price history",
+    days: (n) => (n ? `${n}d` : "All"),
+    alerts: "My Alerts", loading: "Loading...", noAlerts: "No alerts yet", loadFailed: "Could not load your alerts.",
+    more: (n) => `${n} more on the website`, paused: "Paused",
+    website: "Open Price Tracker", light: "Light mode", dark: "Dark mode", language: "Váltás magyarra",
   },
   hu: {
-    historyDays: "Árelőzmények",
-    range: n => n ? n + " nap" : "Teljes időszak",
-    loginPrompt:      "Jelentkezz be a riasztások szinkronizálásához",
-    signIn:           "Bejelentkezés",
-    signOut:          "Kijelentkezés",
-    switchAccount:    "Váltás",
-    signingIn:        "Bejelentkezés…",
-    enableExtension:  "Bővítmény engedélyezése",
-    myAlerts:         "Riasztásaim",
-    noAlerts:         "Nincs beállított riasztás",
-    couldNotLoad:     "Nem sikerült betölteni a riasztásokat",
-    loading:          "Betöltés…",
-    openWebsite:      "Price Tracker megnyitása",
-    footer:           "A riasztások a weboldalon is megjelennek a fiókodban.",
-    moreAlerts:       (n) => `+${n} további — nyisd meg a webhelyet`,
+    loginPrompt: "Jelentkezz be, hogy itt és a weboldalon ugyanazokat a riasztásokat lásd.",
+    login: "Belépés", loggingIn: "Belépés...", loginFailed: "A bejelentkezés nem fejeződött be. Próbáld újra.",
+    logout: "Kilépés", switchAccount: "Fiókváltás",
+    enable: "Árak mutatása a Tesco oldalán", range: "Ártörténet",
+    days: (n) => (n ? `${n} nap` : "Mind"),
+    alerts: "Riasztásaim", loading: "Betöltés...", noAlerts: "Még nincs riasztás", loadFailed: "A riasztásaidat nem sikerült betölteni.",
+    more: (n) => `Még ${n} a weboldalon`, paused: "Szünetel",
+    website: "Price Tracker megnyitása", light: "Világos mód", dark: "Sötét mód", language: "Switch to English",
   },
 };
 
-// ── State ────────────────────────────────────
+let lang = "hu";
+let theme = "light";
+let days = 30;
+/** Loaded alerts, null while loading, or false when they could not be loaded. */
+let alerts = null;
+const names = new Map();
 
-let g_lang  = "hu";
-let g_theme = "dark";
+const site = (path = "") => `${ENV.WEBSITE_URL}${lang === "hu" ? "/hu" : ""}${path}`;
+const send = (message) => browser.runtime.sendMessage(message)
+  .then((result) => result ?? { error: "no_answer" }, () => ({ error: "no_answer" }));
+const save = (values) => browser.storage.local.set(values).catch(() => {});
 
-// ── DOM Elements ─────────────────────────────
+function render() {
+  const t = STRINGS[lang];
+  document.documentElement.lang = lang;
+  document.body.dataset.theme = theme;
+  for (const node of document.querySelectorAll("[data-text]")) node.textContent = t[node.dataset.text];
 
-const body          = document.body;
-const toggleSwitch  = document.getElementById("toggle-switch");
-const openWebsite   = document.getElementById("open-website-btn");
+  const label = (button, text) => { button.title = text; button.setAttribute("aria-label", text); };
+  $("language").replaceChildren(flag(lang === "hu" ? "en" : "hu"));
+  label($("language"), t.language);
+  $("theme").replaceChildren(icon(theme === "dark" ? "sun" : "moon"));
+  label($("theme"), theme === "dark" ? t.light : t.dark);
 
-const loggedOutEl   = document.getElementById("account-logged-out");
-const loggedInEl    = document.getElementById("account-logged-in");
-const btnLogin      = document.getElementById("btn-login");
-const btnLogout     = document.getElementById("btn-logout");
-const btnSwitch     = document.getElementById("btn-switch-account");
-const accountName   = document.getElementById("account-name");
-const accountEmail  = document.getElementById("account-email");
-const accountAvatar = document.getElementById("account-avatar");
-
-const alertsSection = document.getElementById("alerts-section");
-const alertsBadge   = document.getElementById("alerts-badge");
-const alertsList    = document.getElementById("popup-alerts-list");
-
-const historyDays   = document.getElementById("history-days");
-const themeToggle   = document.getElementById("theme-toggle");
-const langEnBtn     = document.getElementById("lang-en");
-const langHuBtn     = document.getElementById("lang-hu");
-
-// ── i18n ─────────────────────────────────────
-
-function t(key, ...args) {
-  const s = STRINGS[g_lang] || STRINGS.en;
-  const val = s[key];
-  return typeof val === "function" ? val(...args) : (val ?? key);
+  $("ranges").replaceChildren(...TptHistory.ranges.map((value) => el("button", {
+    type: "button", "aria-pressed": String(value === days), onclick: () => { days = value; save({ historyDays: days }); render(); },
+  }, t.days(value))));
+  $("website").href = site();
+  renderAlerts();
 }
 
-function applyTranslations() {
-  for (const option of historyDays.options) option.textContent = t("range", Number(option.value));
-  document.querySelectorAll("[data-i18n]").forEach((el) => {
-    const key = el.dataset.i18n;
-    const text = t(key);
-    // For buttons that contain an SVG, update only text nodes
-    const svgChild = el.querySelector("svg");
-    if (svgChild) {
-      const textSpan = el.querySelector("span[data-i18n]") || el.querySelector("span");
-      if (textSpan) { textSpan.textContent = text; return; }
-      // Replace text nodes only
-      Array.from(el.childNodes)
-        .filter((n) => n.nodeType === Node.TEXT_NODE)
-        .forEach((n) => (n.textContent = " " + text));
-    } else {
-      el.textContent = text;
-    }
-  });
+// ── Alerts ───────────────────────────────────
+
+const target = (alert) => alert.target || `tesco:${alert.productId}`;
+
+/** The watched product's page on the website, as in alert-products.service.ts. */
+function alertPath(ref) {
+  if (ref.startsWith("g:")) return `/p/${encodeURIComponent(ref)}`;
+  if (ref.startsWith("tesco:")) return `/products/${ref.slice("tesco:".length)}`;
+  return `/o/${encodeURIComponent(ref)}`;
 }
 
-function applyLangButtons() {
-  langEnBtn.classList.toggle("active", g_lang === "en");
-  langHuBtn.classList.toggle("active", g_lang === "hu");
+function renderAlerts() {
+  const t = STRINGS[lang];
+  const hint = (text) => el("p", { class: "hint" }, text);
+  $("count").hidden = !alerts?.length;
+  $("count").textContent = alerts?.length ?? "";
+  if (alerts === null) return $("alert-list").replaceChildren(hint(t.loading));
+  if (alerts === false) return $("alert-list").replaceChildren(hint(t.loadFailed));
+  if (!alerts.length) return $("alert-list").replaceChildren(hint(t.noAlerts));
+
+  $("alert-list").replaceChildren(...alerts.slice(0, 5).map((alert) => {
+    const name = names.get(target(alert)) ?? "...";
+    return el("a", {
+      class: alert.enabled ? "alert" : "alert off", href: site(alertPath(target(alert))),
+      target: "_blank", rel: "noopener", title: alert.enabled ? name : `${name} (${t.paused})`,
+    }, el("span", {}, name), el("b", {}, alert.enabled ? alertCondition(alert, lang) : t.paused));
+  }));
+  if (alerts.length > 5) {
+    $("alert-list").append(el("a", { class: "more", href: site("/alerts"), target: "_blank", rel: "noopener" }, t.more(alerts.length - 5)));
+  }
 }
 
-// ── Theme ─────────────────────────────────────
-
-const MOON_SVG = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
-const SUN_SVG  = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
-
-function applyTheme(theme) {
-  g_theme = theme;
-  body.setAttribute("data-theme", theme);
-  themeToggle.innerHTML = theme === "dark" ? MOON_SVG : SUN_SVG;
-  themeToggle.title     = theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode";
-}
-
-// ── UI Helpers ────────────────────────────────
-
-function updateToggleUI(isEnabled) {
-  toggleSwitch.checked = isEnabled;
-}
-
-function showLoggedIn(user) {
-  loggedOutEl.style.display = "none";
-  loggedInEl.style.display  = "flex";
-  alertsSection.style.display = "block";
-
-  const name  = user?.name  || "User";
-  const email = user?.email || "";
-  accountName.textContent   = name;
-  accountEmail.textContent  = email;
-  accountAvatar.textContent = name.charAt(0).toUpperCase();
-}
-
-function showLoggedOut() {
-  loggedOutEl.style.display   = "block";
-  loggedInEl.style.display    = "none";
-  alertsSection.style.display = "none";
-  applyTranslations(); // Re-apply so Sign In button text is correct
+async function loadName(ref) {
+  const path = ref.startsWith("g:") ? "groups" : "offers";
+  try {
+    const response = await fetch(`${ENV.WEBSITE_URL}/api/prices/${path}/${encodeURIComponent(ref)}`);
+    names.set(ref, (response.ok && (await response.json()).name) || ref);
+  } catch {
+    names.set(ref, ref);
+  }
 }
 
 async function loadAlerts() {
-  alertsList.innerHTML = `<div class="alerts-loading">${t("loading")}</div>`;
-  const result = await browser.runtime.sendMessage({ type: "ALERTS_LIST" });
-
-  if (result.error) {
-    alertsList.innerHTML = `<div class="alerts-empty">${t("couldNotLoad")}</div>`;
-    alertsBadge.textContent = "0";
-    return;
-  }
-
-  const alerts = result.alerts || [];
-  alertsBadge.textContent = alerts.length.toString();
-
-  if (alerts.length === 0) {
-    alertsList.innerHTML = `<div class="alerts-empty">${t("noAlerts")}</div>`;
-    return;
-  }
-
-  // Load cached product names (written by content.js when user visits product pages)
-  const stored = await browser.storage.local.get("productNames");
-  const productNames = stored.productNames || {};
-
-  alertsList.innerHTML = "";
-  const shown = alerts.slice(0, 5);
-  for (const alert of shown) {
-    const row = document.createElement("div");
-    row.className = "alert-row";
-
-    // Prefer cached product name; fall back to shortened ID
-    const rawName = productNames[alert.productId];
-    const label = rawName
-      ? (rawName.length > 22 ? rawName.slice(0, 22).trimEnd() + "…" : rawName)
-      : `#${alert.productId}`;
-
-    let desc = "";
-    if (alert.alertType === "TARGET_PRICE") {
-      desc = `${label} — ≤ ${alert.targetPrice?.toLocaleString()} Ft`;
-    } else {
-      desc = `${label} — ≥ ${alert.dropPercentage}% drop`;
-    }
-
-    const dot = document.createElement("span");
-    dot.className = `alert-dot ${alert.enabled ? "alert-dot--on" : "alert-dot--off"}`;
-
-    const text = document.createElement("span");
-    text.className   = "alert-text";
-    text.textContent = desc;
-
-    row.appendChild(dot);
-    row.appendChild(text);
-    alertsList.appendChild(row);
-  }
-
-  if (alerts.length > 5) {
-    const more = document.createElement("div");
-    more.className   = "alerts-more";
-    more.textContent = t("moreAlerts", alerts.length - 5);
-    alertsList.appendChild(more);
-  }
+  alerts = null;
+  renderAlerts();
+  const result = await send({ type: "ALERTS_LIST" });
+  alerts = result.error ? false : result.alerts ?? [];
+  renderAlerts();
+  if (!alerts) return;
+  await Promise.all([...new Set(alerts.slice(0, 5).map(target))].map(loadName));
+  renderAlerts();
 }
 
-// ── Login helper (shared by Sign In + Switch Account) ─────────────
+// ── Account ──────────────────────────────────
 
-async function startLogin() {
-  btnLogin.disabled   = true;
-  const origHtml      = btnLogin.innerHTML;
-  btnLogin.querySelector("span[data-i18n]").textContent = t("signingIn");
-
-  const result = await browser.runtime.sendMessage({ type: "AUTH_LOGIN" });
-  if (result.success) {
-    showLoggedIn(result.user);
-    loadAlerts();
-  } else {
-    btnLogin.disabled = false;
-    btnLogin.querySelector("span[data-i18n]").textContent = t("signIn");
-  }
+async function showAccount() {
+  const { loggedIn, user } = await send({ type: "AUTH_STATUS" });
+  $("signed-out").hidden = !!loggedIn;
+  $("signed-in").hidden = $("alerts").hidden = !loggedIn;
+  if (!loggedIn) return;
+  const name = user?.name || user?.email || "Price Tracker";
+  $("name").textContent = name;
+  $("email").textContent = user?.email && user.email !== name ? user.email : "";
+  $("avatar").textContent = name.charAt(0).toUpperCase();
+  await loadAlerts();
 }
 
-// ── Init ─────────────────────────────────────
-
-async function init() {
-  // Load preferences
-  const stored = await browser.storage.local.get(["extensionEnabled", "popupTheme", "popupLang", "historyDays"]);
-  for (const days of TptHistory.ranges) historyDays.add(new Option("", String(days)));
-  historyDays.value = String(TptHistory.range(stored.historyDays));
-  g_theme = stored.popupTheme || "dark";
-  g_lang  = stored.popupLang  || "hu";
-
-  applyTheme(g_theme);
-  applyLangButtons();
-  applyTranslations();
-  updateToggleUI(stored.extensionEnabled ?? true);
-
-  // Auth state
-  const authStatus = await browser.runtime.sendMessage({ type: "AUTH_STATUS" });
-  if (authStatus?.loggedIn && authStatus?.user) {
-    showLoggedIn(authStatus.user);
-    loadAlerts();
-  } else {
-    showLoggedOut();
-  }
+async function signIn(type) {
+  $("login").disabled = true;
+  $("login").textContent = STRINGS[lang].loggingIn;
+  $("login-error").hidden = true;
+  const result = await send({ type });
+  $("login").disabled = false;
+  $("login").textContent = STRINGS[lang].login;
+  $("login-error").hidden = !!result.success;
+  await showAccount();
 }
 
-init();
+$("login").addEventListener("click", () => signIn("AUTH_LOGIN"));
+// The gateway signs the current account out first, so the next one can be chosen.
+$("switch").addEventListener("click", () => {
+  $("signed-in").hidden = $("alerts").hidden = true;
+  $("signed-out").hidden = false;
+  signIn("AUTH_SWITCH_ACCOUNT");
+});
+$("logout").addEventListener("click", async () => {
+  await send({ type: "AUTH_LOGOUT" });
+  await showAccount();
+});
 
-historyDays.addEventListener("change", () => {
-  browser.storage.local.set({ historyDays: Number(historyDays.value) });
+// ── Settings ─────────────────────────────────
+
+$("enabled").addEventListener("change", () => save({ extensionEnabled: $("enabled").checked }));
+$("theme").addEventListener("click", () => {
+  theme = theme === "dark" ? "light" : "dark";
+  save({ theme });
+  render();
+});
+$("language").addEventListener("click", () => {
+  lang = lang === "hu" ? "en" : "hu";
+  save({ popupLang: lang });
+  render();
 });
 browser.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes.historyDays) {
-    historyDays.value = String(TptHistory.range(changes.historyDays.newValue));
-  }
+  if (area !== "local" || !(changes.historyDays || changes.theme)) return;
+  if (changes.historyDays) days = TptHistory.range(changes.historyDays.newValue);
+  if (changes.theme) theme = changes.theme.newValue;
+  render();
 });
 
-// ── Events ───────────────────────────────────
-
-// Extension on/off toggle
-toggleSwitch.addEventListener("change", async () => {
-  const isEnabled = toggleSwitch.checked;
-  await browser.storage.local.set({ extensionEnabled: isEnabled });
-  browser.runtime.sendMessage({ type: "TOGGLE_EXTENSION", enabled: isEnabled });
-});
-
-// Sign In
-btnLogin.addEventListener("click", startLogin);
-
-// Sign Out
-btnLogout.addEventListener("click", async () => {
-  await browser.runtime.sendMessage({ type: "AUTH_LOGOUT" });
-  showLoggedOut();
-});
-
-// Switch Account — uses /switch-account gateway endpoint which signs out
-// server-side (kills the Keycloak session) then opens a fresh login prompt,
-// so the user cannot silently re-use the existing Keycloak session.
-btnSwitch.addEventListener("click", async () => {
-  btnSwitch.disabled = true;
-  // Hide logged-in state immediately while the auth tab is open
-  loggedInEl.style.display    = "none";
-  loggedOutEl.style.display   = "block";
-  alertsSection.style.display = "none";
-
-  const result = await browser.runtime.sendMessage({ type: "AUTH_SWITCH_ACCOUNT" });
-  btnSwitch.disabled = false;
-  if (result?.success) {
-    showLoggedIn(result.user);
-    loadAlerts();
-  } else {
-    // Switch failed or user closed the tab — stay on logged-out view
-    showLoggedOut();
-  }
-});
-
-// Open website
-openWebsite.addEventListener("click", () => {
-  browser.tabs.create({ url: ENV.WEBSITE_URL || "https://price-tracker.gavaller.com/" });
-  window.close();
-});
-
-// Theme toggle
-themeToggle.addEventListener("click", async () => {
-  const newTheme = g_theme === "dark" ? "light" : "dark";
-  applyTheme(newTheme);
-  await browser.storage.local.set({ popupTheme: newTheme });
-});
-
-// Language toggle
-langEnBtn.addEventListener("click", async () => {
-  g_lang = "en";
-  applyLangButtons();
-  applyTranslations();
-  await browser.storage.local.set({ popupLang: "en" });
-});
-langHuBtn.addEventListener("click", async () => {
-  g_lang = "hu";
-  applyLangButtons();
-  applyTranslations();
-  await browser.storage.local.set({ popupLang: "hu" });
-});
+const stored = await browser.storage.local.get(["extensionEnabled", "popupLang", "historyDays", ...TptUi.THEME_KEYS]);
+lang = stored.popupLang === "en" ? "en" : "hu";
+theme = TptUi.theme(stored);
+days = TptHistory.range(stored.historyDays);
+$("header").prepend(brand());
+$("alerts-icon").append(icon("bell"));
+$("website").append(icon("open"));
+$("enabled").checked = stored.extensionEnabled ?? true;
+$("version").textContent = `Tesco Price Tracker ${browser.runtime.getManifest().version}`;
+render();
+await showAccount();

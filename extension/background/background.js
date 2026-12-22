@@ -38,13 +38,6 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
 // ── Message Handler Map ──────────────────────
 
 const MESSAGE_HANDLERS = {
-  // Extension toggle (existing)
-  TOGGLE_EXTENSION: async (msg) => {
-    await handleToggle(msg.enabled);
-    return { success: true };
-  },
-
-  // Price history fetch (existing)
   FETCH_HISTORY: async (msg) => {
     return await fetchHistory(msg.tpnc);
   },
@@ -59,13 +52,7 @@ const MESSAGE_HANDLERS = {
   },
 
   AUTH_LOGOUT: async () => {
-    const result = await logout();
-    // Broadcast to all content scripts so they can refresh the alerts panel
-    const tabs = await browser.tabs.query({});
-    for (const tab of tabs) {
-      browser.tabs.sendMessage(tab.id, { type: "AUTH_STATE_CHANGED", loggedIn: false }).catch(() => {});
-    }
-    return result;
+    return await logout();
   },
 
   AUTH_STATUS: async () => {
@@ -109,26 +96,13 @@ const MESSAGE_HANDLERS = {
   },
 };
 
-// ── Existing functionality ───────────────────
-
-async function handleToggle(enabled) {
-  const tabs = await browser.tabs.query({});
-  for (const tab of tabs) {
-    if (!tab.url || tab.url.startsWith("about:") || tab.url.startsWith("moz-extension:")) {
-      continue;
-    }
-    try {
-      await browser.tabs.sendMessage(tab.id, { type: "SET_ENABLED", enabled });
-    } catch {
-      // Content script may not be loaded on this tab yet
-    }
-  }
-}
+// ── Price history ────────────────────────────
 
 async function fetchHistory(tpnc) {
   try {
     const baseUrl = ENV.API_BASE_URL.replace(/\/+$/, "");
     const response = await fetch(`${baseUrl}/products/${tpnc}`);
+    if (response.status === 404) return { history: {} };
     if (!response.ok) {
       throw new Error(`Server returned ${response.status}`);
     }
@@ -148,6 +122,7 @@ async function fetchHistory(tpnc) {
 browser.runtime.onInstalled.addListener(async (details) => {
   if (details.reason === "install") {
     await browser.storage.local.set({ extensionEnabled: true });
-    console.log("[TescoPriceTracker] Installed — extension enabled by default.");
   }
+  // Earlier versions kept the names of visited products here.
+  await browser.storage.local.remove("productNames");
 });
