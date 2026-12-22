@@ -1,3 +1,4 @@
+import { StoreLinks } from '../shared/store-links';
 import { ChartThemeService } from '../services/chart-theme.service';
 import { ProductHistoryPanel, PriceDay } from '../shared/history/product-history';
 import { StoreAlertForm } from '../shared/store-alert-form/store-alert-form';
@@ -103,7 +104,7 @@ interface KpiAgg {
 
 @Component({
   selector: 'app-product-detail',
-  imports: [CommonModule, StoreAlertForm, ProductHistoryPanel, RouterLink, ProductImage, HexIcon, HexKpi, SecLabel, TranslatePipe],
+  imports: [StoreLinks, CommonModule, StoreAlertForm, ProductHistoryPanel, RouterLink, ProductImage, HexIcon, HexKpi, SecLabel, TranslatePipe],
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.scss',
 })

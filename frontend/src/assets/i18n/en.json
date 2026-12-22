@@ -244,6 +244,7 @@
 
   "product.btn.back":      "Back",
   "product.btn.tesco":     "Open in Tesco",
+  "product.btn.auchan":    "Open in Auchan",
   "product.sec.history":   "Price History",
   "product.sec.insights":  "Smart Insights",
   "product.sec.trigger":   "Price Trigger",

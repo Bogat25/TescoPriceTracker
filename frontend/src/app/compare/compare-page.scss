@@ -13,7 +13,12 @@
   border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; overflow: hidden;
   padding:12px;
 }
-.cp-head-text { min-width: 0; }
+.cp-head-text { min-width: 0; flex: 1; }
+.cp-header pt-store-links { flex-direction: column; align-self: center; }
+@container page (max-width: 820px) {
+  .cp-header { flex-wrap: wrap; row-gap: 16px; }
+  .cp-header pt-store-links { flex: 0 0 100%; flex-direction: row; }
+}
 .cp-crumbs { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
 .cp-title { font-size: clamp(20px, 2.4vw, 28px); font-weight: 670; color: var(--text-primary); letter-spacing: -0.02em; line-height: 1.2; }
 .cp-meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
