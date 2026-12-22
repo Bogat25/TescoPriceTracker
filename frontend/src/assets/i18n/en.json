@@ -34,7 +34,7 @@
   "history.avg": "Average",
   "history.basis": "Based on the lowest available price each day, including card prices",
   "home.index": "Store price trends",
-  "home.indexBasis": "Average regular price across tracked products. Each store starts at 100.",
+  "home.indexBasis": "Regular prices of the same products over time. Each store starts at 100.",
   "home.bestOffer": "Biggest discount",
   "home.offers": "Today’s best offers",
   "home.offer": "Offer price",

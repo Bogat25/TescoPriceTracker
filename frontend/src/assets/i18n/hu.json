@@ -34,7 +34,7 @@
   "history.avg": "Átlag",
   "history.basis": "A napi legalacsonyabb elérhető ár alapján, a kártyás árakkal együtt",
   "home.index": "Árváltozás áruházanként",
-  "home.indexBasis": "A követett termékek átlagos normál ára. Az induló érték minden áruháznál 100.",
+  "home.indexBasis": "Ugyanazon termékek normál árának változása. Az induló érték minden áruháznál 100.",
   "home.bestOffer": "Legnagyobb kedvezmény",
   "home.offers": "A nap legjobb ajánlatai",
   "home.offer": "Akciós ár",

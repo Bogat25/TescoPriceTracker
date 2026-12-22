@@ -43,6 +43,8 @@ BASKET_DAYS = 60
 COMPARISON_MAX_AGE = timedelta(hours=26)
 _comparison_lock = threading.Lock()
 CACHE_PREFIX = "insights:"
+# A price nobody has read again for this long no longer counts in the index.
+INDEX_CARRY_DAYS = 30
 
 
 def _tier(price: float) -> str:
@@ -69,13 +71,69 @@ def _weekday(day: str) -> int:
     return date.fromisoformat(day).weekday()
 
 
+@lru_cache(maxsize=1024)
+def _ordinal(day: str) -> int:
+    return date.fromisoformat(day).toordinal()
+
+
+class PriceIndex:
+    """Price level of the same products over time, 100 on the first day.
+
+    A plain average moves with the products that happen to be read that day: a
+    scrape still running, or one that stopped early, looked like a price jump.
+    Here a product only moves the index when its own price changes. Until it is
+    read again it keeps its last price, for at most INDEX_CARRY_DAYS, and a new
+    product joins on the day after its first price.
+    """
+
+    def __init__(self):
+        self._days = set()
+        self._change = defaultdict(float)    # day -> sum of price changes read that day
+        self._base_steps = defaultdict(float)  # day -> change of the previous-price total
+
+    def add(self, prices: list) -> None:
+        """Add one product: ``(ISO day, price)`` pairs, oldest first."""
+        previous = None
+        for day_s, price in prices:
+            try:
+                day = _ordinal(day_s)
+            except ValueError:
+                continue
+            self._days.add(day)
+            if previous:
+                last_day, last_price = previous
+                until = min(day, last_day + INDEX_CARRY_DAYS)
+                self._base_steps[last_day + 1] += last_price
+                self._base_steps[until + 1] -= last_price
+                if until == day:
+                    self._change[day] += price - last_price
+            previous = (day, price)
+        if previous:
+            last_day, last_price = previous
+            self._base_steps[last_day + 1] += last_price
+            self._base_steps[last_day + INDEX_CARRY_DAYS + 1] -= last_price
+
+    def points(self) -> list:
+        if not self._days:
+            return []
+        points, level, base = [], 100.0, 0.0
+        for day in range(min(self._days), max(self._days) + 1):
+            base += self._base_steps.get(day, 0.0)
+            if day not in self._days:
+                continue
+            if base > 0.01:
+                level *= 1 + self._change.get(day, 0.0) / base
+            points.append({"date": date.fromordinal(day).isoformat(), "index": round(level, 2)})
+        return points
+
+
 def compute_store_insights(store_id: str, today: date) -> dict:
     """Every per-store statistic in a single pass over the store's history."""
     today_s = today.isoformat()
     yesterday_s = (today - timedelta(days=1)).isoformat()
     month_ago_s = (today - timedelta(days=30)).isoformat()
 
-    daily_regular = defaultdict(list)
+    price_index = PriceIndex()
     savings_by_date = defaultdict(float)
     weekday_discounts = defaultdict(list)
     tiers = {label: 0 for _, _, label in PRICE_TIERS}
@@ -102,10 +160,10 @@ def compute_store_insights(store_id: str, today: date) -> dict:
             active_today += 1
 
         recent = []
+        price_index.add([(day, regular) for day, regular, *_ in rows if regular is not None])
         for day, regular, promo, loyalty in rows:
             if regular is None:
                 continue
-            daily_regular[day].append(regular)
             if day >= month_ago_s:
                 recent.append(regular)
             best_of_day = _best(promo, loyalty)
@@ -164,8 +222,6 @@ def compute_store_insights(store_id: str, today: date) -> dict:
             if today_row and today_row[1] is not None:
                 month_pairs.append((month_row[1], today_row[1]))
 
-    dates = sorted(daily_regular)
-    first_avg = sum(daily_regular[dates[0]]) / len(daily_regular[dates[0]]) if dates else 0
     avg_today, avg_month_ago = _avg(today_regular), _avg(month_ago_regular)
 
     def paired_pct(pairs):
@@ -181,10 +237,7 @@ def compute_store_insights(store_id: str, today: date) -> dict:
     return {
         "store": store_id,
         "date": today_s,
-        "price_index": [
-            {"date": day, "index": round(sum(daily_regular[day]) / len(daily_regular[day]) / first_avg * 100, 2)}
-            for day in dates
-        ] if first_avg else [],
+        "price_index": price_index.points(),
         "product_counts": {"total": total, "active_today": active_today, "historical_only": total - active_today},
         "price_tiers": [{"tier": label, "count": tiers[label]} for _, _, label in PRICE_TIERS],
         "price_channels": {
