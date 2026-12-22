@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { ApplicationRef, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ImageViewer } from './shared/store-image/product-image';
@@ -31,7 +31,10 @@ export class App {
   readonly auth = inject(AuthService);
   readonly theme = inject(ThemeService);
   readonly tl = inject(TranslationService);
+  private readonly app = inject(ApplicationRef);
   readonly compact = signal(false);
+  /** The footer waits for the first page, so it never shows at the top and then jumps away. */
+  readonly opened = signal(false);
   readonly scroll = viewChild.required<ElementRef<HTMLElement>>('scroll');
   readonly tabs = [
     ['/', 'home', 'nav.dashboard'],
@@ -55,6 +58,17 @@ export class App {
         this.scroll().nativeElement.scrollTop = 0;
       }
       lastPath = path;
+    });
+  }
+
+  /**
+   * The router creates a page before its texts are filled in. Without this, a
+   * frame with empty texts can be painted first and the page then jumps.
+   */
+  pageOpened(): void {
+    this.opened.set(true);
+    queueMicrotask(() => {
+      if (!this.app.destroyed) this.app.tick();
     });
   }
 }

@@ -19,14 +19,16 @@
       </button>
     </header>
     <main #scroll class="hex-scroll">
-      <router-outlet />
-      <footer>
-        <a routerLink="/categories">{{ 'footer.categories' | translate }}</a>
-        <a routerLink="/extension">{{ 'nav.extension' | translate }}</a>
-        <a routerLink="/privacy">{{ 'footer.privacy' | translate }}</a>
-        <a href="https://gavaller.com/privacy">{{ 'footer.platformPrivacy' | translate }}</a>
-        <a href="https://gavaller.com/terms">{{ 'footer.terms' | translate }}</a>
-      </footer>
+      <router-outlet (activate)="pageOpened()" />
+      @if (opened()) {
+        <footer>
+          <a routerLink="/categories">{{ 'footer.categories' | translate }}</a>
+          <a routerLink="/extension">{{ 'nav.extension' | translate }}</a>
+          <a routerLink="/privacy">{{ 'footer.privacy' | translate }}</a>
+          <a href="https://gavaller.com/privacy">{{ 'footer.platformPrivacy' | translate }}</a>
+          <a href="https://gavaller.com/terms">{{ 'footer.terms' | translate }}</a>
+        </footer>
+      }
     </main>
     <nav class="hex-bottom-nav">
       @for (tab of tabs; track tab[0]) {

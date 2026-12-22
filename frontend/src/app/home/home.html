@@ -80,14 +80,14 @@
           }
         </div>
       }
-      @if (drops().length > 4 && !wide()) {
-        <button class="more" (click)="expanded.set(!expanded())" [attr.aria-expanded]="expanded()">
+      @if ((!reports() || drops().length > 4) && !wide()) {
+        <button class="more" [class.waiting]="!reports()" (click)="expanded.set(!expanded())" [attr.aria-expanded]="expanded()">
           {{ (expanded() ? 'home.less' : 'home.more') | translate }}
         </button>
       }
     </div>
   </div>
-  <div class="panel table-panel">
+  <div class="panel table-panel" [class.pending]="!reports()">
     @if (!reports()) {
       <p class="message" role="status">{{ 'catalogue.loading' | translate }}</p>
     } @else if (incomplete() || !reports()?.length) {
@@ -180,7 +180,7 @@
   }
 </dialog>
 <div class="panels">
-  @if (trends().lines.length) {
+  @if (!reports() || trends().lines.length) {
     <section class="panel trends-panel">
       <div class="heading">
         <h2>{{ 'home.index' | translate }}</h2>
@@ -193,9 +193,13 @@
         </div>
       </div>
       <p class="basis">{{ 'home.indexBasis' | translate }}</p>
-      @defer (on viewport) {
-        <pt-trend-chart [data]="trends()" unit="" [title]="'home.index' | translate" />
-      } @placeholder {
+      @if (reports()) {
+        @defer (on viewport) {
+          <pt-trend-chart [data]="trends()" unit="" [title]="'home.index' | translate" />
+        } @placeholder {
+          <div class="chart-space"></div>
+        }
+      } @else {
         <div class="chart-space"></div>
       }
       <a routerLink="/statistics">{{ 'analytics.title' | translate }} →</a>
