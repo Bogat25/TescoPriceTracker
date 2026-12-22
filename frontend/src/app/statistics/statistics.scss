@@ -82,6 +82,49 @@
 .st-chart-md  { height: 280px; }
 .st-chart-lg  { height: 340px; }
 
+/* Keep counts readable without hovering, even for the rarest discounts. */
+.st-discount-header {
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  column-gap:12px;
+  span { font-size:14px; color:var(--text-secondary); margin-bottom:10px; }
+  strong { margin-inline-start:6px; color:var(--text-primary); }
+}
+.st-bands {
+  padding:0;
+  margin:14px 0 0;
+  list-style:none;
+  font-size:15px;
+  font-variant-numeric:tabular-nums;
+  li {
+    display:grid;
+    grid-template-columns:6em minmax(0, 1fr) 4em;
+    align-items:center;
+    gap:clamp(8px,1.3cqw,20px);
+    min-height:38px;
+  }
+  strong { text-align:right; }
+}
+.st-band-label { font-weight:550; }
+.st-band-track {
+  background:var(--hover-bg);
+  border-radius:4px;
+  span {
+    display:block;
+    height:20px;
+    min-width:2px;
+    border-radius:inherit;
+    background:var(--brand);
+    &.st-band-empty { min-width:0; }
+  }
+}
+@container page (max-width:480px) {
+  .st-bands { font-size:13px; }
+  .st-band-track span { height:16px; }
+}
+
 /* ── Grids ───────────────────────────────────── */
 .st-grid-2 {
   display: grid;

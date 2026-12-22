@@ -86,6 +86,7 @@ def compute_store_insights(store_id: str, today: date) -> dict:
     promo_pairs, loyalty_pairs, month_pairs = [], [], []
     today_regular, month_ago_regular = [], []
     top_discounts, price_drops = [], []
+    discount_counts = defaultdict(int)
     total = active_today = 0
 
     # Keep only the history needed by the small charts, alongside the daily report.
@@ -140,13 +141,17 @@ def compute_store_insights(store_id: str, today: date) -> dict:
             if discounted or dropped:
                 trends[ref] = [price for day, price, *_ in rows if day >= cutoff and price is not None]
             if discounted:
+                # Match the displayed precision. Count every product once before
+                # applying the deals list limit, with one open-ended 70%+ band.
+                pct_off = round((today_row[1] - best_today) / today_row[1] * 100, 1)
+                discount_counts[min(int(pct_off) // 10 * 10, 70)] += 1
                 top_discounts.append({
                     "image_url": image,
                     "ref": ref, "name": name, "regular": today_row[1],
                     # ``promo`` is the discounted price the shopper pays, whichever
                     # channel it comes from; the channels are listed separately.
                     "promo": best_today, "promo_price": today_row[2], "loyalty_price": today_row[3],
-                    "pct_off": round((today_row[1] - best_today) / today_row[1] * 100, 1),
+                    "pct_off": pct_off,
                 })
             if dropped:
                 price_drops.append({
@@ -215,6 +220,10 @@ def compute_store_insights(store_id: str, today: date) -> dict:
             "date_30d_ago": month_ago_s,
         },
         "home_trends": {item["ref"]: trends[item["ref"]] for item in (price_drops or top_discounts)[:8]},
+        # Every range is listed, empty ones too, so the chart never skips a step.
+        "discount_bands": [
+            {"min_pct": lower, "count": discount_counts[lower]} for lower in range(70, -1, -10)
+        ] if discount_counts else [],
         "top_discounts": top_discounts[:LIST_LIMIT],
         "price_drops": price_drops[:LIST_LIMIT],
     }
@@ -346,11 +355,16 @@ _store_locks = defaultdict(threading.Lock)
 def store_insights(store_id: str, today: Optional[date] = None) -> dict:
     today = today or date.today()
     key = _store_key(store_id, today)
-    data = _read(key)
+    # Refresh pre-upgrade reports once under the same per-store lock.
+    def current_report():
+        report = _read(key)
+        return report if report is not None and "discount_bands" in report else None
+
+    data = current_report()
     if data is None:
         # Multiple pages can reach the same cold daily report at midnight.
         with _store_locks[store_id]:
-            data = _read(key)
+            data = current_report()
             if data is None:
                 data = compute_store_insights(store_id, today)
                 _write(key, data)
