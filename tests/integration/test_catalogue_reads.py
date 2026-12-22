@@ -17,6 +17,7 @@ pytestmark = pytest.mark.integration
 def fresh_rankings(monkeypatch):
     # The integration fixture drops and recreates the same database per test.
     monkeypatch.setattr(browse, "_rankings", OrderedDict())
+    monkeypatch.setattr(browse, "_names", {})
 
 
 def test_repeated_search_reuses_ids_but_reads_live_prices(catalogue, monkeypatch):
@@ -56,7 +57,11 @@ def test_exact_barcode_links_stores_and_short_fragments_still_match_names(catalo
     item, = result["results"]
     assert {offer["ref"] for offer in item["offers"]} == {"tesco:102", "auchan:202"}
     assert queries.search(["tesco"], "5998200557007", 0, 5)["results"] == []
-    assert [o["ref"] for o in auchan.search("fö", 5)["results"]] == ["auchan:203"]
+    browse._refresh_names(catalogue.auchan_products)
+    assert browse._missing_fragment(catalogue.auchan_products, "missing")
+    assert [o["ref"] for o in auchan.search("FÖ", 5)["results"]] == ["auchan:203"]
+    assert [o["ref"] for o in auchan.search("203", 5)["results"]] == ["auchan:203"]
+    assert auchan.search("missing", 5)["results"] == []
 
 
 def test_category_leaf_candidate_also_requires_exact_path(catalogue):

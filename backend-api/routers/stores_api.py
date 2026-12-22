@@ -7,6 +7,8 @@ store. A disabled store behaves as if it did not exist for users.
 import logging
 import re
 import time
+from collections import defaultdict
+from math import ceil
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
@@ -26,8 +28,30 @@ router = APIRouter(prefix="/api/v1")
 _TESCO_ONLY_PATHS = re.compile(r"^/(api/v1/(products|stats|recommendations)(/|$)|(?!openapi\.json$)[^/]+\.json$)")
 
 
+_LATENCY_BATCH = 500
+
+
+def _record_latency(samples, route, elapsed_ms):
+    """Fixed-size batches per worker, keyed only by registered route templates."""
+    durations = samples[route]
+    durations.append(elapsed_ms)
+    if len(durations) < _LATENCY_BATCH:
+        return
+    durations.sort()
+    size = len(durations)
+    p95, p99 = (round(durations[ceil(size * q) - 1], 1) for q in (0.95, 0.99))
+    durations.clear()
+    logger.info(
+        "API %s over %d responses, p95 %.1f ms, p99 %.1f ms", route, size, p95, p99,
+        extra={"Action": "api.latency", "Category": "http", "Route": route,
+               "Samples": size, "P95Ms": p95, "P99Ms": p99},
+    )
+
+
 def tesco_switch_middleware():
     """Answer the Tesco-only legacy endpoints with 404 while Tesco is disabled."""
+
+    samples = defaultdict(list)
 
     async def middleware(request: Request, call_next):
         started = time.perf_counter()
@@ -36,7 +60,11 @@ def tesco_switch_middleware():
             if not enabled:
                 return JSONResponse({"detail": "store not available: tesco"}, status_code=404)
         result = await call_next(request)
-        result.headers.append("Server-Timing", f"api;dur={(time.perf_counter() - started) * 1000:.1f}")
+        elapsed_ms = (time.perf_counter() - started) * 1000
+        result.headers.append("Server-Timing", f"api;dur={elapsed_ms:.1f}")
+        route = getattr(request.scope.get("route"), "path", None)
+        if route and 200 <= result.status_code < 300:
+            _record_latency(samples, route, elapsed_ms)
         return result
 
     return middleware

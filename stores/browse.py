@@ -1,13 +1,16 @@
 """Helpers shared by store adapters that keep ``browse_sort`` fields."""
 
+import logging
 import re
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import blake2b
 from threading import Lock
 from time import monotonic
 
 from bson import BSON
 from pymongo import ASCENDING, DESCENDING
+from pymongo.errors import PyMongoError
 
 from stores.ids import make_ref, normalize_gtin
 from stores.offers import group_id_for
@@ -87,6 +90,42 @@ def text_search(collection, query: str, limit: int, projection: dict, id_fields=
     return docs
 
 
+# Misses in the text index normally lead to a regex scan of both catalogues.
+# Check a compact list of titles first. This only rules out absent substrings.
+# Mongo still verifies every positive match and supplies live prices and stock.
+_name_refresh = ThreadPoolExecutor(max_workers=1, thread_name_prefix="catalogue-names")
+_names_lock = Lock()
+_names = {}
+_refreshing = set()
+_NAMES_TTL = 60
+
+
+def _refresh_names(collection):
+    value = None
+    try:
+        # Distinct uses the name index and is bounded by Mongo's BSON response limit.
+        names = collection.distinct("name", maxTimeMS=3000)
+        if names and all(isinstance(name, str) or name is None for name in names):
+            value = "\0".join(name for name in names if name).casefold()
+    except PyMongoError:
+        logging.getLogger(__name__).warning("Name lookup unavailable, using catalog scan.")
+    finally:
+        with _names_lock:
+            _names[collection] = (monotonic(), value)
+            _refreshing.discard(collection)
+
+
+def _missing_fragment(collection, fragment):
+    """Refresh off the request path and fall back to Mongo while cold or expired."""
+    with _names_lock:
+        loaded, names = _names.get(collection, (-float("inf"), None))
+        age = monotonic() - loaded
+        if age >= _NAMES_TTL / 2 and collection not in _refreshing:
+            _refreshing.add(collection)
+            _name_refresh.submit(_refresh_names, collection)
+    return age < _NAMES_TTL and names is not None and fragment.casefold() not in names
+
+
 def _rank(collection, query, limit, projection, id_fields, extra):
     """Use indexed product IDs and barcodes first, then text and literal fragments."""
     digits = query.replace(" ", "")
@@ -107,6 +146,8 @@ def _rank(collection, query, limit, projection, id_fields, extra):
     )
     if docs:
         return docs
+    if not digits.isdigit() and _missing_fragment(collection, query):
+        return []
     pattern = {"$regex": re.escape(query), "$options": "i"}
     # Tesco and Auchan use numeric IDs and EANs. Only include those fields
     # for digit fragments, avoiding two extra regex checks per item for names.
