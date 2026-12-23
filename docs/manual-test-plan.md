@@ -96,6 +96,7 @@ link opens the right product.
 | 7.1 | Open a Tesco product page with the extension installed | Price history chart appears | | |
 | 7.2 | Extension alert actions | Creating/removing an alert still works and shows up on the site | | |
 | 7.3 | **P7** After the route change | Extension keeps working (it uses the old `/api/tesco` route on purpose) | | |
+| 7.4 | Change theme, history range or login in the popup | The panel on an open Tesco page follows at once | | |
 
 ## 8. After the Phase 7 / 8 deploy
 

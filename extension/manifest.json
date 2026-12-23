@@ -2,26 +2,22 @@
   "manifest_version": 3,
   "name": "Tesco Price Tracker",
   "short_name": "TescoTracker",
-  "version": "1.4.0",
-  "description": "Track Tesco Hungary price history, get email alerts for price drops, and sync your watchlist across browsers — free and ad-free.",
+  "version": "1.5.0",
+  "description": "Track Tesco Hungary price history, get email alerts for price drops and sync your watchlist across browsers. Free, no ads.",
   "author": "Gavallér Bogát Bendegúz",
   "homepage_url": "https://price-tracker.gavaller.com",
-
   "permissions": [
     "storage",
     "tabs"
   ],
-
   "host_permissions": [
     "https://bevasarlas.tesco.hu/*",
     "https://price-tracker.gavaller.com/*"
   ],
-
   "background": {
-    "scripts": ["background/background.js"],
+    "service_worker": "background/background.js",
     "type": "module"
   },
-
   "action": {
     "default_popup": "popup/popup.html",
     "default_icon": {
@@ -31,34 +27,59 @@
       "128": "icons/icon-128.png"
     }
   },
-
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
-
   "content_scripts": [
     {
       "matches": [
         "https://bevasarlas.tesco.hu/shop/*/products/*",
         "https://bevasarlas.tesco.hu/groceries/*/products/*"
       ],
-      "js": ["content/chart.umd.min.js", "content/alerts-panel.js", "content/history.js", "content/content.js"],
-      "css": ["content/content.css"],
+      "js": [
+        "content/chart.umd.min.js",
+        "shared/ui.js",
+        "content/alerts-panel.js",
+        "content/history.js",
+        "content/content.js"
+      ],
+      "css": [
+        "shared/theme.css",
+        "content/content.css"
+      ],
       "run_at": "document_idle"
     }
   ],
-
   "browser_specific_settings": {
     "gecko": {
-      "id": "ttesco-price-tracker@gavaller.com",
-      "strict_min_version": "112.0"
+      "id": "tesco-price-tracker@example.com",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "authenticationInfo",
+          "browsingActivity"
+        ]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
     }
   },
-
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'"
-  }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "fonts/inter.woff2"
+      ],
+      "matches": [
+        "https://bevasarlas.tesco.hu/*"
+      ]
+    }
+  ],
+  "minimum_chrome_version": "111"
 }

@@ -1,0 +1,5 @@
+{
+  "version": "1.5.0",
+  "en": "New look: the panel on Tesco and the toolbar popup now match the Price Tracker website, in light and dark.\nChoose 7, 30, 90 or 180 days, or the full price history.\nCompare prices with or without Clubcard and download the history as CSV.\nSet a price alert with one click: 5, 10 or 20% below today's price.\nAlerts in the popup now open the product on the website.\nPrices are now written the way Tesco writes them.",
+  "hu": "Új megjelenés: a Tesco oldalán lévő panel és a felugró ablak mostantól úgy néz ki, mint a Price Tracker weboldal, világos és sötét módban is.\nVálassz 7, 30, 90 vagy 180 napot, vagy nézd meg a teljes ártörténetet.\nHasonlítsd össze az árakat Clubcarddal vagy anélkül, és töltsd le az ártörténetet CSV-ben.\nÁrértesítő egy kattintással: 5, 10 vagy 20%-kal a mai ár alá.\nA felugró ablakban a riasztásaid megnyitják a terméket a weboldalon.\nAz árak mostantól úgy jelennek meg, ahogy a Tesco is írja őket."
+}

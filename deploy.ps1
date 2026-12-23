@@ -84,7 +84,7 @@ if (-not $SkipExtension) {
     if ($PublishExtension) {
         Write-Host ""
         Write-Host "▶  Publishing extension to browser stores…" -ForegroundColor Yellow
-        node publish.js
+        node publish.js --yes
         if ($LASTEXITCODE -ne 0) { throw "Extension publish failed" }
         Write-Host "  ✓ Extension publish complete" -ForegroundColor Green
     }

@@ -1,10 +1,13 @@
 # Build output
 dist/
 
-# Environment (contains secrets)
+# Keys
 .env
+*service-account*.json
 
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local experiments
 tests/

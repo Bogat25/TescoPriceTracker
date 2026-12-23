@@ -49,7 +49,7 @@
   "extension.use": "How to see price history",
   "extension.step1": "Add Tesco Price Tracker from your browser’s extension store.",
   "extension.step2": "Open a product page on Tesco Hungary. Check that Price Tracker is switched on in the extensions menu.",
-  "extension.step3": "Compare regular and Clubcard prices on the chart. The summary shows the lowest, highest and average regular prices for the period shown.",
+  "extension.step3": "Choose a period and compare regular, promo and card prices on the chart. The numbers above it use the best price of each day.",
   "home.hint": "Find a product",
   "search.matches": "matches",
   "search.prev": "Previous page",

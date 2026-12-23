@@ -8,6 +8,6 @@ import { RouterLink } from '@angular/router';
   styleUrl: './privacy-policy.scss',
 })
 export class PrivacyPolicy {
-  readonly effectiveDate = 'October 4, 2026';
+  readonly effectiveDate = 'December 22, 2026';
   readonly currentYear   = new Date().getFullYear();
 }
