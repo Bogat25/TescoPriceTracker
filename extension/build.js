@@ -179,6 +179,16 @@ function manifestFor(platform) {
   return manifest;
 }
 
+/** Git on Windows can change line endings. The stores must get the same files from every computer. */
+function unixLines(dir) {
+  for (const name of fs.readdirSync(dir, { recursive: true })) {
+    if (!/\.(js|css|html|json|txt)$/.test(name)) continue;
+    const file = path.join(dir, name);
+    const text = fs.readFileSync(file, "utf8");
+    if (text.includes("\r\n")) fs.writeFileSync(file, text.replaceAll("\r\n", "\n"));
+  }
+}
+
 function build(platform) {
   const dir = path.join(OUT, platform);
   fs.rmSync(dir, { recursive: true, force: true });
@@ -195,6 +205,7 @@ function build(platform) {
     write(`fonts/${font}`, fs.readFileSync(path.join(FRONTEND, "public", "fonts", font)));
   }
   write("manifest.json", JSON.stringify(manifestFor(platform), null, 2));
+  unixLines(dir);
 
   const zip = zipPath(platform);
   createZip(dir, zip);
@@ -204,7 +215,7 @@ function build(platform) {
 const PLATFORMS = ["chrome", "edge", "firefox"];
 const zipPath = (platform) => path.join(OUT, `tesco-price-tracker-${platform}.zip`);
 
-module.exports = { PLATFORMS, addresses, build, loadEnv, themeCss, zipPath };
+module.exports = { PLATFORMS, addresses, build, loadEnv, themeCss, unixLines, zipPath };
 
 if (require.main === module) {
   const wanted = process.argv.slice(2);

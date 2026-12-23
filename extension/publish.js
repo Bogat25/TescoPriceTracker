@@ -1,6 +1,6 @@
 // Releases the extension to the browser stores.
 //
-//   node publish.js status                 which version is live in each store
+//   node publish.js status                 which version is live in each store, and whether the keys work
 //   node publish.js check                  build and check the packages, send nothing
 //   node publish.js                        send this version to every store
 //   node publish.js firefox edge           only to these
@@ -81,16 +81,24 @@ function checkSource() {
   return changed.length ? [`These files differ from master on GitHub, merge or pull first: ${changed.join(", ")}`] : [];
 }
 
+/** Whether this store's keys are there and accepted, and what is waiting for review. */
+async function keyState(store, env) {
+  const missing = missingKeys(store, env);
+  if (missing.length) return `no keys yet, .env has no ${missing.join(", ")}`;
+  if (!store.review) return "keys are filled in, this store can only test them during an upload";
+  try {
+    return `keys work, ${await store.review(env) ?? "nothing is waiting for review"}`;
+  } catch (error) {
+    return `keys do NOT work: ${message(error).replace(/\s+/g, " ")}`;
+  }
+}
+
 async function status(stores, version, env) {
   console.log(`This folder: ${version}\n`);
   for (const store of stores) {
     const live = await store.live().catch((error) => `unknown (${message(error)})`);
-    let line = `${store.name.padEnd(24)} ${String(live ?? "not listed").padEnd(8)}`;
-    if (store.review && !missingKeys(store, env).length) {
-      const review = await store.review(env).catch((error) => `state unknown (${message(error)})`);
-      if (review) line += ` next: ${review}`;
-    }
-    console.log(`${line}  ${store.listing}`);
+    console.log(`${store.name.padEnd(24)} ${String(live ?? "not listed").padEnd(8)}  ${store.listing}`);
+    console.log(`${" ".repeat(25)}${await keyState(store, env)}`);
   }
 }
 
@@ -167,7 +175,7 @@ async function main(args) {
   return release(chosen, { yes: args.includes("--yes") });
 }
 
-module.exports = { STORES, checkPackages, compare, referencedFiles };
+module.exports = { STORES, checkPackages, compare, keyState, referencedFiles };
 
 if (require.main === module) {
   main(process.argv.slice(2)).catch((error) => {

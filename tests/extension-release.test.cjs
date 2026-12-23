@@ -7,8 +7,8 @@ const path = require("node:path");
 const test = require("node:test");
 
 const root = path.join(__dirname, "..", "extension");
-const { themeCss } = require(path.join(root, "build.js"));
-const { STORES, checkPackages, compare } = require(path.join(root, "publish.js"));
+const { themeCss, unixLines } = require(path.join(root, "build.js"));
+const { STORES, checkPackages, compare, keyState } = require(path.join(root, "publish.js"));
 
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
 const notes = JSON.parse(fs.readFileSync(path.join(root, "release", "notes.json"), "utf8"));
@@ -49,6 +49,34 @@ test("the theme is the website's own and fails loudly when that changes shape", 
   for (const [, color] of site.matchAll(/^ {2}--(?:brand|accent|surface-card|text-primary): (.+);$/gm)) assert.ok(css.includes(color));
   assert.ok(!css.includes(":root"), "must not reach Tesco's own page");
   assert.throws(() => themeCss(site.replaceAll("--brand:", "--main:")), /--brand/);
+});
+
+test("a Windows checkout gives the same package", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tpt-"));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  fs.mkdirSync(path.join(dir, "content"));
+  fs.writeFileSync(path.join(dir, "content", "a.js"), "one\r\ntwo\r\n");
+  fs.writeFileSync(path.join(dir, "icon.png"), "\r\n");
+  unixLines(dir);
+  assert.equal(fs.readFileSync(path.join(dir, "content", "a.js"), "utf8"), "one\ntwo\n");
+  assert.equal(fs.readFileSync(path.join(dir, "icon.png"), "utf8"), "\r\n");
+});
+
+test("Chart.js is the unchanged official file, as Mozilla's reviewers are told", () => {
+  checkPackages([STORES.firefox], manifest.version, notes, {});
+  const file = fs.readFileSync(path.join(root, "dist", "firefox", "content", "chart.umd.min.js"));
+  assert.equal(crypto.createHash("sha256").update(file).digest("hex"), "48444a82d4edcb5bec0f1965faacdde18d9c17db3063d042abada2f705c9f54a");
+});
+
+test("status says whether keys are missing, wrong or working", async (t) => {
+  const env = { FIREFOX_API_KEY: "k", FIREFOX_API_SECRET: "very-secret" };
+  assert.match(await keyState(STORES.firefox, { FIREFOX_API_KEY: "k" }), /no FIREFOX_API_SECRET$/);
+  fakeStore(t, [{ status: 401, json: { detail: "Unknown JWT iss" } }, { json: { results: [{ version: "1.0.0", file: { status: "public" } }] } }]);
+  const refused = await keyState(STORES.firefox, env);
+  assert.match(refused, /do NOT work: 401 .*Unknown JWT iss/);
+  assert.ok(!refused.includes("very-secret"));
+  assert.match(await keyState(STORES.firefox, env), /^keys work, nothing/);
+  assert.match(await keyState(STORES.edge, { EDGE_PRODUCT_ID: "p", EDGE_CLIENT_ID: "c", EDGE_API_KEY: "a" }), /during an upload/);
 });
 
 test("versions are compared as numbers", () => {

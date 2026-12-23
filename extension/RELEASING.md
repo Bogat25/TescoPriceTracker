@@ -23,7 +23,7 @@ A store without keys in `.env` is not skipped silently. The command prints where
 
 | Command | What it does |
 | --- | --- |
-| `node publish.js status` | Which version is live in each store. With keys for Chrome and Firefox also what is waiting for review |
+| `node publish.js status` | Which version is live in each store and whether its keys work. For Chrome and Firefox also what is waiting for review. Edge can only test its keys during an upload |
 | `node publish.js check` | Builds and checks the packages, sends nothing |
 | `node publish.js` | Sends this version to every store |
 | `node publish.js firefox edge` | Only to these stores |
@@ -45,9 +45,9 @@ Copy `.env.example` to `.env` and fill in the store part. `.env` and the Google 
 ### Chrome
 
 1. In [Google Cloud](https://console.cloud.google.com/apis/library/chromewebstore.googleapis.com) choose or create a project and enable the **Chrome Web Store API**.
-2. Under [Service accounts](https://console.cloud.google.com/iam-admin/serviceaccounts) create an account. It needs no roles. Open it, then **Keys**, **Add key**, **JSON**. Save the file as `extension/chrome-service-account.json`.
-3. In the [Developer Dashboard](https://chrome.google.com/webstore/devconsole) open **Account** and add the service account's email address.
-4. Copy the **Publisher ID** from the account page to `CHROME_PUBLISHER_ID`.
+2. Under [Service accounts](https://console.cloud.google.com/iam-admin/serviceaccounts) create an account. It needs no roles. Open it, then **Keys**, **Add key**, **Create new key**, **JSON**. Save the file as `extension/chrome-service-account.json`.
+3. In the [Developer Dashboard](https://chrome.google.com/webstore/devconsole) add the email address in the **Service account** section. It takes only one.
+4. In the same dashboard under **Publisher**, **Settings** copy the **Publisher ID** to `CHROME_PUBLISHER_ID`.
 
 ### Edge
 
@@ -57,8 +57,8 @@ Copy `.env.example` to `.env` and fill in the store part. `.env` and the Google 
 
 ### Firefox
 
-1. Open [Manage API keys](https://addons.mozilla.org/developers/addon/api/key/) and create a key.
-2. Copy the JWT issuer to `FIREFOX_API_KEY` and the JWT secret to `FIREFOX_API_SECRET`.
+1. Open [Manage API keys](https://addons.mozilla.org/developers/addon/api/key/), confirm the email address and choose **Generate new credentials**.
+2. Copy the JWT issuer to `FIREFOX_API_KEY` and the JWT secret to `FIREFOX_API_SECRET`. The secret is shown only once.
 
 ## What still needs a click
 
